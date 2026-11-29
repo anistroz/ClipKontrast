@@ -272,6 +272,50 @@ header.nav .btn.primary{box-shadow:0 10px 30px -8px rgba(198,244,50,.55)}
 
 /* dashboard */
 .dash{background:var(--muted);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+/* signed in: the page becomes the clipper's own. The hero turns into their header (money, the next thing to do), the
+   dashboard follows, and the parts that explain ClipKontrast to newcomers step aside. */
+body.signed .hero-in,body.signed .hero .ticker,body.signed .marq{display:none}
+body.signed .hero{padding:128px 0 46px}
+body.signed #how,body.signed #calc,body.signed #creators,body.signed #brands,body.signed .nf-cta,body.signed .nf-flow,body.signed .nf-two{display:none}
+body.signed .nf{padding-top:60px}
+body.signed #me{padding-top:40px}
+.mh{position:relative;z-index:1}
+.mh-top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.mh-hi{display:flex;align-items:center;gap:16px}
+.mh-hi .ava{width:56px;height:56px;border-radius:16px;background:var(--brand);color:var(--ink);display:grid;place-items:center;font-size:24px;font-weight:800;flex:none}
+.mh-k{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);display:flex;align-items:center;gap:7px}
+.mh-k i{width:6px;height:6px;border-radius:50%;background:var(--brand);box-shadow:0 0 8px var(--brand)}
+.mh h1{font-size:clamp(30px,3.6vw,44px);letter-spacing:-.04em;line-height:1.05;margin-top:6px;color:#fff;font-weight:700}
+.mh-sub{color:var(--frame-dim);font-size:15px;margin-top:6px}.mh-sub b{color:var(--frame-text)}
+.mh-act{display:flex;gap:8px;flex-wrap:wrap}
+.mh-act .btn.ghost-d{height:44px}
+.mh-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-top:28px}
+.mh-next{border-radius:22px;padding:24px;background:linear-gradient(135deg,rgba(198,244,50,.16),rgba(198,244,50,.04) 60%),var(--frame-2);border:1px solid rgba(198,244,50,.35)}
+.mh-next small{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}
+.mh-next h3{font-size:24px;letter-spacing:-.03em;line-height:1.15;margin-top:8px;color:#fff}
+.mh-next p{color:var(--frame-dim);font-size:15px;margin-top:6px}.mh-next p b{color:var(--frame-text)}
+.mh-next .btn{margin-top:16px}
+.mh-steps{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+.mh-steps li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--frame-line);color:var(--frame-dim);font-size:14.5px}
+.mh-steps li b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;flex:none;border:1px solid var(--frame-line);color:var(--frame-text)}
+.mh-steps li.ok{color:var(--frame-dim)}.mh-steps li.ok span{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.25)}
+.mh-steps li.ok b{background:var(--brand);border-color:var(--brand);color:var(--ink)}
+.mh-steps li.now{border-color:rgba(198,244,50,.45);background:rgba(198,244,50,.08);color:#fff;font-weight:600}
+.mh-steps li.now b{border-color:var(--brand);color:var(--brand)}
+.mh-steps li .btn{margin:0 0 0 auto}
+.mh-steps li span{min-width:0}
+.mh-s{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(--frame-dim);margin-top:2px}
+.mh-grid>*{min-width:0}
+.mh-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:14px;overflow:hidden}.mh-bar i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.mh-money{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mh-t{border-radius:20px;padding:18px 20px;background:var(--frame-2);border:1px solid var(--frame-line)}
+.mh-t span{font-size:13px;color:var(--frame-dim)}
+.mh-t b{display:block;font-size:30px;letter-spacing:-.04em;font-weight:700;color:#fff;margin-top:4px;line-height:1.1}
+.mh-t small{display:block;font-size:12px;color:#7E7169;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mh-t.hi{background:var(--brand);border-color:var(--brand)}.mh-t.hi span,.mh-t.hi small{color:#3A4A00}.mh-t.hi b{color:var(--ink)}
+.camp .jn{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--deep)}
+@media (max-width:860px){.mh-grid{grid-template-columns:1fr}body.signed .hero{padding:104px 0 32px}.mh-act{width:100%}.mh-act .btn{flex:1}.mh-act .so{display:none}.mh-t b{font-size:24px}
+  .mh-next{padding:20px}.mh-next h3{font-size:21px}.mh-steps li{flex-wrap:wrap}.mh-steps li.now .btn{width:100%;margin:6px 0 0}}
 .dash-top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
 .hello{display:flex;align-items:center;gap:14px}
 .ava{width:52px;height:52px;border-radius:14px;background:var(--brand);color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:22px}
@@ -679,6 +723,7 @@ a.nf-step:hover{border-color:rgba(198,244,50,.4)}
         <p class="reel-note">Example clips made with our clip maker, credited to the creators.</p>
       </div>
     </div>
+    <div class="mh" id="meHero" hidden></div>
     <div class="ticker reveal" style="--d:.24s">
       <div><b class="lime" id="tLive">0</b><span id="tLiveL">clips sent in</span></div>
       <div><b id="tPaid">₹0</b><span id="tPaidL">paid out to clippers</span></div>
@@ -829,7 +874,7 @@ a.nf-step:hover{border-color:rgba(198,244,50,.4)}
       <div class="soc"><a href="https://instagram.com/anistroz.ai" target="_blank" rel="noopener">Instagram</a><a href="mailto:hello@clipkontrast.com">Email us</a></div></div>
     <div><h4>Earn</h4><ul><li><a href="#campaigns">Live campaigns</a></li><li><a href="#checks">How we verify</a></li><li><a href="#leaderboard">Leaderboard</a></li><li><a href="#me">My earnings</a></li></ul></div>
     <div><h4>Clip maker</h4><ul><li><a href="/clip-maker">What it does</a></li><li><a href="/download">Download free</a></li><li><a href="/download">How to install</a></li><li><a href="/report">Report a problem</a></li></ul></div>
-    <div><h4>For brands</h4><ul><li><a href="/launch">Launch a campaign</a></li><li><a href="/launch#how">How it works</a></li><li><a href="/launch#handled">What we handle</a></li><li><a href="#creators">Creators we've scaled</a></li></ul></div>
+    <div><h4>For brands</h4><ul><li><a href="/launch">Launch a campaign</a></li><li><a href="/launch#how">How it works</a></li><li><a href="/launch#handled">What we handle</a></li><li><a href="/launch#creators">Creators we've scaled</a></li></ul></div>
     <div><h4>Legal</h4><ul><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/acceptable-use">Acceptable use</a></li><li><a href="/refunds">Refunds</a></li><li><a href="/contact">Contact</a></li></ul></div>
   </div>
   <div class="nf-bot"><span>© <span id="yr"></span> ClipKontrast</span><span>Example clips on this site come from public streams and are credited to their creators. ClipKontrast isn't affiliated with or endorsed by them.</span></div>
@@ -1028,11 +1073,13 @@ function card(c) {
       ${c.budget ? `<div class="budget"><div class="row"><span><b>${inr(c.remaining)}</b> left</span><span>of ${inr(c.budget)}</span></div><div class="meter"><i style="width:0" data-w="${100 - c.used_pct}"></i></div></div>` : ""}
       ${plats(c)}
     </div>
-    <div class="foot"><span><b>${num(c.clippers)}</b> clippers · <b>${num(c.clips)}</b> clips</span><span>${stateLine(c)}</span></div>
+    <div class="foot"><span><b>${num(c.clippers)}</b> clippers · <b>${num(c.clips)}</b> clips</span><span>${(S.me?.joined || []).includes(c.id) && c.open ? `<span class="jn">✓ Joined</span> · ` : ""}${stateLine(c)}</span></div>
   </button>`;
 }
 function drawCamps() {
+  const mine = S.me?.joined || [];
   const cs = S.data.campaigns.filter(c => c.state !== "ended"), done = S.data.campaigns.filter(c => c.state === "ended");
+  if (mine.length) cs.sort((a, b) => (b.open && mine.includes(b.id)) - (a.open && mine.includes(a.id)));   // stable: the rest keep their order
   $("#camps").innerHTML = (cs.length ? `<div class="camps">${cs.map(card).join("")}</div>`
     : `<div class="empty"><b>The next campaign is on its way</b>Create your account now and set up your payout profile, so you can join the moment it opens.</div>`)
     + (done.length ? `<div class="done-head reveal"><div class="kicker"><i></i>Completed campaigns</div>
@@ -1228,7 +1275,8 @@ function levelTab(L) {
 }
 function drawDash() {
   const sec = $("#me");
-  if (!S.user) { sec.hidden = true; return; }
+  document.body.classList.toggle("signed", !!(S.user && S.me));
+  if (!S.user || !S.me) { sec.hidden = true; $("#meHero").hidden = true; return; }
   sec.hidden = false;
   const m = S.me, t = m.totals, p = m.profile, u = S.user;
   const joinedOpen = S.data.campaigns.filter(c => c.open && m.joined.includes(c.id));
@@ -1284,20 +1332,77 @@ function drawDash() {
   }
   const verifyNote = u.verified ? "" : `<div class="note warn" style="margin-top:20px;flex-wrap:wrap;gap:10px"><span>Confirm your email to join campaigns and send clips. We sent a 6-digit code to <b>${esc(u.email)}</b>.</span>
     <form id="vcode" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" aria-label="6-digit code" style="width:120px;font-size:18px;letter-spacing:4px;text-align:center;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#ddd)"><button class="btn sm primary" type="submit">Confirm</button><button class="btn sm" type="button" data-act="resend">Send a new code</button></form></div>`;
+  drawMeHero(joinedOpen, openNotJoined);
   $("#dash").innerHTML = `
-    <div class="dash-top"><div class="hello"><div class="ava">${esc((p.display_name || u.name || "?")[0].toUpperCase())}</div>
-      <div><div class="kicker" style="margin:0"><i></i>My earnings</div><h2 style="font-size:30px">Hey ${esc(p.display_name || u.name)}</h2></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${u.is_admin ? `<a class="btn sm" href="/admin/earn">Manage campaigns</a>` : ""}${S.data.earn_only ? `<a class="btn sm" href="${esc(S.data.download_url)}" data-openapp>Make clips</a>` : `<a class="btn sm" href="/app">Make clips</a>`}<button class="btn sm" data-act="signout">Sign out</button></div></div>
     ${verifyNote}
     ${levelBox(m.level)}
-    <div class="kpis">
-      <div class="kpi hi"><span>Owed to you</span><b>${inr2(t.owed)}</b><small>approved, waiting for payout</small></div>
-      <div class="kpi"><span>Being counted</span><b>~${inr2(t.pending_estimate)}</b><small>estimate from current views</small></div>
-      <div class="kpi"><span>Paid to you</span><b>${inr2(t.paid)}</b><small>${m.payouts.length} payout${m.payouts.length === 1 ? "" : "s"}</small></div>
-      <div class="kpi"><span>Views</span><b>${short(t.views)}</b><small>across ${t.clips} clip${t.clips === 1 ? "" : "s"}</small></div>
-    </div>
-    <div class="tabs">${tabs.map(([k, l, n, sh]) => `<button class="${S.tab === k ? "on" : ""}" data-act="tab" data-t="${k}"><span class="tl">${esc(l)}</span><span class="ts">${esc(sh)}</span>${n ? `<span class="cnt">${n}</span>` : ""}</button>`).join("")}</div>
+    <div class="tabs"${verifyNote || m.level ? "" : ' style="margin-top:0"'}>${tabs.map(([k, l, n, sh]) => `<button class="${S.tab === k ? "on" : ""}" data-act="tab" data-t="${k}"><span class="tl">${esc(l)}</span><span class="ts">${esc(sh)}</span>${n ? `<span class="cnt">${n}</span>` : ""}</button>`).join("")}</div>
     <div class="panel">${body}</div>`;
+}
+
+// The signed-in clipper's header, in place of the hero: their money, and the one thing to do next. Every step points at
+// something that earns them money (and brings campaigns their clips): set up payouts, join, send, add view proof.
+function nextStep(joinedOpen, openNotJoined) {
+  const m = S.me, p = m.profile, u = S.user, subs = m.submissions;
+  const go = (t, label) => `<a class="btn primary" href="#me" data-act="tab" data-t="${t}">${label} ${ARROW}</a>`;
+  const live = S.data.campaigns.filter(c => c.open);
+  const best = live.slice().sort((a, b) => (b.remaining || 0) - (a.remaining || 0))[0];
+  const joinBtn = c => `<button class="btn primary" data-open="${esc(c.slug)}">Join ${esc(c.title)} ${ARROW}</button>`;
+  // a new account: the four steps to the first payout, ticked off as they're done
+  if (!subs.length) {
+    const steps = [
+      [u.verified, "Confirm your email", "We sent a 6-digit code", go("submit", "Enter the code")],
+      [p.complete, "Add your UPI and handles", "So the money has somewhere to go", go("profile", "Set up")],
+      [m.joined.length > 0, "Join a campaign", best ? `${inr2(best.rate_per_1k)} per 1,000 views` : "The next one opens soon", openNotJoined[0] ? joinBtn(openNotJoined[0]) : ""],
+      [false, "Send your first clip", "Post it, then paste the link here", go("submit", "Send a clip")]];
+    const done = steps.filter(x => x[0]).length, now = steps.findIndex(x => !x[0]);
+    return `<small>Your first payout · ${done} of 4 done</small>
+      <h3>${now === 3 ? "One step left: send your first clip." : "Four steps to your first payout."}</h3>
+      <div class="mh-bar"><i style="width:${Math.max(4, done * 25)}%"></i></div>
+      <ol class="mh-steps">${steps.map(([ok, t, sub, btn], i) => `<li class="${ok ? "ok" : i === now ? "now" : ""}"><b>${ok ? "✓" : i + 1}</b><span>${esc(t)}${i === now ? `<em class="mh-s">${esc(sub)}</em>` : ""}</span>${i === now ? btn : ""}</li>`).join("")}</ol>`;
+  }
+  if (!u.verified) return `<small>Do this first</small><h3>Confirm your email to keep earning.</h3><p>Enter the 6-digit code we sent to <b>${esc(u.email)}</b>. Until then new clips can't be sent.</p>${go("submit", "Enter the code")}`;
+  if (!p.complete) return `<small>Do this first</small><h3>Add your UPI ID, so we can pay you.</h3><p>Approved clips are paid to your UPI. Your handles also prove the clips are yours.</p>${go("profile", "Set up payouts")}`;
+  const proof = subs.filter(x => x.status === "pending" && (x.platform === "instagram" || x.platform === "x") && x.ready && !x.has_proof);
+  if (proof.length) return `<small>Ready to be counted</small><h3>Add the views screenshot for ${proof.length} clip${proof.length === 1 ? "" : "s"}.</h3><p>Instagram and X views are counted from a screenshot of the clip's Insights. Without it, the clip can't be paid.</p>${go("clips", "Add screenshots")}`;
+  if (!joinedOpen.length && openNotJoined.length) return `<small>New campaign</small><h3>${esc(openNotJoined[0].title)} is live.</h3><p><b>${inr2(openNotJoined[0].rate_per_1k)}</b> per 1,000 views${openNotJoined[0].remaining ? ` · <b>${inr(openNotJoined[0].remaining)}</b> left to earn` : ""}. Clips posted early earn the most.</p>${joinBtn(openNotJoined[0])}`;
+  if (!live.length) return `<small>Between campaigns</small><h3>The next campaign is on its way.</h3><p>We'll message you on WhatsApp the moment it opens. Keep your clip maker ready.</p><a class="btn primary" href="${esc(S.data.download_url)}" data-openapp>Open the clip maker ${ARROW}</a>`;
+  const c = joinedOpen.slice().sort((a, b) => (b.remaining || 0) - (a.remaining || 0))[0];
+  const owed = m.totals.owed > 0 ? ` <b>${inr2(m.totals.owed)}</b> is already on its way to your UPI.` : "";
+  const hook = c.max_per_clip ? `Your next clip could make up to ${inr(c.max_per_clip)}.` : `A clip with 50K views makes ${inr(payFor(50000, c))}.`;
+  return `<small>Keep going</small><h3>${esc(hook)}</h3><p><b>${esc(c.title)}</b> has <b>${inr(c.remaining)}</b> left. Clips posted early earn the most.${owed}</p>${go("submit", "Send a clip")}`;
+}
+function drawMeHero(joinedOpen, openNotJoined) {
+  const m = S.me, t = m.totals, p = m.profile, u = S.user, el = $("#meHero");
+  const name = p.display_name || u.name || "";
+  const live = joinedOpen[0] || openNotJoined[0];
+  el.hidden = false;
+  el.innerHTML = `
+    <div class="mh-top">
+      <div class="mh-hi"><div class="ava">${esc((name || "?")[0].toUpperCase())}</div>
+        <div><span class="mh-k"><i></i>Your dashboard</span><h1>Hey ${esc(name.split(" ")[0] || "there")}</h1>
+          <p class="mh-sub">${live ? `<b>${esc(live.title)}</b> is live${live.remaining ? ` · ${inr(live.remaining)} left to earn` : ""}` : "Paid clipping campaigns, straight to your UPI"}</p></div></div>
+      <div class="mh-act"><a class="btn primary" href="#me" data-act="tab" data-t="submit">Send a clip</a>
+        <a class="btn ghost-d" href="${esc(S.data.earn_only ? S.data.download_url : "/app")}"${S.data.earn_only ? " data-openapp" : ""}>Make clips</a>
+        ${u.is_admin ? `<a class="btn ghost-d" href="/admin/earn">Manage campaigns</a>` : ""}<button class="btn ghost-d so" data-act="signout">Sign out</button></div>
+    </div>
+    <div class="mh-grid">
+      <div class="mh-next">${nextStep(joinedOpen, openNotJoined)}</div>
+      <div class="mh-money">${!m.submissions.length && earnTiles(live) ? earnTiles(live) : `
+        <div class="mh-t hi"><span>Owed to you</span><b>${inr2(t.owed)}</b><small>${p.upi ? "goes to " + esc(p.upi) : "approved, waiting for payout"}</small></div>
+        <div class="mh-t"><span>Being counted</span><b>~${inr2(t.pending_estimate)}</b><small>estimate from current views</small></div>
+        <div class="mh-t"><span>Paid to you</span><b>${inr2(t.paid)}</b><small>${m.payouts.length} payout${m.payouts.length === 1 ? "" : "s"}</small></div>
+        <div class="mh-t"><span>Views</span><b>${short(t.views)}</b><small>across ${t.clips} clip${t.clips === 1 ? "" : "s"}</small></div>`}
+      </div>
+    </div>`;
+}
+// Before the first clip: what one clip can earn in the campaign that's live, in rupees
+function earnTiles(c) {
+  if (!c || !c.rate_per_1k) return "";
+  return `<div class="mh-t hi"><span>One clip with 50K views</span><b>${inr(payFor(50000, c))}</b><small>${inr2(c.rate_per_1k)} per 1,000 views</small></div>
+    <div class="mh-t"><span>Most one clip can earn</span><b>${c.max_per_clip ? inr(c.max_per_clip) : "No cap"}</b><small>${esc(c.title)}</small></div>
+    <div class="mh-t"><span>Left to earn</span><b>${inr(c.remaining)}</b><small>clips posted early earn the most</small></div>
+    <div class="mh-t"><span>Paid to</span><b>UPI</b><small>no followers needed</small></div>`;
 }
 
 function setCtas(href, text) {
@@ -1319,6 +1424,12 @@ function drawNav() {
     const open = S.data.campaigns.filter(c => c.open), joined = open.filter(c => (S.me?.joined || []).includes(c.id));
     if (joined.length || !open.length) setCtas("#me", "My earnings");
     else setCtas("#c=" + open[0].slug, open.length > 1 ? "Join a campaign" : `Join ${open[0].title}`);
+    // "How it works" is for newcomers (and hidden once signed in): the first link is their dashboard instead
+    for (const l of document.querySelectorAll('#nav nav a[href="#how"], #mnav a[href="#how"]')) { l.href = "#me"; l.textContent = "Dashboard"; }
+    // the phone bar: the two things a signed-in clipper comes back for
+    const mb = $("#mbarCta"), md = $("#mbarDl");
+    if (mb && S.me) { mb.href = "#me"; mb.dataset.act = "tab"; mb.dataset.t = "submit"; mb.textContent = "Send a clip"; }
+    if (md && S.me) { md.textContent = "Make clips"; if (S.data.earn_only) { md.href = S.data.download_url; md.setAttribute("data-openapp", ""); } else md.href = "/app"; }
     $("#mnavAuth").innerHTML = `<a class="btn primary" href="#me">My earnings</a><a class="btn" href="#" data-act="signout">Sign out</a>${S.data.earn_only && S.user.is_admin ? `<a class="btn" href="/admin/earn" style="grid-column:1/-1">Admin</a>` : ""}`;
   } else if (S.data && S.data.accounts === false) {
     r.innerHTML = `<a class="btn primary" href="/app">Open ClipKontrast</a>`;
@@ -1375,7 +1486,8 @@ function drawHero() {
     requestAnimationFrame(() => setTimeout(() => $("#potBar").style.width = Math.max(2, leftPct) + "%", 200));
     // what is left, and why it is still almost all of it: views are paid once they've been counted
     $("#potLeft").textContent = live.length > 1 ? `Across ${live.length} live campaigns` : `of ${inr(c0.budget)} · views are counted ${c0.hold_days || 7} days after posting`;
-    $("#heroNotes").innerHTML = "<span>No followers needed</span><span>No editing skills needed</span><span>Post on YouTube, Instagram or X</span>";
+    // proof that others are already in: the number of clippers, once it's a number worth showing
+    $("#heroNotes").innerHTML = "<span>No followers needed</span><span>No editing skills needed</span><span>Post on YouTube, Instagram or X</span>" + (o.clippers >= 100 ? `<span>${num(o.clippers)} clippers already in</span>` : "");
   }
   if (live[0]) { $("#heroPillText").textContent = `${live[0].title}: ${inr2(live[0].rate_per_1k)} per 1K views`; $("#heroPill").href = "#c=" + live[0].slug; $("#chipBudget").textContent = inr(live[0].budget); }
   else if (soon[0]) { $("#heroPill").querySelector("b").innerHTML = "<i></i>SOON"; $("#heroPillText").textContent = `Coming soon: ${soon[0].title}`; $("#heroPill").href = "#c=" + soon[0].slug; }
