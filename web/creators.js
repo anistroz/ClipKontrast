@@ -68,11 +68,14 @@
 #creators.ckc .ckc-foot p{margin:0;color:var(--ckfaint);font-size:13px}
 .ckc-btn{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 20px;border-radius:12px;background:var(--ckl);color:var(--ckink);font:600 15px "Geist",system-ui,sans-serif;text-decoration:none;box-shadow:0 10px 40px -8px rgba(198,244,50,.55);transition:transform .2s var(--ckease)}
 .ckc-btn:hover{transform:translateY(-1px)}.ckc-btn svg{width:16px;height:16px;fill:currentColor}
-@media (max-width:1000px){.ckc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ckc-c{aspect-ratio:3/4}}
-@media (max-width:760px){#creators.ckc{padding:72px 0 80px}.ckc-totals{width:100%}.ckc-totals div{flex:1;padding:14px}.ckc-totals b{font-size:24px}
-  .ckc-grid{gap:10px}.ckc-c{aspect-ratio:3/4.6;border-radius:18px}.ckc-chip{left:8px;top:8px;font-size:10px;padding:4px 8px}
-  .ckc-b{left:12px;right:12px;bottom:12px}#creators.ckc .ckc-b h3{font-size:15px}.ckc-h{font-size:11px}.ckc-n{font-size:26px;margin-top:8px}.ckc-n.sm{font-size:20px}.ckc-l{font-size:11px}
-  .ckc-more{display:none}}
+@media (max-width:1000px){
+  .ckc-grid{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -24px;padding:6px 24px 30px;scroll-padding:0 24px}
+  .ckc-grid::-webkit-scrollbar{display:none}
+  .ckc-c{flex:none;width:min(76vw,300px);aspect-ratio:3/4.4;scroll-snap-align:start}
+  .ckc-c:hover,.ckc-c:focus-within{transform:none}
+  .ckc-more{max-height:none;opacity:1}.ckc-go{display:none}
+  #creators.ckc .ckc-b h3{font-size:21px}.ckc-n{font-size:40px}.ckc-n.sm{font-size:32px}}
+@media (max-width:760px){#creators.ckc{padding:72px 0 80px}.ckc-totals{width:100%}.ckc-totals div{flex:1;padding:14px}.ckc-totals b{font-size:24px}}
 @media (prefers-reduced-motion:reduce){.ckc-c,.ckc-c img{transition:none}.ckc-c:hover,.ckc-c:focus-within{transform:none}.ckc-c:hover img{transform:none}}`;
   const style = document.createElement("style");
   style.textContent = css;
@@ -110,5 +113,6 @@
     if (!b) return;
     root.querySelectorAll(".ckc-tabs button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     root.querySelectorAll(".ckc-c").forEach((c) => { c.hidden = b.dataset.k !== "all" && c.dataset.cat !== b.dataset.k; });
+    root.querySelector(".ckc-grid").scrollLeft = 0;   // on a phone the row slides; start it at the first card again
   });
 })();
