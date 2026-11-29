@@ -20,6 +20,7 @@
 <script src="/assets/gradient-ascii.js" defer></script>
 <script src="/assets/openapp.js?v=1" defer></script>
 <script src="/assets/creators.js?v=4" defer></script>
+<script src="/assets/badges.js?v=1"></script>
 <style>
 :root{--brand:#C6F432;--brand-hi:#D4FA5A;--ink:#1A2100;--soft:#F5FDE0;--line-b:#E3F7A8;--deep:#4E6B00;
   --frame:#1E1612;--frame-2:#2C221D;--frame-3:#382B25;--frame-line:rgba(255,255,255,.09);--frame-text:#F4EEEA;--frame-dim:#A99A91;
@@ -313,6 +314,99 @@ body.signed #me{padding-top:40px}
 .mh-t b{display:block;font-size:30px;letter-spacing:-.04em;font-weight:700;color:#fff;margin-top:4px;line-height:1.1}
 .mh-t small{display:block;font-size:12px;color:#7E7169;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mh-t.hi{background:var(--brand);border-color:var(--brand)}.mh-t.hi span,.mh-t.hi small{color:#3A4A00}.mh-t.hi b{color:var(--ink)}
+/* header cards for an active clipper */
+.mh-alert{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:24px;padding:14px 16px;border-radius:16px;border:1px solid rgba(198,244,50,.45);background:rgba(198,244,50,.08)}
+.mh-alert b{color:#fff;font-size:15.5px}.mh-alert span{color:var(--frame-dim);font-size:14px;flex:1;min-width:220px}.mh-alert .btn{flex:none}
+.mh-wk{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:22px}
+.mh-c{border-radius:20px;padding:20px;background:var(--frame-2);border:1px solid var(--frame-line);min-width:0}
+.mh-c small{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--frame-dim)}
+.mh-c .big{font-size:34px;font-weight:800;letter-spacing:-.04em;color:#fff;line-height:1.05;margin-top:6px}
+.mh-c .up{display:inline-block;margin-left:8px;font-size:13px;font-weight:700;color:var(--ink);background:var(--brand);border-radius:999px;padding:2px 8px;vertical-align:middle;letter-spacing:0}
+.mh-c .up.dn{background:rgba(255,255,255,.12);color:var(--frame-text)}
+.mh-c p{margin:8px 0 0;color:var(--frame-dim);font-size:13.5px}.mh-c p b{color:var(--frame-text)}
+.mh-c.money{background:var(--brand);border-color:var(--brand)}.mh-c.money small{color:#3A4A00}.mh-c.money .big{color:var(--ink)}.mh-c.money p{color:#3A4A00}.mh-c.money p b{color:var(--ink)}
+.spark{display:flex;align-items:flex-end;gap:5px;height:44px;margin-top:12px}.spark i{flex:1;border-radius:4px 4px 2px 2px;background:rgba(198,244,50,.28)}.spark i.t{background:var(--brand)}
+.lvc2{display:flex;gap:12px;align-items:center;margin-top:8px}.lvc2 b{display:block;font-size:20px;color:#fff;letter-spacing:-.02em}.lvc2 span{font-size:12.5px;color:var(--frame-dim)}
+/* a clip as a journey */
+.clipsgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+.clipc{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:12px}
+.clipc .h{display:flex;align-items:center;gap:12px}
+.clipc .pf{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#fff;font-size:13px;flex:none}
+.clipc .ti{flex:1;min-width:0}.clipc .ti b{display:block;font-size:14.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.clipc .ti span{font-size:12.5px;color:var(--dim)}
+.clipc .ti a{color:var(--dim);text-decoration:underline;text-underline-offset:2px}
+.clipc .amt{text-align:right;flex:none}.clipc .amt b{display:block;font-size:18px;letter-spacing:-.02em;color:var(--ink)}.clipc .amt span{font-size:12px;color:var(--dim)}
+.jr{display:grid;grid-template-columns:repeat(5,1fr);margin-top:14px;position:relative}
+.jr:before{content:"";position:absolute;left:10%;right:10%;top:9px;height:2px;background:var(--line-2)}
+.jr .fill{position:absolute;left:10%;top:9px;height:2px;background:#8DBB0E}
+.jr div{text-align:center;position:relative;font-size:11.5px;color:var(--faint);line-height:1.25}
+.jr i{display:block;width:20px;height:20px;border-radius:50%;margin:0 auto 5px;background:#fff;border:2px solid var(--line-2);font-style:normal;font-size:10px;line-height:16px;color:#fff;font-weight:800}
+.jr .d i{background:#8DBB0E;border-color:#8DBB0E}.jr .d{color:var(--text)}
+.jr .n i{border-color:#8DBB0E;box-shadow:0 0 0 4px rgba(141,187,14,.18)}.jr .n{color:var(--text);font-weight:700}
+.clipc .tip{margin-top:12px;font-size:13px;background:var(--soft);border:1px solid var(--line-b);border-radius:10px;padding:8px 10px;color:#3A4A00}
+.clipc.warn .tip{background:var(--warn-soft);border-color:#F6DFB5;color:#7A4A00}.clipc.bad .tip{background:var(--bad-soft);border-color:#F5C7CC;color:#8E1B26}
+.clipc .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.side2{display:grid;gap:12px;align-content:start}
+.sc2{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.sc2 h5{margin:0 0 10px;font-size:14.5px;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline}.sc2 h5 a{font-size:12.5px;font-weight:600;color:var(--deep)}
+.sc2 .rank{display:flex;align-items:center;gap:12px}.sc2 .rank b{font-size:30px;letter-spacing:-.03em;color:var(--ink)}.sc2 .rank span{font-size:13px;color:var(--dim)}
+.sc2 .pay{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:7px 0;border-top:1px solid var(--line)}.sc2 .pay:first-of-type{border-top:0}
+.sc2 .pay span{color:var(--dim)}.sc2 .pay b{color:var(--ink);text-align:right;overflow:hidden;text-overflow:ellipsis}
+.bmini{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.bmini div{text-align:center;font-size:11px;color:var(--dim);line-height:1.25}.bmini svg.pin{display:block;margin:0 auto 5px}
+.bmini .off svg{opacity:.3;filter:grayscale(1)}
+/* setup after sign-up */
+.setup{position:fixed;inset:0;z-index:80;background:rgba(10,7,5,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px;overflow-y:auto}
+.su-card{width:min(440px,100%);background:var(--frame);color:var(--frame-text);border:1px solid var(--frame-line);border-radius:26px;padding:22px 22px 20px;display:flex;flex-direction:column;max-height:calc(100dvh - 40px);overflow-y:auto}
+.su-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.su-dots{display:flex;gap:5px}.su-dots i{width:24px;height:5px;border-radius:9px;background:rgba(255,255,255,.12)}.su-dots i.on{background:var(--brand)}
+.su-skip,.su-back{background:none;border:0;color:var(--frame-dim);font-size:13.5px;cursor:pointer;text-align:center;text-decoration:none;padding:10px 0 0}
+.su-step{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--brand)}
+.su-card h3{font-size:26px;letter-spacing:-.035em;line-height:1.1;margin:8px 0 6px;color:#fff}
+.su-d{color:var(--frame-dim);font-size:14.5px;margin:0 0 14px}.su-d b{color:var(--frame-text)}
+.su-plat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.su-plat button{display:flex;align-items:center;gap:10px;min-width:0;border:1.5px solid var(--frame-line);border-radius:14px;padding:11px 10px;background:rgba(255,255,255,.03);color:#fff;font:600 14px Geist,system-ui,sans-serif;cursor:pointer}
+.su-plat button.on{border-color:var(--brand);background:rgba(198,244,50,.08)}
+.su-plat i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:#fff;flex:none}
+.su-plat .tk{margin-left:auto;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--frame-line);flex:none}.su-plat button.on .tk{background:var(--brand);border-color:var(--brand)}
+.su-f{display:block;margin-top:12px}.su-f span{display:block;font-size:12.5px;color:var(--frame-dim);margin-bottom:6px;font-weight:500}
+.su-f input,.su-code input{width:100%;height:48px;border-radius:12px;border:1.5px solid var(--frame-line);background:rgba(255,255,255,.05);color:#fff;font:500 15.5px Geist,system-ui,sans-serif;padding:0 14px}
+.su-f input:focus,.su-code input:focus{outline:none;border-color:var(--brand)}
+.su-f small{display:block;font-size:12px;color:#7E7169;margin-top:6px}
+.su-hint{font-size:12.5px;color:#7E7169;margin:10px 0 0}
+.su-trust{margin-top:16px;border-radius:14px;padding:12px 14px;background:rgba(198,244,50,.07);border:1px solid rgba(198,244,50,.2);font-size:13.5px;display:grid;gap:6px}
+.su-trust p{margin:0;display:flex;gap:8px}.su-trust b{color:var(--brand)}
+.su-err{margin-top:12px;font-size:13.5px;color:#FFB4B4;background:rgba(211,52,63,.15);border:1px solid rgba(211,52,63,.35);border-radius:10px;padding:8px 10px}
+.su-go{margin-top:18px;height:52px;border-radius:14px;background:var(--brand);border:0;color:var(--ink);font:700 16px Geist,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;width:100%}
+.su-go svg{width:16px;height:16px}.su-go:disabled{opacity:.6}
+.su-code{display:grid;gap:0}.su-code input{text-align:center;font-size:22px;letter-spacing:6px}
+.su-camp{border-radius:18px;overflow:hidden;border:1px solid var(--frame-line);background:var(--frame-2)}
+.su-camp .cv{height:130px;background:linear-gradient(135deg,#3B2A6E,#B4426B 55%,#F2A14A) center/cover;position:relative;display:flex;align-items:flex-end;padding:10px}
+.su-camp .cv .live{position:absolute;top:10px;left:10px;background:var(--brand);color:var(--ink);font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:999px;letter-spacing:.06em}
+.su-camp .cv b{font-size:20px;font-weight:900;color:#fff;letter-spacing:-.03em;text-shadow:0 2px 12px rgba(0,0,0,.4)}
+.su-camp .cb{padding:14px}.su-camp h4{margin:0;font-size:17px;color:#fff}.su-camp .by{font-size:12.5px;color:var(--frame-dim)}
+.su-camp .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.su-camp .nums div{border-radius:12px;background:rgba(255,255,255,.05);padding:9px 10px}.su-camp .nums b{display:block;font-size:16px;color:#fff;white-space:nowrap}.su-camp .nums span{font-size:11px;color:var(--frame-dim)}
+.su-camp .earnline{margin-top:12px;border-radius:12px;background:var(--brand);color:var(--ink);padding:10px 12px;font-size:13.5px;font-weight:600}.su-camp .earnline b{font-size:17px;font-weight:900}
+.su-joined{display:flex;align-items:center;gap:10px;border-radius:14px;background:rgba(198,244,50,.1);border:1px solid rgba(198,244,50,.3);padding:10px 12px;margin-bottom:14px;font-size:14px}
+.su-joined b{color:#fff}
+.su-mom{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.su-mom .mo{display:flex;gap:10px;align-items:center;border:1px solid var(--frame-line);border-radius:14px;padding:10px;background:rgba(255,255,255,.03);text-decoration:none;color:inherit}
+.su-mom .t{font-size:12px;font-weight:800;color:var(--ink);background:var(--brand);border-radius:8px;padding:6px 7px;flex:none;font-variant-numeric:tabular-nums}
+.su-mom .w{flex:1;min-width:0}.su-mom .w b{display:block;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.su-mom .w span{font-size:11.5px;color:var(--frame-dim)}
+.su-mom .o{font-size:12.5px;font-weight:700;color:var(--brand);flex:none}
+.su-capbox{margin-top:12px;border-radius:14px;border:1px dashed rgba(198,244,50,.45);padding:10px 12px;font-size:14px;color:#fff;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.su-capbox small{display:block;color:var(--frame-dim);font-size:11.5px}.su-capbox .cp{font:700 12.5px Geist,system-ui,sans-serif;color:var(--ink);background:var(--brand);border:0;border-radius:8px;padding:7px 12px;cursor:pointer;flex:none}
+.su-chk{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;font-size:13.5px}.su-chk li{display:flex;gap:10px;align-items:flex-start}
+.su-chk i{font-style:normal;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--frame-line);flex:none;display:grid;place-items:center;font-size:11px;color:var(--frame-dim)}
+/* a badge just earned */
+.unlock-bg{position:fixed;inset:0;z-index:85;background:rgba(10,7,5,.72);display:grid;place-items:center;padding:20px}
+.unlock-card{width:min(400px,100%);border-radius:26px;background:var(--brand);color:var(--ink);padding:30px 24px 24px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.unlock-card .t{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-top:12px;opacity:.7}
+.unlock-card h4{font-size:34px;letter-spacing:-.04em;margin:4px 0 6px;line-height:1;color:var(--ink)}
+.unlock-card p{margin:0;max-width:300px;font-size:14.5px;color:#3A4A00}
+.unlock-card .btns{display:flex;gap:8px;margin-top:20px}
+.unlock-card .btn{background:var(--ink);border-color:var(--ink);color:var(--brand)}.unlock-card .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+@media (max-width:900px){.mh-wk{grid-template-columns:1fr}.clipsgrid{grid-template-columns:1fr}.jr div{font-size:10.5px}}
+@media (max-width:520px){.setup{padding:0;place-items:stretch}.su-card{width:100%;max-height:none;min-height:100dvh;border-radius:0;border:0}}
 .camp .jn{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--deep)}
 @media (max-width:860px){.mh-grid{grid-template-columns:1fr}body.signed .hero{padding:104px 0 32px}.mh-act{width:100%}.mh-act .btn{flex:1}.mh-act .so{display:none}.mh-t b{font-size:24px}
   .mh-next{padding:20px}.mh-next h3{font-size:21px}.mh-steps li{flex-wrap:wrap}.mh-steps li.now .btn{width:100%;margin:6px 0 0}}
@@ -638,13 +732,20 @@ a.nf-step:hover{border-color:rgba(198,244,50,.4)}
 .lvstep{font-size:12.5px;color:var(--dim);margin-top:8px}.lvstep span{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px}.lvstep span b{color:var(--ink);white-space:nowrap}
 .lvbar{height:9px;border-radius:999px;background:var(--muted);overflow:hidden}.lvbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#9BD10F,var(--brand));transition:width .8s var(--ease)}
 .lvbadges{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
-.lvbadges i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:17px;background:var(--soft)}.lvbadges i.off{background:var(--muted);filter:grayscale(1);opacity:.4}
+.lvbadges i{width:34px;height:34px;display:grid;place-items:center;font-style:normal}.lvbadges i.off{filter:grayscale(1);opacity:.35}
 .lvbadges .btn{margin-left:6px}
 .bgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+svg.pin{display:inline-block;vertical-align:-4px;flex:none}
+.shield.pinw{background:none;width:auto;height:auto;border-radius:0}
+.lvbadges i svg.pin{vertical-align:0}
+.bprog{height:5px;border-radius:9px;background:var(--muted);margin:8px 6px 0;overflow:hidden}.bprog i{display:block;height:100%;background:#8DBB0E;border-radius:9px}
+.bnum{display:block;font-size:11px;color:var(--faint);margin-top:3px;font-variant-numeric:tabular-nums}
+.lbpins{display:inline-flex;gap:3px;margin-left:6px;vertical-align:-4px}
+.rung i svg.pin{width:30px!important;height:30px!important}
 .bdg{border:1px solid var(--line);border-radius:14px;padding:14px 8px;text-align:center;background:#fff}
-.bdg i{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 6px;border-radius:50%;font-style:normal;font-size:23px;background:var(--soft)}
+.bdg i{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 6px;font-style:normal}
 .bdg b{display:block;font-size:13px;color:var(--ink)}.bdg span{display:block;font-size:11.5px;color:var(--dim)}
-.bdg.off{opacity:.5}.bdg.off i{background:var(--muted);filter:grayscale(1)}.bdg.new{border-color:var(--brand);background:var(--soft)}
+.bdg.off{opacity:.75}.bdg.off i{filter:grayscale(1);opacity:.4}.bdg.new{border-color:var(--brand);background:var(--soft)}
 .bdg.new b::after{content:"NEW";margin-left:5px;font-size:9px;font-weight:800;background:var(--brand);color:var(--ink);padding:1px 5px;border-radius:5px;vertical-align:2px}
 .ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 4px}
 .rung{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}.rung.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -1098,7 +1199,7 @@ function drawLb() {
   if (S.lbTab === "week") {
     $("#lb").innerHTML = tabs + (wk.length ? `<div class="lb week reveal">
       <div class="lb-row head"><span>#</span><span>Clipper</span><span>Level</span><span class="r">Checked views</span><span class="r hide-s">Best clip</span></div>
-      ${wk.map(r => `<div class="lb-row${r.me ? " me" : ""}"><span class="rk">${r.rank}</span><span class="nm"><i>${esc((r.name[0] || "?").toUpperCase())}</i>${esc(r.me ? r.name + " (you)" : r.name)} <span style="letter-spacing:2px">${r.badges.map(esc).join("")}</span></span>
+      ${wk.map(r => `<div class="lb-row${r.me ? " me" : ""}"><span class="rk">${r.rank}</span><span class="nm"><i>${esc((r.name[0] || "?").toUpperCase())}</i>${esc(r.me ? r.name + " (you)" : r.name)} <span class="lbpins">${(r.badge_keys || []).map(k => pinS(CKB.ach(k), 20)).join("")}</span></span>
         <span>${lvChip(r.level)}</span><span class="r num">${short(r.views)}</span><span class="r num hide-s">${short(r.best)}</span></div>`).join("")}
     </div><p style="font-size:13px;color:var(--dim);margin-top:10px">Clips approved since Monday. Views count once they're checked, so the board fills up during the week.</p>`
       : `<div class="empty"><b>This week's board is empty so far</b>Clips show up here once they're approved. Starts again every Monday.</div>`);
@@ -1204,7 +1305,9 @@ function checkChips(c) {
 }
 
 // ---------------------------------------------------------------- levels and badges
-const LV = {starter: ["🌱", "Starter"], silver: ["🥈", "Silver"], gold: ["🥇", "Gold"], elite: ["💎", "Elite"]};
+// a badge drawing at a given size (the drawings come from /assets/badges.js)
+const pinS = (svg, w) => (svg || "").replace("<svg", `<svg width="${w}" height="${w}" style="width:${w}px;height:${w}px" class="pin" aria-hidden="true"`);
+const LV = {starter: [pinS(CKB.level("starter"), 18), "Bronze"], silver: [pinS(CKB.level("silver"), 18), "Silver"], gold: [pinS(CKB.level("gold"), 18), "Gold"], elite: [pinS(CKB.level("elite"), 18), "Elite"]};
 const lvChip = l => `<span class="lvc ${esc(l)}">${LV[l] ? LV[l][0] + " " + LV[l][1] : ""}</span>`;
 function stepHtml(st) {
   const pct = Math.max(2, Math.min(100, st.have / st.need * 100));
@@ -1213,7 +1316,7 @@ function stepHtml(st) {
 }
 function nextHtml(L) {
   const n = L.next;
-  if (!n) return `<div class="lvnext"><div class="h"><b>💎 You're at the top level</b></div><div style="font-size:13px;color:var(--dim)">Keep your clips real: a clip caught with bought views can move you down.</div></div>`;
+  if (!n) return `<div class="lvnext"><div class="h"><b>${LV.elite[0]} You're at the top level</b></div><div style="font-size:13px;color:var(--dim)">Keep your clips real: a clip caught with bought views can move you down.</div></div>`;
   const app = L.application;
   if (L.level === "starter") {
     const msg = !app || app.status === "none" ? "Apply once to clip premium campaigns" : app.status === "pending" ? "Your application is being reviewed" : "Not approved yet";
@@ -1227,10 +1330,10 @@ function levelBox(L) {
   if (!L) return "";
   const got = L.badges.filter(b => b.earned).length;
   return `<div class="lvbox">
-    <div class="lvme"><div class="shield ${esc(L.level)}">${L.icon}</div><div><small>Your level</small><b>${esc(L.name)}</b>
+    <div class="lvme"><div class="shield pinw">${pinS(CKB.level(L.level), 66)}</div><div><small>Your level</small><b>${esc(L.name)}</b>
       <span class="lvrate">${L.rate ? `${inr(L.rate)} per 1,000 views on premium` : `Premium pays up to ${inr(L.rates.elite)} per 1,000 views`}</span></div></div>
     ${nextHtml(L)}
-    <div class="lvbadges">${L.badges.map(b => `<i class="${b.earned ? "" : "off"}" title="${esc(b.name)}: ${esc(b.what)}">${b.icon}</i>`).join("")}
+    <div class="lvbadges">${L.badges.map(b => `<i class="${b.earned ? "" : "off"}" title="${esc(b.name)}: ${esc(b.what)}">${pinS(CKB.ach(b.key), 30)}</i>`).join("")}
       <button class="btn sm" data-act="tab" data-t="level">${L.level === "starter" && (!L.application || L.application.status !== "pending") ? "Apply" : `Badges ${got}/${L.badges.length}`}</button></div>
   </div>`;
 }
@@ -1262,6 +1365,13 @@ function applyFields(a) {
       <li>Your best edit shows your skill: hook, captions, pacing.</li>
       <li>Approved clippers start at <b>Silver</b> and move up by themselves as their clips do well.</li></ol></div></div></form>`;
 }
+// how close a locked badge is: the view milestones are measured on your best checked clip
+const MILESTONE = {viral: 100000, lakh5: 500000, million: 1000000};
+function badgeProgress(k, L) {
+  const need = MILESTONE[k]; if (!need) return "";
+  const have = Math.min(need, (L.stats && L.stats.best) || 0);
+  return `<div class="bprog"><i style="width:${Math.max(3, have / need * 100)}%"></i></div><small class="bnum">${short(have)} / ${short(need)}</small>`;
+}
 function levelTab(L) {
   const r = L.rates, order = ["starter", "silver", "gold", "elite"];
   const ladder = `<div class="ladder">${order.map(k => `<div class="rung${L.level === k ? " on" : ""}"><i>${LV[k][0]}</i><b>${LV[k][1]}${L.level === k ? " · you" : ""}</b>
@@ -1271,7 +1381,7 @@ function levelTab(L) {
     ${ladder}
     ${L.level === "starter" ? `<h4 style="margin:22px 0 8px">Apply for premium</h4>${applyForm(L)}` : ""}
     <h4 style="margin:24px 0 10px">Badges · ${L.badges.filter(b => b.earned).length} of ${L.badges.length}</h4>
-    <div class="bgrid">${L.badges.map(b => `<div class="bdg${b.earned ? (b.new ? " new" : "") : " off"}"><i>${b.icon}</i><b>${esc(b.name)}</b><span>${esc(b.what)}</span></div>`).join("")}</div>`;
+    <div class="bgrid">${L.badges.map(b => `<div class="bdg${b.earned ? (b.new ? " new" : "") : " off"}"><i>${pinS(CKB.ach(b.key), 56)}</i><b>${esc(b.name)}</b><span>${esc(b.what)}</span>${b.earned ? "" : badgeProgress(b.key, L)}</div>`).join("")}</div>`;
 }
 function drawDash() {
   const sec = $("#me");
@@ -1302,17 +1412,8 @@ function drawDash() {
   } else if (S.tab === "level") {
     body = m.level ? levelTab(m.level) : "";
   } else if (S.tab === "clips") {
-    body = m.submissions.length ? `<div class="tbl-wrap"><table class="stack"><thead><tr><th>Clip</th><th>Checks</th><th style="text-align:right">Views</th><th style="text-align:right">Earnings</th><th>Status</th><th></th></tr></thead><tbody>
-      ${m.submissions.map(s => `<tr>
-        <td class="full"><div class="clip-url"><a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(PLAT[s.platform][0])} · ${esc(s.url.replace(/^https?:\/\/(www\.)?/, ""))}</a><small>${esc(s.campaign)} · sent ${esc(ago(s.submitted_at))}${s.views_source === "api" ? " · views from YouTube" : ""}</small>
-          ${s.review_note ? `<small style="color:${s.status === "rejected" ? "var(--bad)" : "var(--dim)"}">${esc(s.review_note)}</small>` : ""}</div></td>
-        <td class="full">${checkChips(s.checks)}</td>
-        <td style="text-align:right" class="num" data-l="Views">${num(s.views)}</td>
-        <td style="text-align:right" class="num" data-l="Earnings">${s.status === "approved" || s.status === "paid" ? inr2(s.amount) : s.status === "rejected" ? "—" : "~" + inr2(s.estimate)}</td>
-        <td data-l="Status">${statusChip(s)}</td>
-        <td class="full"><div class="actions">${s.status === "pending" ? `<label class="btn xs" title="Add a screenshot of the clip's Insights showing the views">${s.has_proof ? "Replace proof" : "Add proof"}<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-proof="${s.id}"></label>
-          <button class="btn xs" data-act="withdraw" data-id="${s.id}" title="Remove this clip">Remove</button>` : ""}${s.has_proof ? `<a class="btn xs" href="/api/earn/proof/${s.id}" target="_blank">Proof</a>` : ""}</div></td>
-      </tr>`).join("")}</tbody></table></div>` : `<div class="empty" style="margin:0"><b>No clips yet</b>Send your first clip from the Send a clip tab.</div>`;
+    body = `<div class="clipsgrid"><div>${m.submissions.length ? m.submissions.map(clipCard).join("")
+      : `<div class="empty" style="margin:0"><b>No clips yet</b>Send your first clip from the Send a clip tab. It shows up here with every step until it's paid.</div>`}</div>${sidePanel()}</div>`;
   } else if (S.tab === "payouts") {
     body = m.payouts.length ? `<table class="stack"><thead><tr><th>Date</th><th>Clips</th><th>Sent to</th><th>Reference</th><th style="text-align:right">Amount</th></tr></thead><tbody>
       ${m.payouts.map(x => `<tr><td data-l="Date">${esc(new Date(x.created_at * 1000).toLocaleDateString("en-IN"))}</td><td data-l="Clips">${x.clips}</td><td data-l="Sent to">${esc(x.upi)}</td><td data-l="Reference">${esc(x.ref || "—")}</td><td style="text-align:right" class="num" data-l="Amount">${inr2(x.amount)}</td></tr>`).join("")}</tbody></table>`
@@ -1338,63 +1439,99 @@ function drawDash() {
     ${levelBox(m.level)}
     <div class="tabs"${verifyNote || m.level ? "" : ' style="margin-top:0"'}>${tabs.map(([k, l, n, sh]) => `<button class="${S.tab === k ? "on" : ""}" data-act="tab" data-t="${k}"><span class="tl">${esc(l)}</span><span class="ts">${esc(sh)}</span>${n ? `<span class="cnt">${n}</span>` : ""}</button>`).join("")}</div>
     <div class="panel">${body}</div>`;
+  if (setupWanted()) openSetup(); else maybeUnlock();
 }
 
-// The signed-in clipper's header, in place of the hero: their money, and the one thing to do next. Every step points at
-// something that earns them money (and brings campaigns their clips): set up payouts, join, send, add view proof.
+// ---------------------------------------------------------------- the signed-in clipper's own page
+// The header (in place of the hero), the clips as journeys, the setup after sign-up and the moment a badge is earned.
+// Every nudge points at something that earns the clipper money and brings the campaign its clips.
+const DAY = 86400;
+const firstName = () => ((S.me.profile.display_name || S.user.name || "").trim().split(/\s+/)[0] || "there");
+const inDays = t => { const d = Math.ceil((t - Date.now() / 1000) / DAY); return d <= 0 ? "today" : d === 1 ? "tomorrow" : `in ${d} days`; };
+function greeting() { const h = new Date().getHours(); return h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
+// when the money comes: at the end of the campaign; big campaigns pay every 15 days
+function payWhen(cid) {
+  const c = S.data.campaigns.find(x => x.id === cid);
+  return c && c.ends_at && c.state !== "ended" ? `when ${c.title} ends, ${inDays(c.ends_at)}` : "when the campaign ends";
+}
+// views on clips posted in the last 7 days, the 7 before, and per day for the little chart
+function weekStats(subs) {
+  const now = Date.now() / 1000, live = subs.filter(s => s.status !== "rejected"), at = s => s.posted_at || s.submitted_at;
+  const thisW = live.filter(s => now - at(s) < 7 * DAY), lastW = live.filter(s => now - at(s) >= 7 * DAY && now - at(s) < 14 * DAY);
+  const sum = a => a.reduce((t, s) => t + (s.views || 0), 0);
+  const days = [...Array(7)].map((_, i) => sum(thisW.filter(s => Math.floor((now - at(s)) / DAY) === 6 - i)));
+  const best = live.slice().sort((a, b) => (b.views || 0) - (a.views || 0))[0];
+  const v = sum(thisW), p = sum(lastW);
+  return {views: v, prev: p, up: p > 0 ? Math.round((v - p) / p * 100) : null, days, best, clips: thisW.length};
+}
 function nextStep(joinedOpen, openNotJoined) {
   const m = S.me, p = m.profile, u = S.user, subs = m.submissions;
   const go = (t, label) => `<a class="btn primary" href="#me" data-act="tab" data-t="${t}">${label} ${ARROW}</a>`;
   const live = S.data.campaigns.filter(c => c.open);
   const best = live.slice().sort((a, b) => (b.remaining || 0) - (a.remaining || 0))[0];
   const joinBtn = c => `<button class="btn primary" data-open="${esc(c.slug)}">Join ${esc(c.title)} ${ARROW}</button>`;
-  // a new account: the four steps to the first payout, ticked off as they're done
   if (!subs.length) {
     const steps = [
       [u.verified, "Confirm your email", "We sent a 6-digit code", go("submit", "Enter the code")],
-      [p.complete, "Add your UPI and handles", "So the money has somewhere to go", go("profile", "Set up")],
+      [p.complete, "Set up your payout profile", "Your handles, UPI and WhatsApp", `<button class="btn primary" data-act="setup">Set up ${ARROW}</button>`],
       [m.joined.length > 0, "Join a campaign", best ? `${inr2(best.rate_per_1k)} per 1,000 views` : "The next one opens soon", openNotJoined[0] ? joinBtn(openNotJoined[0]) : ""],
       [false, "Send your first clip", "Post it, then paste the link here", go("submit", "Send a clip")]];
     const done = steps.filter(x => x[0]).length, now = steps.findIndex(x => !x[0]);
-    return `<small>Your first payout · ${done} of 4 done</small>
+    return {urgent: false, html: `<small>Your first payout · ${done} of 4 done</small>
       <h3>${now === 3 ? "One step left: send your first clip." : "Four steps to your first payout."}</h3>
       <div class="mh-bar"><i style="width:${Math.max(4, done * 25)}%"></i></div>
-      <ol class="mh-steps">${steps.map(([ok, t, sub, btn], i) => `<li class="${ok ? "ok" : i === now ? "now" : ""}"><b>${ok ? "✓" : i + 1}</b><span>${esc(t)}${i === now ? `<em class="mh-s">${esc(sub)}</em>` : ""}</span>${i === now ? btn : ""}</li>`).join("")}</ol>`;
+      <ol class="mh-steps">${steps.map(([ok, t, sub, btn], i) => `<li class="${ok ? "ok" : i === now ? "now" : ""}"><b>${ok ? "✓" : i + 1}</b><span>${esc(t)}${i === now ? `<em class="mh-s">${esc(sub)}</em>` : ""}</span>${i === now ? btn : ""}</li>`).join("")}</ol>`};
   }
-  if (!u.verified) return `<small>Do this first</small><h3>Confirm your email to keep earning.</h3><p>Enter the 6-digit code we sent to <b>${esc(u.email)}</b>. Until then new clips can't be sent.</p>${go("submit", "Enter the code")}`;
-  if (!p.complete) return `<small>Do this first</small><h3>Add your UPI ID, so we can pay you.</h3><p>Approved clips are paid to your UPI. Your handles also prove the clips are yours.</p>${go("profile", "Set up payouts")}`;
+  if (!u.verified) return {urgent: true, html: `<b>Confirm your email to keep earning.</b><span>Enter the 6-digit code we sent to ${esc(u.email)}. Until then new clips can't be sent.</span>${go("submit", "Enter the code")}`};
+  if (!p.complete) return {urgent: true, html: `<b>Add your UPI ID, so we can pay you.</b><span>Approved clips are paid to your UPI. Your handles also prove the clips are yours.</span><button class="btn primary" data-act="setup">Set up payouts ${ARROW}</button>`};
   const proof = subs.filter(x => x.status === "pending" && (x.platform === "instagram" || x.platform === "x") && x.ready && !x.has_proof);
-  if (proof.length) return `<small>Ready to be counted</small><h3>Add the views screenshot for ${proof.length} clip${proof.length === 1 ? "" : "s"}.</h3><p>Instagram and X views are counted from a screenshot of the clip's Insights. Without it, the clip can't be paid.</p>${go("clips", "Add screenshots")}`;
-  if (!joinedOpen.length && openNotJoined.length) return `<small>New campaign</small><h3>${esc(openNotJoined[0].title)} is live.</h3><p><b>${inr2(openNotJoined[0].rate_per_1k)}</b> per 1,000 views${openNotJoined[0].remaining ? ` · <b>${inr(openNotJoined[0].remaining)}</b> left to earn` : ""}. Clips posted early earn the most.</p>${joinBtn(openNotJoined[0])}`;
-  if (!live.length) return `<small>Between campaigns</small><h3>The next campaign is on its way.</h3><p>We'll message you on WhatsApp the moment it opens. Keep your clip maker ready.</p><a class="btn primary" href="${esc(S.data.download_url)}" data-openapp>Open the clip maker ${ARROW}</a>`;
-  const c = joinedOpen.slice().sort((a, b) => (b.remaining || 0) - (a.remaining || 0))[0];
-  const owed = m.totals.owed > 0 ? ` <b>${inr2(m.totals.owed)}</b> is already on its way to your UPI.` : "";
-  const hook = c.max_per_clip ? `Your next clip could make up to ${inr(c.max_per_clip)}.` : `A clip with 50K views makes ${inr(payFor(50000, c))}.`;
-  return `<small>Keep going</small><h3>${esc(hook)}</h3><p><b>${esc(c.title)}</b> has <b>${inr(c.remaining)}</b> left. Clips posted early earn the most.${owed}</p>${go("submit", "Send a clip")}`;
+  if (proof.length) return {urgent: true, html: `<b>Add the views screenshot for ${proof.length} clip${proof.length === 1 ? "" : "s"}.</b><span>Instagram and X views are counted from a screenshot of the clip's Insights. Without it, the clip can't be paid.</span>${go("clips", "Add screenshots")}`};
+  if (!joinedOpen.length && openNotJoined.length) return {urgent: true, html: `<b>${esc(openNotJoined[0].title)} is live.</b><span>${inr2(openNotJoined[0].rate_per_1k)} per 1,000 views${openNotJoined[0].remaining ? ` · ${inr(openNotJoined[0].remaining)} left to earn` : ""}. Clips posted early earn the most.</span>${joinBtn(openNotJoined[0])}`};
+  return null;
 }
 function drawMeHero(joinedOpen, openNotJoined) {
-  const m = S.me, t = m.totals, p = m.profile, u = S.user, el = $("#meHero");
-  const name = p.display_name || u.name || "";
-  const live = joinedOpen[0] || openNotJoined[0];
-  el.hidden = false;
-  el.innerHTML = `
+  const m = S.me, t = m.totals, p = m.profile, u = S.user, L = m.level, el = $("#meHero");
+  const name = firstName(), live = joinedOpen[0] || openNotJoined[0], subs = m.submissions, wk = weekStats(subs);
+  const step = nextStep(joinedOpen, openNotJoined);
+  const title = !subs.length ? `Welcome, ${name}. Let's get your first payout.`
+    : wk.up !== null && wk.up > 0 ? `${name}, your views are up ${wk.up}% this week 🔥`
+    : t.owed > 0 ? `${name}, ${inr2(t.owed)} is on its way to you`
+    : `Hey ${name}, here's how your clips are doing`;
+  const owedFrom = (subs.find(s => s.status === "approved") || {}).campaign_id;
+  const top = `
     <div class="mh-top">
-      <div class="mh-hi"><div class="ava">${esc((name || "?")[0].toUpperCase())}</div>
-        <div><span class="mh-k"><i></i>Your dashboard</span><h1>Hey ${esc(name.split(" ")[0] || "there")}</h1>
-          <p class="mh-sub">${live ? `<b>${esc(live.title)}</b> is live${live.remaining ? ` · ${inr(live.remaining)} left to earn` : ""}` : "Paid clipping campaigns, straight to your UPI"}</p></div></div>
+      <div class="mh-hi"><div class="ava">${esc((p.display_name || u.name || "?")[0].toUpperCase())}</div>
+        <div><span class="mh-k"><i></i>${esc(greeting())}</span><h1>${esc(title)}</h1>
+          <p class="mh-sub">${live ? `<b>${esc(live.title)}</b> ${live.ends_at ? `ends ${esc(inDays(live.ends_at))}` : "is live"}${live.remaining ? ` · ${inr(live.remaining)} still up for grabs` : ""}` : "Paid clipping campaigns, straight to your UPI"}</p></div></div>
       <div class="mh-act"><a class="btn primary" href="#me" data-act="tab" data-t="submit">Send a clip</a>
         <a class="btn ghost-d" href="${esc(S.data.earn_only ? S.data.download_url : "/app")}"${S.data.earn_only ? " data-openapp" : ""}>Make clips</a>
         ${u.is_admin ? `<a class="btn ghost-d" href="/admin/earn">Manage campaigns</a>` : ""}<button class="btn ghost-d so" data-act="signout">Sign out</button></div>
-    </div>
-    <div class="mh-grid">
-      <div class="mh-next">${nextStep(joinedOpen, openNotJoined)}</div>
-      <div class="mh-money">${!m.submissions.length && earnTiles(live) ? earnTiles(live) : `
-        <div class="mh-t hi"><span>Owed to you</span><b>${inr2(t.owed)}</b><small>${p.upi ? "goes to " + esc(p.upi) : "approved, waiting for payout"}</small></div>
-        <div class="mh-t"><span>Being counted</span><b>~${inr2(t.pending_estimate)}</b><small>estimate from current views</small></div>
-        <div class="mh-t"><span>Paid to you</span><b>${inr2(t.paid)}</b><small>${m.payouts.length} payout${m.payouts.length === 1 ? "" : "s"}</small></div>
-        <div class="mh-t"><span>Views</span><b>${short(t.views)}</b><small>across ${t.clips} clip${t.clips === 1 ? "" : "s"}</small></div>`}
-      </div>
     </div>`;
+  let body;
+  if (!subs.length) {
+    // a new clipper: the four steps to the first payout, and what one clip can earn
+    body = `<div class="mh-grid"><div class="mh-next">${step.html}</div><div class="mh-money">${earnTiles(live) || earnTiles(S.data.campaigns.find(c => c.open)) || ""}</div></div>`;
+  } else {
+    const lvStep = L && L.next && L.next.steps && L.next.steps[0];
+    const lvPct = lvStep ? Math.max(4, Math.min(100, lvStep.have / lvStep.need * 100)) : 100;
+    const lvLine = !L ? "" : !L.next ? "You're at the top level." : L.level === "starter" ? `Apply once to clip premium campaigns at ${inr(L.next.rate)} per 1,000 views.`
+      : `${lvStep.views ? short(lvStep.have) + " / " + short(lvStep.need) : lvStep.have + " of " + lvStep.need} · ${esc(lvStep.label)}. Next: <b>${esc(L.next.name)}</b> (${inr(L.next.rate)}).`;
+    const money = t.owed > 0
+      ? `<small>On its way to you</small><div class="big">${inr2(t.owed)}</div><p>Paid to <b>${esc(p.upi || "your UPI")}</b> ${esc(payWhen(owedFrom))}.${t.pending_estimate > 0 ? ` About <b>${inr2(t.pending_estimate)}</b> more is being counted.` : ""}</p>`
+      : `<small>Being counted</small><div class="big">~${inr2(t.pending_estimate)}</div><p>An estimate from the views so far. Approved clips are paid when the campaign ends; big campaigns pay every 15 days.</p>`;
+    const maxDay = Math.max(1, ...wk.days);
+    body = `${step && step.urgent ? `<div class="mh-alert">${step.html}</div>` : ""}
+      <div class="mh-wk">
+        <div class="mh-c"><small>This week</small><div class="big">${short(wk.views)} views${wk.up > 0 ? `<span class="up">↑ ${wk.up}%</span>` : ""}</div>
+          <p>${wk.clips ? `On ${wk.clips} clip${wk.clips === 1 ? "" : "s"} posted in the last 7 days.` : "No clips posted in the last 7 days yet."}${wk.best && wk.best.views ? ` Your best so far: a ${esc(PLAT[wk.best.platform][0])} clip with <b>${short(wk.best.views)}</b> views.` : ""}</p>
+          <div class="spark">${wk.days.map((v, i) => `<i class="${i === 6 ? "t" : ""}" style="height:${Math.max(6, v / maxDay * 100)}%" title="${short(v)} views"></i>`).join("")}</div></div>
+        <div class="mh-c money">${money}</div>
+        <div class="mh-c"><small>Your level</small>${L ? `<div class="lvc2">${pinS(CKB.level(L.level), 60)}<div><b>${esc(L.name)}</b><span>${L.rate ? `${inr(L.rate)} per 1,000 views on premium` : `Premium pays up to ${inr(L.rates.elite)}`}</span></div></div>
+          <div class="mh-bar"><i style="width:${lvPct}%"></i></div><p>${lvLine}</p>` : ""}</div>
+      </div>`;
+  }
+  el.hidden = false;
+  el.innerHTML = top + body;
 }
 // Before the first clip: what one clip can earn in the campaign that's live, in rupees
 function earnTiles(c) {
@@ -1404,6 +1541,218 @@ function earnTiles(c) {
     <div class="mh-t"><span>Left to earn</span><b>${inr(c.remaining)}</b><small>clips posted early earn the most</small></div>
     <div class="mh-t"><span>Paid to</span><b>UPI</b><small>no followers needed</small></div>`;
 }
+
+// ---- one clip, as a journey from sent to paid, with a plain line about where it is
+const PF = {youtube: ["YT", "#FF0033"], instagram: ["IG", "linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)"], x: ["X", "#111"], tiktok: ["TT", "#111"]};
+function clipCard(s) {
+  const now = Date.now() / 1000, posted = s.posted_at || s.submitted_at, hold = Math.max(1, Math.round((s.ready_at - posted) / DAY));
+  const day = Math.min(hold, Math.max(1, Math.ceil((now - posted) / DAY))), c = s.checks || {};
+  const checkFail = c.owner === false || c.after_start === false || c.tag === false;
+  const manual = s.platform === "instagram" || s.platform === "x" || s.platform === "tiktok";
+  // 0 sent, 1 checked, 2 counted, 3 approved, 4 paid: how far it has come, and the step it's on
+  let at, tip, kind = "";
+  if (s.status === "rejected") { at = -1; tip = `Not approved${s.review_note ? `: ${esc(s.review_note)}` : "."}`; kind = "bad"; }
+  else if (s.status === "paid") { at = 5; tip = `Paid. ${inr2(s.amount)} was sent to your UPI.`; }
+  else if (s.status === "approved") { at = 3; tip = `Approved. ${inr2(s.amount)} goes to your UPI ${esc(payWhen(s.campaign_id))}.`; }
+  else if (!s.ready) { at = 2; tip = `Views are counted ${esc(inDays(s.ready_at))}. ${manual ? "When that day comes, add a screenshot of the views from the app's Insights." : "YouTube views are read for you; nothing to do."}`; }
+  else if (manual && !s.has_proof) { at = 2; tip = `Ready to be counted. Add a screenshot of the views from the app's Insights, or this clip can't be paid.`; kind = "warn"; }
+  else { at = 3; tip = "Ready for review. The team checks the views and approves it; nothing to do."; }
+  if (checkFail && s.status === "pending") { tip = `A check didn't pass: ${[c.owner === false && "the clip isn't from your account", c.after_start === false && "it was posted before the campaign started", c.tag === false && "the caption tag is missing"].filter(Boolean).join(", ")}. The team will look, but it may not be paid.`; kind = "warn"; }
+  const labels = ["Sent", "Checked", s.status === "pending" && !s.ready ? `Counting · day ${day} of ${hold}` : s.status === "pending" && manual && !s.has_proof ? "Needs screenshot" : "Counted", "Approved", "Paid"];
+  const steps = at < 0 ? "" : `<div class="jr"><div class="fill" style="width:${Math.min(80, Math.max(0, at - 1) * 20 + (at >= 5 ? 0 : 0))}%"></div>${labels.map((l, i) =>
+    `<div class="${i < at || at === 5 ? "d" : i === at ? "n" : ""}"><i>${i < at || at === 5 ? "✓" : ""}</i>${esc(l)}</div>`).join("")}</div>`;
+  const amount = s.status === "approved" || s.status === "paid" ? inr2(s.amount) : s.status === "rejected" ? "—" : "~" + inr2(s.estimate);
+  const [pl, bg] = PF[s.platform] || ["?", "#999"];
+  return `<div class="clipc${kind ? " " + kind : ""}">
+    <div class="h"><span class="pf" style="background:${bg}">${pl}</span>
+      <div class="ti"><b>${esc(s.campaign || "Clip")}</b><span><a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(PLAT[s.platform][0])} ↗</a> · posted ${esc(date(posted))}</span></div>
+      <div class="amt"><b>${amount}</b><span>${num(s.views)} views</span></div></div>
+    ${steps}
+    <div class="tip">${tip}</div>
+    ${s.status === "pending" || s.has_proof ? `<div class="actions">${s.status === "pending" && manual ? `<label class="btn xs${kind === "warn" && !s.has_proof ? " primary" : ""}" title="Add a screenshot of the clip's Insights showing the views">${s.has_proof ? "Replace screenshot" : "Add screenshot"}<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-proof="${s.id}"></label>` : ""}${s.status === "pending" ? `<button class="btn xs" data-act="withdraw" data-id="${s.id}">Remove</button>` : ""}${s.has_proof ? `<a class="btn xs" href="/api/earn/proof/${s.id}" target="_blank">See screenshot</a>` : ""}</div>` : ""}
+  </div>`;
+}
+// next to the clips: this week's place, the badges, and how the money comes
+function sidePanel() {
+  const m = S.me, w = m.week || {}, L = m.level;
+  const place = w.rank && w.rank <= 10 ? `<div class="rank"><b>#${w.rank}</b><span>On this week's top 10${w.rank === 1 ? ". The top spot." : "."} Keep it there.</span></div>`
+    : w.rank ? `<div class="rank"><b>#${w.rank}</b><span>${short(w.to_top10)} views behind the top 10. One good clip gets you there.</span></div>`
+    : `<div class="rank"><span>Not on this week's board yet. Clips approved this week put you on it.</span></div>`;
+  const keys = L ? L.badges.slice().sort((a, b) => b.earned - a.earned).slice(0, 4) : [];
+  return `<div class="side2">
+    <div class="sc2"><h5>This week's leaderboard</h5>${place}</div>
+    ${L ? `<div class="sc2"><h5>Badges <a href="#me" data-act="tab" data-t="level">See all ${L.badges.filter(b => b.earned).length}/${L.badges.length}</a></h5>
+      <div class="bmini">${keys.map(b => `<div class="${b.earned ? "" : "off"}">${pinS(CKB.ach(b.key), 44)}<span>${esc(b.earned ? b.name : (MILESTONE[b.key] ? short(Math.min(MILESTONE[b.key], L.stats.best || 0)).replace(" ", "") + "/" + short(MILESTONE[b.key]).replace(" ", "") : b.name))}</span></div>`).join("")}</div></div>` : ""}
+    <div class="sc2"><h5>How you get paid</h5>
+      <div class="pay"><span>When</span><b>When the campaign ends</b></div>
+      <div class="pay"><span>Big campaigns</span><b>Every 15 days</b></div>
+      <div class="pay"><span>To</span><b>${esc(m.profile.upi || "Add your UPI")}</b></div>
+      <div class="pay"><span>Paid so far</span><b>${inr2(m.totals.paid)}</b></div></div>
+  </div>`;
+}
+
+// ---- setup right after sign-up: the payout profile, then a campaign, then a starter kit for the first clip
+const SETUP_SKIP = () => "ck-setup-skip-" + (S.user && S.user.id);
+function setupWanted() {
+  const m = S.me;
+  return m && !m.profile.complete && !m.submissions.length && !localStorage.getItem(SETUP_SKIP()) && !S.setup;
+}
+function openSetup(step = 1) {
+  const p = S.me.profile;
+  S.setup = S.setup || {step, f: {display_name: p.display_name || S.user.name || "", youtube: p.youtube || "", instagram: p.instagram || "", x: p.x || "", tiktok: p.tiktok || "",
+    upi: p.upi || "", whatsapp: p.whatsapp || "", city: p.city || ""}, on: {youtube: !!p.youtube || (!p.instagram && !p.x && !p.tiktok), instagram: !!p.instagram, x: !!p.x, tiktok: !!p.tiktok}};
+  S.setup.step = step;
+  document.body.style.overflow = "hidden";
+  drawSetup();
+}
+function closeSetup(skip) {
+  if (skip) localStorage.setItem(SETUP_SKIP(), "1");
+  S.setup = null; $("#setup")?.remove(); document.body.style.overflow = "";
+}
+const PLAT_IN = [["youtube", "YouTube", "▶", "#FF0033", "@yourchannel"], ["instagram", "Instagram", "IG", "linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)", "@yourpage"],
+  ["x", "X", "X", "#000", "@yourhandle"], ["tiktok", "TikTok", "♪", "#111", "@you"]];
+function setupCamp() {
+  // the campaign to offer: one that's open, not joined yet, and that this clipper's level can join; the most budget left first
+  const lv = myLevel();
+  return S.data.campaigns.filter(c => c.open && !(c.premium && lv === "starter")).sort((a, b) => (b.remaining || 0) - (a.remaining || 0))[0];
+}
+async function drawSetup() {
+  const st = S.setup; if (!st) return;
+  let el = $("#setup");
+  if (!el) { el = document.createElement("div"); el.id = "setup"; el.className = "setup"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); }
+  const dots = n => `<div class="su-top"><div class="su-dots">${[1, 2, 3].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div><button class="su-skip" data-su="skip">Skip for now</button></div>`;
+  const f = st.f, err = st.err ? `<div class="su-err">${esc(st.err)}</div>` : "";
+  let h = "";
+  if (st.step === 1) {
+    h = `${dots(1)}<span class="su-step">Step 1 of 3 · Payout profile</span><h3>Where do you post your clips?</h3><p class="su-d">Pick every place you post. Your handles prove the clips are yours.</p>
+      <div class="su-plat">${PLAT_IN.map(([k, n, ic, bg]) => `<button class="${st.on[k] ? "on" : ""}" data-su="plat" data-k="${k}"><i style="background:${bg}">${ic}</i>${n}<span class="tk"></span></button>`).join("")}</div>
+      ${PLAT_IN.filter(([k]) => st.on[k]).map(([k, n, , , ph]) => `<label class="su-f"><span>${n}</span><input name="${k}" value="${esc(f[k])}" placeholder="${ph}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`).join("")}
+      <label class="su-f"><span>Name on the leaderboard</span><input name="display_name" value="${esc(f.display_name)}" maxlength="40" placeholder="Your name"></label>
+      <p class="su-hint">No followers needed. New pages get paid too.</p>${err}
+      <button class="su-go" data-su="next1">Continue ${ARROW}</button>`;
+  } else if (st.step === 2) {
+    h = `${dots(2)}<span class="su-step">Step 2 of 3 · Payout profile</span><h3>Where should we send your money?</h3><p class="su-d">Payouts go straight to your UPI. No bank forms.</p>
+      <label class="su-f"><span>UPI ID</span><input name="upi" value="${esc(f.upi)}" placeholder="name@okaxis" autocomplete="off" autocapitalize="off" spellcheck="false"><small>Looks like name@okaxis or 98xxxxxxxx@ybl</small></label>
+      <label class="su-f"><span>WhatsApp number</span><input name="whatsapp" value="${esc(f.whatsapp)}" placeholder="+91 98765 43210" inputmode="tel"><small>Only for campaign updates and payout questions.</small></label>
+      <div class="su-trust"><p><span>💸</span><span>Paid <b>when the campaign ends</b>. Big campaigns pay <b>every 15 days</b>.</span></p><p><span>🔒</span><span>Only you and the payout team see your UPI.</span></p></div>${err}
+      <button class="su-go" data-su="next2">Save and continue ${ARROW}</button><button class="su-back" data-su="back">Back</button>`;
+  } else if (st.step === 3) {
+    const c = setupCamp(), joined = c && S.me.joined.includes(c.id);
+    if (!S.user.verified) {
+      h = `${dots(3)}<span class="su-step">Step 3 of 3</span><h3>Confirm your email to join.</h3><p class="su-d">We sent a 6-digit code to <b>${esc(S.user.email)}</b>. It keeps campaigns safe from fake accounts.</p>
+        <form id="suCode" class="su-code"><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" aria-label="6-digit code"><button class="su-go" type="submit">Confirm</button></form>
+        <button class="su-back" data-su="resend">Send a new code</button>${err}`;
+    } else if (!c) {
+      h = `${dots(3)}<span class="su-step">You're all set</span><h3>The next campaign is on its way.</h3><p class="su-d">Your payout profile is ready, so you can join the moment one opens. We'll message you on WhatsApp.</p>
+        <button class="su-go" data-su="done">Go to my dashboard ${ARROW}</button>`;
+    } else {
+      h = `${dots(3)}<span class="su-step">Step 3 of 3</span><h3>${joined ? "You're in this campaign." : "Your first campaign is live."}</h3><p class="su-d">${joined ? "Here it is. Get your starter kit for the first clip." : "Join it and start clipping today. Clips posted early earn the most."}</p>
+        <div class="su-camp">${c.cover ? `<div class="cv" style="background-image:url('${esc(c.cover)}')"><span class="live">● LIVE</span></div>` : `<div class="cv"><span class="live">● LIVE</span><b>${esc(c.title)}</b></div>`}
+          <div class="cb"><h4>${esc(c.title)}</h4><div class="by">${esc(c.creator_name || "")}${c.clippers ? ` · ${num(c.clippers)} clippers in` : ""}</div>
+            <div class="nums"><div><b>${inr2(c.rate_per_1k)}</b><span>per 1K views</span></div><div><b>${c.max_per_clip ? inr(c.max_per_clip) : "No cap"}</b><span>most per clip</span></div><div><b>${c.ends_at ? esc(inDays(c.ends_at).replace("in ", "")) : "Open"}</b><span>${c.ends_at ? "left" : "now"}</span></div></div>
+            <div class="earnline">One clip with 50K views = <b>${inr(payFor(50000, c))}</b></div></div></div>${err}
+        <button class="su-go" data-su="${joined ? "kit" : "join"}" data-slug="${esc(c.slug)}">${joined ? "Get my starter kit" : "Join and get your starter kit"} ${ARROW}</button>
+        <button class="su-back" data-su="done">See all campaigns</button>`;
+    }
+  } else {
+    const c = st.camp || {}, ms = [];
+    for (const s of (c.streams || [])) for (const m of s.moments) { if (ms.length < 3) ms.push([s, m]); }
+    const tag = (c.required_tag || "").trim();
+    h = `<div class="su-joined">${pinS(CKB.ach("first_clip"), 40)}<div><b>You're in.</b> Here's everything for your first clip.</div></div>
+      <span class="su-step">Starter kit</span><h3>${ms.length ? `${ms.length} moment${ms.length === 1 ? "" : "s"} to clip first` : "Your first clip"}</h3>
+      ${ms.length ? `<div class="su-mom">${ms.map(([s, m]) => `<a class="mo" href="${esc(IS_PHONE || !s.url ? safeUrl(m.watch || s.url) : appLink(s.url, m))}" target="_blank" rel="noopener"><span class="t">${hms(m.t)}</span><span class="w"><b>${esc(m.label || "Clip-worthy moment")}</b><span>${esc(s.name)}</span></span><span class="o">${IS_PHONE ? "Watch" : "Clip"} →</span></a>`).join("")}</div>`
+        : `<p class="su-d">Open any of the campaign's streams in the free ClipKontrast app: it finds the best moments by itself.</p>`}
+      ${tag ? `<div class="su-capbox"><div><small>Put this in your caption</small>${esc(tag)}</div><button class="cp" data-su="copy" data-v="${esc(tag)}">Copy</button></div>` : ""}
+      <ol class="su-chk"><li><i>1</i>Make the clip in the ClipKontrast app (free)</li><li><i>2</i>Post it from your own account${tag ? " with the caption tag" : ""}</li><li><i>3</i>Paste the link here to get paid</li></ol>
+      <button class="su-go" data-su="send" data-id="${esc(c.id || "")}">I've posted it: send the link ${ARROW}</button>
+      <a class="su-back" href="${esc(S.data.earn_only ? S.data.download_url : "/app")}"${S.data.earn_only ? " data-openapp" : ""}>Get the free clip maker</a>`;
+  }
+  el.innerHTML = `<div class="su-card">${h}</div>`;
+  st.err = "";
+  el.querySelector("input")?.focus({preventScroll: true});
+}
+function setupRead() { for (const i of $$("#setup input[name]")) S.setup.f[i.name] = i.value.trim(); }
+document.addEventListener("click", async e => {
+  const b = e.target.closest("#setup [data-su]"); if (!b || !S.setup) return;
+  e.preventDefault();
+  const st = S.setup, a = b.dataset.su;
+  setupRead();
+  if (a === "skip") return closeSetup(true);
+  if (a === "back") { st.step--; return drawSetup(); }
+  if (a === "plat") { st.on[b.dataset.k] = !st.on[b.dataset.k]; return drawSetup(); }
+  if (a === "next1") {
+    if (!PLAT_IN.some(([k]) => st.on[k] && st.f[k])) { st.err = "Add at least one handle, like @yourchannel."; return drawSetup(); }
+    st.step = 2; return drawSetup();
+  }
+  if (a === "next2") {
+    if (!st.f.upi || !st.f.whatsapp) { st.err = "Add your UPI ID and WhatsApp number."; return drawSetup(); }
+    b.disabled = true;
+    const body = {...st.f}; for (const [k] of PLAT_IN) if (!st.on[k]) body[k] = "";
+    try { await api("/api/earn/profile", {method: "PUT", body}); S.me = await api("/api/earn/me"); st.step = 3; drawDash(); return drawSetup(); }
+    catch (err) { st.err = err.message; b.disabled = false; return drawSetup(); }
+  }
+  if (a === "resend") { try { await api("/api/auth/resend-verification", {method: "POST"}); toast("A new code is on its way.", "good"); } catch (err) { toast(err.message, "bad"); } return; }
+  if (a === "join" || a === "kit") {
+    b.disabled = true;
+    try {
+      if (a === "join") { await api(`/api/earn/campaigns/${encodeURIComponent(b.dataset.slug)}/join`, {method: "POST"}); await refresh(); }
+      st.camp = await api("/api/earn/public/campaigns/" + encodeURIComponent(b.dataset.slug)); st.step = 4; return drawSetup();
+    } catch (err) { st.err = err.message; b.disabled = false; return drawSetup(); }
+  }
+  if (a === "copy") { try { await navigator.clipboard.writeText(b.dataset.v); b.textContent = "Copied"; } catch { b.textContent = "Select it"; } return; }
+  if (a === "send") { const id = b.dataset.id; closeSetup(true); S.tab = "submit"; S.submitFor = id || S.submitFor; drawDash(); $("#me").scrollIntoView(); setTimeout(() => $("#subForm [name=url]")?.focus(), 400); return; }
+  if (a === "done") { closeSetup(true); drawDash(); $("#campaigns").scrollIntoView(); }
+});
+document.addEventListener("submit", async e => {
+  if (e.target.id !== "suCode") return;
+  e.preventDefault();
+  const b = e.target.querySelector("[type=submit]"); b.disabled = true;
+  try { await api("/api/auth/verify-code", {method: "POST", body: {code: e.target.code.value}}); S.user.verified = true; toast("Email confirmed.", "good"); await refresh(); drawSetup(); }
+  catch (err) { S.setup.err = err.message; drawSetup(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.setup) closeSetup(true); });
+
+// ---- a badge just earned: its own moment, and a card for the Instagram story
+const SEEN = k => "ck-badge-" + (S.user && S.user.id) + "-" + k;
+function maybeUnlock() {
+  if (S.setup || $("#unlock") || !S.me || !S.me.level) return;
+  const b = S.me.level.badges.find(x => x.earned && x.new && !localStorage.getItem(SEEN(x.key)));
+  if (!b) return;
+  localStorage.setItem(SEEN(b.key), "1");
+  const L = S.me.level, big = MILESTONE[b.key] ? short(L.stats.best || 0) : "";
+  const el = document.createElement("div"); el.id = "unlock"; el.className = "unlock-bg"; el.setAttribute("role", "dialog");
+  el.innerHTML = `<div class="unlock-card">${pinS(CKB.ach(b.key), 150)}<div class="t">New badge · ${esc(CKB.metal(b.key))}</div><h4>${esc(b.name)}</h4>
+    <p>${esc(b.what)}.${big ? ` Your best clip has <b>${big}</b> checked views.` : ""}</p>
+    <div class="btns"><button class="btn" data-ul="share" data-k="${esc(b.key)}">Share to story</button><button class="btn ghost" data-ul="close">Keep going</button></div></div>`;
+  document.body.appendChild(el);
+}
+async function storyImage(k) {
+  // a 1080×1920 card in lime: the badge, the number, the clipper and the site
+  const b = S.me.level.badges.find(x => x.key === k), L = S.me.level, cv = document.createElement("canvas");
+  cv.width = 1080; cv.height = 1920; const g = cv.getContext("2d");
+  g.fillStyle = "#C6F432"; g.fillRect(0, 0, 1080, 1920);
+  const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(CKB.ach(k).replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560"'));
+  await img.decode(); g.drawImage(img, 260, 330, 560, 560);
+  g.fillStyle = "#1A2100"; g.textAlign = "left";
+  g.font = "700 34px Geist, Arial"; g.fillText("CLIPKONTRAST", 80, 130); g.textAlign = "right"; g.fillText("BADGE UNLOCKED", 1000, 130);
+  g.textAlign = "left"; g.font = "900 230px Geist, Arial";
+  g.fillText(MILESTONE[k] ? short(L.stats.best || 0).replace(" ", "") : b.name, 70, 1480);
+  g.font = "700 40px Geist, Arial"; g.fillText((MILESTONE[k] ? "CHECKED VIEWS · " : "") + b.name.toUpperCase(), 80, 1560);
+  g.fillRect(80, 1680, 920, 4);
+  g.font = "600 42px Geist, Arial"; const h = S.me.profile.instagram || S.me.profile.youtube || S.me.profile.display_name || "";
+  g.fillText(h ? (h.startsWith("@") ? h : "@" + h) : "", 80, 1760); g.textAlign = "right"; g.fillText("clipkontrast.com", 1000, 1760);
+  return new Promise(r => cv.toBlob(r, "image/png"));
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("#unlock [data-ul]"); if (!b) return;
+  if (b.dataset.ul === "close") { $("#unlock").remove(); return maybeUnlock(); }
+  b.disabled = true;
+  try {
+    const blob = await storyImage(b.dataset.k), file = new File([blob], "clipkontrast-badge.png", {type: "image/png"});
+    if (navigator.canShare && navigator.canShare({files: [file]})) await navigator.share({files: [file], text: "Clipped with ClipKontrast · clipkontrast.com"});
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); toast("Saved. Post it to your story.", "good"); }
+  } catch {} finally { b.disabled = false; }
+});
 
 function setCtas(href, text) {
   for (const id of ["heroCta", "calcCta", "finalCta", "mbarCta"]) {
@@ -1560,6 +1909,7 @@ document.addEventListener("click", async e => {
   if (act === "menu") { const open = a.getAttribute("aria-expanded") !== "true"; a.setAttribute("aria-expanded", open); $("#mnav").hidden = !open; return; }
   if (act === "tab") { if (a.tagName === "A") { e.preventDefault(); closeSheet(); } S.tab = a.dataset.t; drawDash(); if (a.tagName === "A") $("#me").scrollIntoView(); return; }
   if (act === "lbtab") { S.lbTab = a.dataset.t; drawLb(); return; }
+  if (act === "setup") { e.preventDefault(); closeSheet(); S.setup = null; openSetup(1); return; }
   if (act === "apply-open") {
     closeSheet();
     if (!S.user) { location.href = signupHref("/earn#me"); return; }

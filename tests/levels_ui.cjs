@@ -13,7 +13,7 @@ const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ?
   const card = await p.$eval("#camps", e => e.innerText);
   check("the premium campaign says approved clippers only, with each level's rate", /Approved clippers only/i.test(card) && /Silver ₹50/.test(card) && /Elite ₹100/.test(card), card.slice(0, 300));
   const box = await p.$eval("#dash .lvbox", e => e.innerText);
-  check("every clipper sees their level: a new one is a Starter", /Starter/.test(box) && /Next: Silver/.test(box), box);
+  check("every clipper sees their level: a new one is Bronze", /Bronze/.test(box) && /Next: Silver/.test(box), box);
   await p.click('[data-open="premium-edits"]'); await p.waitForSelector(".sheet");
   check("a Starter opening the premium campaign is asked to apply, not to join", !!(await p.$('.sheet [data-act="apply-open"]')) && !(await p.$('.sheet [data-act="join"]')));
   await p.waitForTimeout(700); await p.screenshot({ path: OUT + "/lv-sheet-starter.png" });

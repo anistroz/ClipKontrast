@@ -1,6 +1,6 @@
 """Levels, badges and the weekly leaderboard of Earn: what makes clippers want to do better.
 
-Every clipper has a level. A new one is a Starter. To clip the premium campaigns they apply once (their page, a
+Every clipper has a level. A new one is Bronze (called "starter" in the data). To clip the premium campaigns they apply once (their page, a
 link to a recording of their last 28 days of insights, their best edit); the team looks and approves them, usually
 as Silver. From there the level goes up by itself as their clips do well, and a higher level is paid more per 1,000
 views on premium campaigns:
@@ -22,8 +22,8 @@ import sqlalchemy as sa
 from . import db
 
 LEVELS = ("silver", "gold", "elite")
-NAMES = {"starter": "Starter", "silver": "Silver", "gold": "Gold", "elite": "Elite"}
-ICONS = {"starter": "🌱", "silver": "🥈", "gold": "🥇", "elite": "💎"}
+NAMES = {"starter": "Bronze", "silver": "Silver", "gold": "Gold", "elite": "Elite"}
+ICONS = {"starter": "🥉", "silver": "🥈", "gold": "🥇", "elite": "💎"}
 DEFAULT_RATES = (50.0, 75.0, 100.0)             # per 1,000 views at Silver, Gold, Elite, when no campaign says otherwise
 GOLD_CLIPS, GOLD_VIEWS = 3, 50_000              # in one calendar month
 ELITE_ONE, ELITE_CLIPS, ELITE_EACH = 500_000, 5, 100_000
@@ -366,8 +366,25 @@ def weekly_board(limit: int = 10) -> dict:
     top = top10_users()
     out = []
     for i, (uid, v, best, n, dn, email) in enumerate(rows):
-        b = [x["icon"] for x in badges(lv.get(uid, "starter"), clips.get(uid, []), uid, top) if x["earned"] and x["key"] not in ("approved", "first_clip")]
+        got = [x for x in badges(lv.get(uid, "starter"), clips.get(uid, []), uid, top) if x["earned"] and x["key"] not in ("approved", "first_clip")]
+        b = [x["icon"] for x in got]
         out.append({"rank": i + 1, "name": earn._public_name(dn or "", email), "level": lv.get(uid, "starter"),
                     "level_name": NAMES[lv.get(uid, "starter")], "views": int(v or 0), "best": int(best or 0), "clips": n,
-                    "badges": b, "uid": uid})
+                    "badges": b, "badge_keys": [x["key"] for x in got], "uid": uid})
     return {"since": w0, "ends": w0 + 7 * 86400, "rows": out}
+
+
+def week_place(uid: str) -> dict:
+    """Where a clipper stands on this week's board, even outside the top 10: their place, their checked views this
+    week, and how many more views would put them in the top 10 (0 when they're in it)."""
+    s = db.earn_submissions.c
+    views = sa.func.sum(s.views)
+    q = (sa.select(s.user_id, views).where(s.status.in_(("approved", "paid")), s.reviewed_at >= week_start())
+         .group_by(s.user_id).having(views > 0).order_by(views.desc()))
+    with db.engine.connect() as c:
+        rows = [(r[0], int(r[1] or 0)) for r in c.execute(q)]
+    mine = next((i for i, (u, _) in enumerate(rows) if u == uid), None)
+    have = rows[mine][1] if mine is not None else 0
+    tenth = rows[9][1] if len(rows) >= 10 else 0
+    return {"rank": mine + 1 if mine is not None else None, "views": have, "board": len(rows),
+            "to_top10": 0 if (mine is not None and mine < 10) else max(0, tenth - have + 1) if len(rows) >= 10 else (0 if mine is not None else 1)}

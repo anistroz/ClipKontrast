@@ -1020,7 +1020,8 @@ def mine(uid: str) -> dict:
            "paid": round(sum(x["amount"] for x in subs if x["status"] == "paid"), 2),
            "views": sum(x["views"] for x in subs if x["status"] != "rejected"),
            "clips": len([x for x in subs if x["status"] != "rejected"])}
-    return {"profile": profile(uid), "joined": joined, "submissions": subs, "totals": tot, "payouts": payouts, "level": lv}
+    return {"profile": profile(uid), "joined": joined, "submissions": subs, "totals": tot, "payouts": payouts, "level": lv,
+            "week": levels.week_place(uid)}
 
 
 def withdraw(uid: str, sid: int):
