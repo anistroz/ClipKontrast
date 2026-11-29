@@ -21,7 +21,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import admin as admins
-from . import account, load
+from . import account, billing, load
 from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, earn, jobs, levels, library, live, media, posting,
                profiles, render, safe, transcribe, usage, whisper)
 
@@ -41,14 +41,16 @@ WEB = config.ROOT / "web"
 OPEN = ("/api/auth/", "/pub/", "/download/", "/api/public", "/api/earn/public/", "/earn/cover/", "/auth/google/", "/auth/verify", "/brand/", "/assets/", "/healthz", "/favicon.ico", "/robots.txt", "/sitemap.xml")
 # On an Earn-only website these are the only addresses people other than admins may change things through.
 EARN_ONLY_WRITES = ("/api/auth/", "/api/earn/", "/api/account/delete", "/api/notifications/", "/api/feedback", "/api/public/bug-report",
-                    "/api/public/campaign-request")
+                    "/api/public/campaign-request", "/api/billing/", "/api/public/billing/webhook")
 PAGES = {"/": "landing.html", "/login": "auth.html", "/signup": "auth.html", "/reset": "reset.html",
-         "/privacy": "legal.html", "/terms": "legal.html", "/acceptable-use": "legal.html", "/earn": "earn.html",
+         "/privacy": "legal.html", "/terms": "legal.html", "/acceptable-use": "legal.html", "/refunds": "legal.html", "/earn": "earn.html",
          "/clip-maker": "landing.html", "/download": "download.html", "/report": "report.html", "/launch": "launch.html"}
 VIDEO_TYPES = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".ts", ".flv"}
-CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; "
-       "frame-src https://player.twitch.tv https://www.youtube-nocookie.com https://player.kick.com https://drive.google.com; "
+# Razorpay's checkout (ClipKontrast Pro): its script, the payment window it opens, and the calls that window makes
+RZP = "https://checkout.razorpay.com https://api.razorpay.com"
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+       f"font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.razorpay.com; media-src 'self' blob:; connect-src 'self' {RZP} https://lumberjack.razorpay.com; "
+       f"frame-src https://player.twitch.tv https://www.youtube-nocookie.com https://player.kick.com https://drive.google.com {RZP}; "
        "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com")
 
 
@@ -421,7 +423,7 @@ def robots():
 def sitemap():
     day = time.strftime("%Y-%m-%d")
     pages = [("/", "1.0", "weekly"), ("/earn", "0.9", "daily"), ("/clip-maker", "0.8", "monthly"), ("/signup", "0.8", "monthly"), ("/login", "0.4", "monthly"), ("/terms", "0.3", "yearly"),
-             ("/privacy", "0.3", "yearly"), ("/acceptable-use", "0.2", "yearly")]
+             ("/privacy", "0.3", "yearly"), ("/acceptable-use", "0.2", "yearly"), ("/refunds", "0.2", "yearly")]
     body = "".join(f"<url><loc>{config.PUBLIC_URL}{u}</loc><lastmod>{day}</lastmod><changefreq>{c}</changefreq>"
                    f"<priority>{p}</priority></url>" for u, p, c in pages)
     return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
@@ -443,12 +445,14 @@ LEGAL = {
     "privacy": ("Privacy Policy", "How ClipKontrast collects, uses and protects your data, including Google user data, cookies and your privacy rights."),
     "terms": ("Terms of Service", "The terms for using ClipKontrast, the AI clipping tool for streams and videos: accounts, availability and liability."),
     "acceptable-use": ("Acceptable Use Policy", "What you may and may not do with ClipKontrast, the AI stream clipping tool."),
+    "refunds": ("Refund and Cancellation Policy", "ClipKontrast Pro's prices, renewal, how to cancel, and when payments are refunded."),
 }
 
 
 @app.get("/privacy")
 @app.get("/terms")
 @app.get("/acceptable-use")
+@app.get("/refunds")
 def legal_page(request: Request):
     """Public, so Google's app review (and anyone) can read them. Business name, law and contact come from settings."""
     import html as _h
@@ -462,7 +466,8 @@ def legal_page(request: Request):
            else "the laws of the country where ClipKontrast's operator is established")
     out = (_LEGAL_HTML or (WEB / "legal.html").read_text(encoding="utf-8"))
     for k, v in {"{{CONTACT}}": who, "{{PAGE}}": page, "{{PAGE_PATH}}": page, "{{SITE}}": _h.escape(config.PUBLIC_URL),
-                 "{{NAME}}": name, "{{LAW}}": law, "{{TITLE}}": title, "{{DESC}}": desc}.items():
+                 "{{NAME}}": name, "{{LAW}}": law, "{{TITLE}}": title, "{{DESC}}": desc,
+                 "{{PRICE_MONTHLY}}": f"{config.PRO_PRICE_MONTHLY:,}", "{{PRICE_YEARLY}}": f"{config.PRO_PRICE_YEARLY:,}"}.items():
         out = out.replace(k, v)
     return HTMLResponse(out, headers={"Cache-Control": "public, max-age=3600"})
 
@@ -2730,6 +2735,71 @@ def earn_admin_level(request: Request, uid: str, body: dict = Body(...)):
     out = _earn(levels.decide, uid[:40], str(body.get("action", "")), str(body.get("level", "silver")), str(body.get("note", "")), a.id)
     _WEEK.clear()
     return out
+
+
+# ---------------------------------------------------------------- ClipKontrast Pro (studio/billing.py)
+def _bill(fn, *a, **k):
+    """A billing action on the website. Problems the person can fix come back as a plain message."""
+    if not config.ACCOUNTS:
+        raise HTTPException(404)                 # the app on someone's own computer has no billing of its own
+    try:
+        return fn(*a, **k)
+    except billing.BillingError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/billing")
+def billing_status(request: Request):
+    return _bill(billing.status, _me(request).id)
+
+
+@app.post("/api/billing/subscribe")
+def billing_subscribe(request: Request, body: dict = Body(...)):
+    _need_verified()
+    me_ = _me(request)
+    try:
+        auth.throttle("billing:" + me_.id, 10, 3600)
+    except auth.AuthError:
+        raise HTTPException(429, "Too many tries. Wait a bit, then try again.")
+    return _bill(billing.subscribe, me_.id, str(body.get("period", "")), me_.email, me_.name)
+
+
+@app.post("/api/billing/verify")
+def billing_verify(request: Request, body: dict = Body(...)):
+    return _bill(billing.verify, _me(request).id, str(body.get("razorpay_payment_id", ""))[:60],
+                 str(body.get("razorpay_subscription_id", ""))[:60], str(body.get("razorpay_signature", ""))[:200])
+
+
+@app.post("/api/billing/cancel")
+def billing_cancel(request: Request):
+    return _bill(billing.cancel, _me(request).id)
+
+
+@app.post("/api/public/billing/webhook")
+async def billing_webhook(request: Request):
+    """Razorpay telling us about a renewal, a failed payment or a cancellation. Signed: anything else is refused."""
+    if not config.ACCOUNTS:
+        raise HTTPException(404)
+    body = await request.body()
+    ok = await run_in_threadpool(billing.webhook, body, request.headers.get("x-razorpay-signature", ""),
+                                 request.headers.get("x-razorpay-event-id", ""))
+    if not ok:
+        raise HTTPException(400, "Bad signature.")
+    return {"ok": True}
+
+
+@app.post("/api/admin/billing/grant")
+def billing_grant(request: Request, body: dict = Body(...)):
+    """Pro for free, for some days (0 takes it away). For approved clippers and the like."""
+    _admin(request)
+    uid = str(body.get("uid", ""))[:40]
+    if not auth.get_user(uid):
+        raise HTTPException(404, "No such account.")
+    try:
+        days = int(body.get("days", 0))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Days must be a number.")
+    return _bill(billing.grant, uid, days, str(body.get("note", "")))
 
 
 @app.get("/api/admin/earn/summary")

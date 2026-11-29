@@ -176,6 +176,26 @@ earn_campaigns = sa.Table(                                                    # 
     sa.Column("created_at", sa.Float, nullable=False),
     sa.Column("updated_at", sa.Float, nullable=False),
 )
+subscriptions = sa.Table(                                                     # ClipKontrast Pro, paid through Razorpay
+    "subscriptions", meta,
+    sa.Column("user_id", sa.String(40), sa.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    sa.Column("period", sa.String(10), nullable=False, server_default="monthly"),  # monthly | yearly
+    sa.Column("sub_id", sa.String(40), unique=True),                               # Razorpay's subscription id (sub_...)
+    sa.Column("status", sa.String(16), nullable=False, server_default="none"),     # Razorpay's: created, authenticated, active, pending, halted, cancelled, completed, expired, paused
+    sa.Column("paid_until", sa.Float, nullable=False, server_default="0"),         # Pro until then (what has been paid for)
+    sa.Column("cancel_at_end", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("granted_until", sa.Float, nullable=False, server_default="0"),     # Pro given by an admin (an approved clipper, say)
+    sa.Column("grant_note", sa.String(200), nullable=False, server_default=""),
+    sa.Column("created_at", sa.Float, nullable=False),
+    sa.Column("updated_at", sa.Float, nullable=False),
+)
+billing_events = sa.Table(                                                    # Razorpay webhooks already handled, by event id
+    "billing_events", meta,
+    sa.Column("id", sa.String(64), primary_key=True),
+    sa.Column("kind", sa.String(60), nullable=False),
+    sa.Column("sub_id", sa.String(40)),
+    sa.Column("received_at", sa.Float, nullable=False),
+)
 earn_levels = sa.Table(                                                       # a clipper's level, and their application to get one
     "earn_levels", meta,
     sa.Column("user_id", sa.String(40), sa.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),

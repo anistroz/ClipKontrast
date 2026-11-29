@@ -20,10 +20,10 @@ header{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line)
 .bar nav a{font-size:14px;font-weight:600;color:var(--dim);text-decoration:none;padding:6px 12px;border-radius:8px;white-space:nowrap;transition:background-color .15s ease,color .15s ease}
 .bar nav a:hover{background:#EDE3DB;color:var(--text)}
 body[data-page=privacy] nav a[href="/privacy"],body[data-page=terms] nav a[href="/terms"],
-body[data-page=acceptable-use] nav a[href="/acceptable-use"]{background:var(--brand);color:var(--ink)}
+body[data-page=acceptable-use] nav a[href="/acceptable-use"],body[data-page=refunds] nav a[href="/refunds"]{background:var(--brand);color:var(--ink)}
 main{max-width:860px;margin:0 auto;padding:40px 20px 80px}
 article{display:none}
-body[data-page=privacy] #privacy,body[data-page=terms] #terms,body[data-page=acceptable-use] #acceptable-use{display:block}
+body[data-page=privacy] #privacy,body[data-page=terms] #terms,body[data-page=acceptable-use] #acceptable-use,body[data-page=refunds] #refunds{display:block}
 h1{font-size:clamp(30px,4vw,40px);line-height:1.15;letter-spacing:-.03em;margin:0 0 6px;color:var(--ink)}
 .updated{color:var(--faint);font-size:14px;margin:0 0 28px}
 h2{font-size:19px;letter-spacing:-.01em;margin:34px 0 8px;color:var(--ink)}
@@ -53,7 +53,7 @@ article{animation:legalin .35s ease both}
 </head>
 <body data-page="{{PAGE}}">
 <header><div class="bar"><a href="/" aria-label="ClipKontrast home"><img src="/brand/logo.svg" alt="ClipKontrast" width="120" height="30"></a>
-  <nav aria-label="Legal pages"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/acceptable-use">Acceptable use</a></nav></div></header>
+  <nav aria-label="Legal pages"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/acceptable-use">Acceptable use</a><a href="/refunds">Refunds</a></nav></div></header>
 <main>
 
 <!-- ============================================================ TERMS -->
@@ -231,6 +231,40 @@ article{animation:legalin .35s ease both}
 <p>Privacy questions: {{CONTACT}}</p>
 </article>
 
+<!-- ============================================================ REFUNDS AND CANCELLATION -->
+<article id="refunds">
+<h1>Refund and Cancellation Policy</h1>
+<p class="updated">Last updated 29 November 2026</p>
+<p>This policy covers ClipKontrast Pro, the paid plan of the Service, and is part of our <a href="/terms">Terms</a>. ClipKontrast's free plan costs nothing and needs no payment.</p>
+
+<h2>Plans and prices</h2>
+<ul>
+<li><b>ClipKontrast Pro, monthly:</b> ₹{{PRICE_MONTHLY}} a month.</li>
+<li><b>ClipKontrast Pro, yearly:</b> ₹{{PRICE_YEARLY}} a year.</li>
+</ul>
+<p>Prices are in Indian rupees and include any taxes we are required to charge, unless your invoice says otherwise. Payments are processed by Razorpay; we never see or store your card, UPI or bank details.</p>
+
+<h2>Renewal</h2>
+<p>Pro renews automatically at the end of each month or year, using the payment method you chose at checkout, until you cancel. Razorpay or your bank may notify you before a renewal is charged.</p>
+
+<h2>Cancelling</h2>
+<p>You can cancel at any time from your account on {{SITE}}, or by writing to us. Cancelling stops the next renewal. You keep Pro until the end of the period you have already paid for, and you are not charged again. If you delete your account, any renewing plan is cancelled at the same time.</p>
+
+<h2>Refunds</h2>
+<ul>
+<li><b>First payment:</b> if Pro isn't right for you, write to us within 7 days of your first payment and we will refund it in full.</li>
+<li><b>Charged by mistake:</b> a duplicate charge, or a renewal charged after you cancelled, is refunded in full.</li>
+<li><b>Otherwise:</b> payments for a period that has started are not refunded, but you keep Pro until that period ends.</li>
+</ul>
+<p>Approved refunds are sent back to the original payment method within 5 to 7 working days. Your bank may take a little longer to show it.</p>
+
+<h2>Failed payments</h2>
+<p>If a renewal can't be charged, Razorpay tries again over the next few days. If it still fails, your account moves to the free plan when the paid period ends. Your clips, settings and account stay as they are.</p>
+
+<h2>Contact</h2>
+<p>For cancellations, refunds or any billing question: {{CONTACT}}</p>
+</article>
+
 </main>
 <footer class="site"><div class="fwrap">
   <div class="fgrid">
@@ -239,14 +273,14 @@ article{animation:legalin .35s ease both}
       <a class="fcta" href="/signup">Sign up</a></div>
     <div><h4>Product</h4><ul><li><a href="/#how">How it works</a></li><li><a href="/#features">Features</a></li><li><a href="/#live">Live clipping</a></li><li><a href="/#open">Open source</a></li><li><a href="/#faq">FAQ</a></li></ul></div>
     <div><h4>Get started</h4><ul><li><a href="/signup">Create an account</a></li><li><a href="/login">Sign in</a></li><li><a href="/reset">Reset password</a></li></ul></div>
-    <div><h4>Legal</h4><ul><li><a href="/terms">Terms of Service</a></li><li><a href="/privacy">Privacy Policy</a></li><li><a href="/acceptable-use">Acceptable Use</a></li></ul></div>
+    <div><h4>Legal</h4><ul><li><a href="/terms">Terms of Service</a></li><li><a href="/privacy">Privacy Policy</a></li><li><a href="/acceptable-use">Acceptable Use</a></li><li><a href="/refunds">Refunds &amp; Cancellation</a></li></ul></div>
   </div>
   <div class="fbottom"><span>© <span class="fy"></span> ClipKontrast</span><span>Free and open source.</span></div>
 </div></footer>
 <script>document.querySelectorAll(".fy").forEach(e => e.textContent = new Date().getFullYear());</script>
 <script>
 // switch between the three pages in place: a short fade, the address and title follow
-const TITLES = {terms: "Terms of Service", privacy: "Privacy Policy", "acceptable-use": "Acceptable Use Policy"};
+const TITLES = {terms: "Terms of Service", privacy: "Privacy Policy", "acceptable-use": "Acceptable Use Policy", refunds: "Refund and Cancellation Policy"};
 function showLegal(page, push) {
   if (!TITLES[page]) return false;
   document.body.dataset.page = page;

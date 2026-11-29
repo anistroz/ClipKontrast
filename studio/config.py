@@ -311,6 +311,22 @@ def brevo_api_key() -> str:
     return _secret("CLIPKONTRAST_BREVO_API_KEY", "CLIPKONTRAST_BREVO_API_KEY_FILE", r"xkeysib-\S+")
 
 
+# ---------------------------------------------------------------- payments (ClipKontrast Pro, through Razorpay)
+RAZORPAY_KEY_ID = (env("CLIPKONTRAST_RAZORPAY_KEY_ID") or "").strip()     # rzp_live_... or rzp_test_... (not a secret)
+PRO_PRICE_MONTHLY = int(env("CLIPKONTRAST_PRO_MONTHLY_INR") or 499)          # rupees
+PRO_PRICE_YEARLY = int(env("CLIPKONTRAST_PRO_YEARLY_INR") or 3999)
+
+
+def razorpay_secret() -> str:
+    """Razorpay's key secret, given directly or as a file holding it. Never sent to a browser."""
+    return _secret("CLIPKONTRAST_RAZORPAY_KEY_SECRET", "CLIPKONTRAST_RAZORPAY_KEY_SECRET_FILE", r"\S{8,}")
+
+
+def razorpay_webhook_secret() -> str:
+    """The secret typed when the webhook was added in Razorpay's dashboard; every webhook is signed with it."""
+    return _secret("CLIPKONTRAST_RAZORPAY_WEBHOOK_SECRET", "CLIPKONTRAST_RAZORPAY_WEBHOOK_SECRET_FILE", r"\S{8,}")
+
+
 def smtp_password() -> str:
     return _secret("CLIPKONTRAST_SMTP_PASSWORD", "CLIPKONTRAST_SMTP_PASSWORD_FILE", r"\S{4,}")
 

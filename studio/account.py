@@ -146,6 +146,12 @@ def delete_account(uid: str) -> dict:
         return {"ok": False}
     if u.is_admin:
         raise Busy("Admin accounts can't be deleted. Make it a normal account first.")
+    if config.ACCOUNTS:
+        from . import billing
+        try:                                  # a renewing Pro plan is cancelled first, so it's never charged again
+            billing.end_for_deleted_account(uid)
+        except billing.BillingError as e:
+            raise Busy(f"{e} (Your account wasn't deleted.)")
     with ctx.as_user(uid):
         for s in list(live.SESSIONS.values()):
             if s.job.get("user") == uid and not s.finished:
