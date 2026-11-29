@@ -282,8 +282,9 @@ body.signed .nf{padding-top:60px}
 body.signed #me{padding-top:40px}
 .mh{position:relative;z-index:1}
 .mh-top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
-.mh-hi{display:flex;align-items:center;gap:16px}
-.mh-hi .ava{width:56px;height:56px;border-radius:16px;background:var(--brand);color:var(--ink);display:grid;place-items:center;font-size:24px;font-weight:800;flex:none}
+.mh-hi{display:flex;align-items:flex-start;gap:16px}
+/* the letter sits level with the first line of the greeting, however many lines it takes */
+.mh-hi .ava{width:56px;height:56px;border-radius:16px;background:var(--brand);color:var(--ink);display:grid;place-items:center;font-size:24px;font-weight:800;flex:none;margin-top:20px}
 .mh-k{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);display:flex;align-items:center;gap:7px}
 .mh-k i{width:6px;height:6px;border-radius:50%;background:var(--brand);box-shadow:0 0 8px var(--brand)}
 .mh h1{font-size:clamp(30px,3.6vw,44px);letter-spacing:-.04em;line-height:1.05;margin-top:6px;color:#fff;font-weight:700}
@@ -408,7 +409,8 @@ body.signed #me{padding-top:40px}
 @media (max-width:900px){.mh-wk{grid-template-columns:1fr}.clipsgrid{grid-template-columns:1fr}.jr div{font-size:10.5px}}
 @media (max-width:520px){.setup{padding:0;place-items:stretch}.su-card{width:100%;max-height:none;min-height:100dvh;border-radius:0;border:0}}
 .camp .jn{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--deep)}
-@media (max-width:860px){.mh-grid{grid-template-columns:1fr}body.signed .hero{padding:104px 0 32px}.mh-act{width:100%}.mh-act .btn{flex:1}.mh-act .so{display:none}.mh-t b{font-size:24px}
+@media (max-width:860px){.mh-hi{gap:12px}.mh-hi .ava{width:40px;height:40px;border-radius:12px;font-size:18px;margin-top:18px}.mh h1{font-size:26px;line-height:1.08}.mh-sub{font-size:14px;margin-top:8px}
+  .mh-grid{grid-template-columns:1fr}body.signed .hero{padding:104px 0 32px}.mh-act{width:100%}.mh-act .btn{flex:1}.mh-act .so{display:none}.mh-t b{font-size:24px}
   .mh-next{padding:20px}.mh-next h3{font-size:21px}.mh-steps li{flex-wrap:wrap}.mh-steps li.now .btn{width:100%;margin:6px 0 0}}
 .dash-top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
 .hello{display:flex;align-items:center;gap:14px}
