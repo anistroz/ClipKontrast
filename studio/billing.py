@@ -230,6 +230,25 @@ def webhook(body: bytes, signature: str, event_id: str = "") -> bool:
     return True
 
 
+def check() -> dict:
+    """For the admin: are Razorpay's keys and webhook secret set, and do the keys work? Asks Razorpay for one plan."""
+    out = {"key_id_set": bool(config.RAZORPAY_KEY_ID), "secret_set": bool(config.razorpay_secret()),
+           "webhook_secret_set": bool(config.razorpay_webhook_secret()),
+           "mode": "live" if config.RAZORPAY_KEY_ID.startswith("rzp_live_") else "test" if config.RAZORPAY_KEY_ID.startswith("rzp_test_") else "unknown",
+           "webhook_url": config.PUBLIC_URL + "/api/public/billing/webhook", "keys_work": False, "problem": ""}
+    if not ready():
+        out["problem"] = "Add CLIPKONTRAST_RAZORPAY_KEY_ID and CLIPKONTRAST_RAZORPAY_KEY_SECRET to the server's .env."
+        return out
+    try:
+        _rzp("GET", "/plans?count=1")
+        out["keys_work"] = True
+    except BillingError as e:
+        out["problem"] = str(e)
+    if out["keys_work"] and not out["webhook_secret_set"]:
+        out["problem"] = "Keys work. Add CLIPKONTRAST_RAZORPAY_WEBHOOK_SECRET too, the same secret as the webhook in Razorpay."
+    return out
+
+
 # ---------------------------------------------------------------- Pro given by an admin
 def grant(uid: str, days: int, note: str = "") -> dict:
     """Pro for free for `days` days from now (0 takes it away). For approved clippers and the like."""

@@ -55,6 +55,8 @@ def fake(method, url, json=None, auth=None, timeout=None):
     if auth != ("rzp_test_KEYID123", "test-secret-abcdef"):
         return R(401, {"error": {"description": "Authentication failed"}})
     path = url.replace(billing.API, "")
+    if method == "GET" and path.startswith("/plans"):
+        return R(200, {"items": [], "count": 0})
     if method == "POST" and path == "/plans":
         rz["plans"] += 1
         return R(200, {"id": f"plan_{json['period']}", "item": json["item"]})
@@ -149,6 +151,13 @@ r = a.post("/api/admin/billing/grant", json={"uid": other.id, "days": 30, "note"
 check("an admin gives an approved clipper Pro for 30 days", (r.status_code, o.get("/api/billing").json()["pro"]), (200, True))
 a.post("/api/admin/billing/grant", json={"uid": other.id, "days": 0}, headers=ORIGIN)
 check("...and can take it back", o.get("/api/billing").json()["pro"], False)
+
+# ---- the admin's check
+ch = a.get("/api/admin/billing/check").json()
+check("the admin can check the gateway: keys set and working, webhook secret set, test mode, the webhook address",
+      (ch["keys_work"], ch["webhook_secret_set"], ch["mode"], ch["webhook_url"]), (True, True, "test", BASE + "/api/public/billing/webhook"))
+check("...and nobody else can", b.get("/api/admin/billing/check").status_code, 404)
+check("...and it never shows the secrets", "test-secret" not in a.get("/api/admin/billing/check").text and "hook-secret" not in a.get("/api/admin/billing/check").text)
 
 # ---- the plan is made once
 b2u, b2 = person("second@example.com")

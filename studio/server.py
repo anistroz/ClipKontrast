@@ -2788,6 +2788,13 @@ async def billing_webhook(request: Request):
     return {"ok": True}
 
 
+@app.get("/api/admin/billing/check")
+def billing_check(request: Request):
+    """For the admin, in the browser: are Razorpay's keys set, do they work, is the webhook secret there?"""
+    _admin(request)
+    return _bill(billing.check)
+
+
 @app.post("/api/admin/billing/grant")
 def billing_grant(request: Request, body: dict = Body(...)):
     """Pro for free, for some days (0 takes it away). For approved clippers and the like."""
