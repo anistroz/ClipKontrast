@@ -43,7 +43,7 @@ OPEN = ("/api/auth/", "/pub/", "/download/", "/api/public", "/api/earn/public/",
 EARN_ONLY_WRITES = ("/api/auth/", "/api/earn/", "/api/account/delete", "/api/notifications/", "/api/feedback", "/api/public/bug-report",
                     "/api/public/campaign-request", "/api/billing/", "/api/public/billing/webhook")
 PAGES = {"/": "landing.html", "/login": "auth.html", "/signup": "auth.html", "/reset": "reset.html",
-         "/privacy": "legal.html", "/terms": "legal.html", "/acceptable-use": "legal.html", "/refunds": "legal.html", "/earn": "earn.html",
+         "/privacy": "legal.html", "/terms": "legal.html", "/acceptable-use": "legal.html", "/refunds": "legal.html", "/contact": "legal.html", "/earn": "earn.html",
          "/clip-maker": "landing.html", "/download": "download.html", "/report": "report.html", "/launch": "launch.html"}
 VIDEO_TYPES = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".ts", ".flv"}
 # Razorpay's checkout (ClipKontrast Pro): its script, the payment window it opens, and the calls that window makes
@@ -423,7 +423,7 @@ def robots():
 def sitemap():
     day = time.strftime("%Y-%m-%d")
     pages = [("/", "1.0", "weekly"), ("/earn", "0.9", "daily"), ("/clip-maker", "0.8", "monthly"), ("/signup", "0.8", "monthly"), ("/login", "0.4", "monthly"), ("/terms", "0.3", "yearly"),
-             ("/privacy", "0.3", "yearly"), ("/acceptable-use", "0.2", "yearly"), ("/refunds", "0.2", "yearly")]
+             ("/privacy", "0.3", "yearly"), ("/acceptable-use", "0.2", "yearly"), ("/refunds", "0.2", "yearly"), ("/contact", "0.3", "yearly")]
     body = "".join(f"<url><loc>{config.PUBLIC_URL}{u}</loc><lastmod>{day}</lastmod><changefreq>{c}</changefreq>"
                    f"<priority>{p}</priority></url>" for u, p, c in pages)
     return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
@@ -446,6 +446,7 @@ LEGAL = {
     "terms": ("Terms of Service", "The terms for using ClipKontrast, the AI clipping tool for streams and videos: accounts, availability and liability."),
     "acceptable-use": ("Acceptable Use Policy", "What you may and may not do with ClipKontrast, the AI stream clipping tool."),
     "refunds": ("Refund and Cancellation Policy", "ClipKontrast Pro's prices, renewal, how to cancel, and when payments are refunded."),
+    "contact": ("Contact us", "How to reach ClipKontrast: support, billing, refunds, paid campaigns and partnerships."),
 }
 
 
@@ -453,6 +454,7 @@ LEGAL = {
 @app.get("/terms")
 @app.get("/acceptable-use")
 @app.get("/refunds")
+@app.get("/contact")
 def legal_page(request: Request):
     """Public, so Google's app review (and anyone) can read them. Business name, law and contact come from settings."""
     import html as _h
@@ -467,7 +469,10 @@ def legal_page(request: Request):
     out = (_LEGAL_HTML or (WEB / "legal.html").read_text(encoding="utf-8"))
     for k, v in {"{{CONTACT}}": who, "{{PAGE}}": page, "{{PAGE_PATH}}": page, "{{SITE}}": _h.escape(config.PUBLIC_URL),
                  "{{NAME}}": name, "{{LAW}}": law, "{{TITLE}}": title, "{{DESC}}": desc,
-                 "{{PRICE_MONTHLY}}": f"{config.PRO_PRICE_MONTHLY:,}", "{{PRICE_YEARLY}}": f"{config.PRO_PRICE_YEARLY:,}"}.items():
+                 "{{PRICE_MONTHLY}}": f"{config.PRO_PRICE_MONTHLY:,}", "{{PRICE_YEARLY}}": f"{config.PRO_PRICE_YEARLY:,}",
+                 # the business's phone and address, for the Contact page (Razorpay's review asks for them), when set
+                 "{{CONTACT_EXTRA}}": "".join(f"<h2>{k}</h2><p>{_h.escape(v)}</p>" for k, v in (
+                     ("Phone", config.env("CLIPKONTRAST_CONTACT_PHONE", "")), ("Address", config.env("CLIPKONTRAST_CONTACT_ADDRESS", ""))) if v)}.items():
         out = out.replace(k, v)
     return HTMLResponse(out, headers={"Cache-Control": "public, max-age=3600"})
 
