@@ -179,7 +179,7 @@ class Gate:
                 return await deny(401, "", redirect="/login")
             return await deny(401, "Please sign in.")
         if user and path in ("/login", "/signup"):
-            return await deny(303, "", redirect="/app")
+            return await deny(303, "", redirect=_after_signin())
         # This lists what is allowed rather than what is refused, so a new clip-studio route stays closed here by default
         # (creators, settings and alerts would otherwise make this computer fetch channels or send messages for anyone).
         if (config.EARN_ONLY and user and not user.is_admin and method not in ("GET", "HEAD")
@@ -751,11 +751,17 @@ def change_password(request: Request, body: dict = Body(...)):
     return {"ok": True}
 
 
+def _after_signin() -> str:
+    """Where someone lands after signing in when nothing else was asked for: their earnings on the Earn website
+    (the clip studio there is the free download, admins included), the clip studio everywhere else."""
+    return "/earn#me" if config.EARN_ONLY else "/app"
+
+
 @app.get("/auth/google/start")
-def google_start(next: str = "/app"):
+def google_start(next: str = ""):
     if not auth.google_ready():
         raise HTTPException(404)
-    url, state = auth.google_url(next)
+    url, state = auth.google_url(next or _after_signin())
     resp = RedirectResponse(url)
     # the sign-in can only be finished by the browser that started it
     resp.set_cookie("g_state", state, max_age=900, httponly=True, samesite="lax", secure=config.HTTPS, path="/auth/google")

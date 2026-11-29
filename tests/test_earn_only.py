@@ -46,6 +46,9 @@ try:
     c2 = httpx.Client(base_url=BASE, timeout=30)
     c2.post("/api/auth/login", json={"email": "u@example.com", "password": "test-pass-123"}, headers=ORIGIN)
     check("admins can still open the clip studio", c2.get("/app").status_code, 200)
+    # signing in lands on the earnings page here, admins included: the clip studio is the download
+    check("a signed-in person opening the sign-in page goes to their earnings, not the clip studio",
+          (c.get("/login").headers.get("location"), c2.get("/login").headers.get("location")), ("/earn#me", "/earn#me"))
 finally:
     srv.terminate()
 print("ALL PASSED" if not fails else f"{len(fails)} FAILED")

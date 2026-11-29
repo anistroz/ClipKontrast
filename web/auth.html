@@ -108,7 +108,9 @@ input::placeholder{color:var(--faint)}
 document.getElementById("year").textContent = new Date().getFullYear();
 const $ = id => document.getElementById(id), up = location.pathname === "/signup";
 const next = new URLSearchParams(location.search).get("next");
-const dest = next && /^\/(?![\/\\])[^\\\t\r\n]*$/.test(next) ? next : "/app";
+const asked = next && /^\/(?![\/\\])[^\\\t\r\n]*$/.test(next) ? next : "";
+// with nothing asked for: the earnings page on the Earn website (set once the settings below arrive), the clip studio elsewhere
+let dest = asked || "/app";
 document.title = up ? "Create your ClipKontrast account" : "Sign in to ClipKontrast";
 $("h").textContent = up ? "Create your account" : "Welcome back";
 $("p").textContent = up ? "Join paid campaigns in a couple of minutes." : "Sign in to see your campaigns and earnings.";
@@ -128,7 +130,8 @@ $("swap").innerHTML = up ? 'Already have an account? <a href="/login">Sign in</a
 $("google").href = "/auth/google/start?next=" + encodeURIComponent(dest);
 const fail = m => { $("err").textContent = m; $("err").classList.add("on"); };
 if (new URLSearchParams(location.search).get("error") === "google") fail("Google sign-in didn't finish. Try again, or use your email.");
-fetch("/api/public").then(r => r.json()).then(p => {
+const settings = fetch("/api/public").then(r => r.json()).then(p => {
+  if (!asked && p.earn_only) { dest = "/earn#me"; $("google").href = "/auth/google/start?next=" + encodeURIComponent(dest); }
   if (p.google) { $("google").hidden = false; $("or").hidden = false; }
 }).catch(() => {});
 $("f").addEventListener("submit", async e => {
@@ -141,6 +144,7 @@ $("f").addEventListener("submit", async e => {
       body:JSON.stringify({email, password, name:$("name").value.trim()})});
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Something went wrong. Try again.");
+    await settings;
     location.href = dest;
   } catch (err) { fail(err.message); $("go").disabled = false; }
 });
