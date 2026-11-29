@@ -10,6 +10,8 @@
 <meta property="og:site_name" content="ClipKontrast">
 <meta property="og:title" content="Earn with ClipKontrast: get paid to clip">
 <meta property="og:description" content="Paid clipping campaigns. Post clips, get paid per 1,000 views, straight to UPI.">
+<meta property="og:image" content="https://clipkontrast.com/brand/og-earn.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -233,7 +235,8 @@ header.nav .btn.primary{box-shadow:0 10px 30px -8px rgba(198,244,50,.55)}
 .camp h3{font-size:20px;letter-spacing:-.03em;font-weight:650;line-height:1.15;color:var(--ink)}
 .camp .tl{font-size:14px;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rate{display:flex;align-items:baseline;gap:6px}
-.rate b{font-size:28px;letter-spacing:-.04em;font-weight:700;color:var(--ink)}
+.rate b{font-size:28px;letter-spacing:-.04em;font-weight:700;color:var(--ink);white-space:nowrap}
+.rate b small{font-size:13px;letter-spacing:0;font-weight:600;color:var(--dim);margin-right:5px}
 .rate span{font-size:13px;color:var(--dim)}
 .budget .row{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-bottom:6px}
 .budget .row b{color:var(--text)}
@@ -826,8 +829,8 @@ a.nf-step:hover{border-color:rgba(198,244,50,.4)}
       <div class="soc"><a href="https://instagram.com/anistroz.ai" target="_blank" rel="noopener">Instagram</a><a href="mailto:hello@clipkontrast.com">Email us</a></div></div>
     <div><h4>Earn</h4><ul><li><a href="#campaigns">Live campaigns</a></li><li><a href="#checks">How we verify</a></li><li><a href="#leaderboard">Leaderboard</a></li><li><a href="#me">My earnings</a></li></ul></div>
     <div><h4>Clip maker</h4><ul><li><a href="/clip-maker">What it does</a></li><li><a href="/download">Download free</a></li><li><a href="/download">How to install</a></li><li><a href="/report">Report a problem</a></li></ul></div>
-    <div><h4>For brands</h4><ul><li><a href="/launch">Launch a campaign</a></li><li><a href="/launch#how">How it works</a></li><li><a href="/launch#handled">What we handle</a></li></ul></div>
-    <div><h4>Legal</h4><ul><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/acceptable-use">Acceptable use</a></li></ul></div>
+    <div><h4>For brands</h4><ul><li><a href="/launch">Launch a campaign</a></li><li><a href="/launch#how">How it works</a></li><li><a href="/launch#handled">What we handle</a></li><li><a href="#creators">Creators we've scaled</a></li></ul></div>
+    <div><h4>Legal</h4><ul><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/acceptable-use">Acceptable use</a></li><li><a href="/refunds">Refunds</a></li><li><a href="/contact">Contact</a></li></ul></div>
   </div>
   <div class="nf-bot"><span>© <span id="yr"></span> ClipKontrast</span><span>Example clips on this site come from public streams and are credited to their creators. ClipKontrast isn't affiliated with or endorsed by them.</span></div>
   <div class="nf-word" aria-hidden="true">ClipKontrast</div>
@@ -1020,7 +1023,7 @@ function card(c) {
     <div class="body">
       <div><div class="by">${esc(c.creator_name || "ClipKontrast campaign")}</div><h3>${esc(c.title)}</h3></div>
       ${c.tagline ? `<p class="tl">${esc(c.tagline)}</p>` : ""}
-      ${c.rate_per_1k ? `<div class="rate"><b>${c.premium ? "up to " : ""}${inr2(c.rate_per_1k)}</b><span>per 1,000 views${c.max_per_clip ? ` · up to ${inr(c.max_per_clip)} a clip` : ""}</span></div>` : `<div class="rate"><b>Soon</b><span>rate announced when it opens</span></div>`}
+      ${c.rate_per_1k ? `<div class="rate"><b>${c.premium ? "<small>up to</small>" : ""}${inr2(c.rate_per_1k)}</b><span>per 1,000 views${c.max_per_clip ? ` · up to ${inr(c.max_per_clip)} a clip` : ""}</span></div>` : `<div class="rate"><b>Soon</b><span>rate announced when it opens</span></div>`}
       ${tiersRow(c)}
       ${c.budget ? `<div class="budget"><div class="row"><span><b>${inr(c.remaining)}</b> left</span><span>of ${inr(c.budget)}</span></div><div class="meter"><i style="width:0" data-w="${100 - c.used_pct}"></i></div></div>` : ""}
       ${plats(c)}
