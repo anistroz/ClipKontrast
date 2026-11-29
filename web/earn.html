@@ -287,6 +287,7 @@ body.signed #me{padding-top:40px}
 .mh-hi .ava{width:56px;height:56px;border-radius:16px;background:var(--brand);color:var(--ink);display:grid;place-items:center;font-size:24px;font-weight:800;flex:none;margin-top:20px}
 .mh-k{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);display:flex;align-items:center;gap:7px}
 .mh-k i{width:6px;height:6px;border-radius:50%;background:var(--brand);box-shadow:0 0 8px var(--brand)}
+.mh-nm{color:var(--brand)}
 .mh h1{font-size:clamp(30px,3.6vw,44px);letter-spacing:-.04em;line-height:1.05;margin-top:6px;color:#fff;font-weight:700}
 .mh-sub{color:var(--frame-dim);font-size:15px;margin-top:6px}.mh-sub b{color:var(--frame-text)}
 .mh-act{display:flex;gap:8px;flex-wrap:wrap}
@@ -1495,15 +1496,16 @@ function drawMeHero(joinedOpen, openNotJoined) {
   const m = S.me, t = m.totals, p = m.profile, u = S.user, L = m.level, el = $("#meHero");
   const name = firstName(), live = joinedOpen[0] || openNotJoined[0], subs = m.submissions, wk = weekStats(subs);
   const step = nextStep(joinedOpen, openNotJoined);
-  const title = !subs.length ? `Welcome, ${name}. Let's get your first payout.`
-    : wk.up !== null && wk.up > 0 ? `${name}, your views are up ${wk.up}% this week 🔥`
-    : t.owed > 0 ? `${name}, ${inr2(t.owed)} is on its way to you`
-    : `Hey ${name}, here's how your clips are doing`;
+  const nm = `<span class="mh-nm">${esc(name)}</span>`;
+  const title = !subs.length ? `Welcome, ${nm}. Let's get your first payout.`
+    : wk.up !== null && wk.up > 0 ? `${nm}, your views are up ${wk.up}% this week 🔥`
+    : t.owed > 0 ? `${nm}, ${inr2(t.owed)} is on its way to you`
+    : `Hey ${nm}, here's how your clips are doing`;
   const owedFrom = (subs.find(s => s.status === "approved") || {}).campaign_id;
   const top = `
     <div class="mh-top">
-      <div class="mh-hi"><div class="ava">${esc((p.display_name || u.name || "?")[0].toUpperCase())}</div>
-        <div><span class="mh-k"><i></i>${esc(greeting())}</span><h1>${esc(title)}</h1>
+      <div class="mh-hi">
+        <div><span class="mh-k"><i></i>${esc(greeting())}</span><h1>${title}</h1>
           <p class="mh-sub">${live ? `<b>${esc(live.title)}</b> ${live.ends_at ? `ends ${esc(inDays(live.ends_at))}` : "is live"}${live.remaining ? ` · ${inr(live.remaining)} still up for grabs` : ""}` : "Paid clipping campaigns, straight to your UPI"}</p></div></div>
       <div class="mh-act"><a class="btn primary" href="#me" data-act="tab" data-t="submit">Send a clip</a>
         <a class="btn ghost-d" href="${esc(S.data.earn_only ? S.data.download_url : "/app")}"${S.data.earn_only ? " data-openapp" : ""}>Make clips</a>
