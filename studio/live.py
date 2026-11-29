@@ -802,8 +802,8 @@ class Session:
         if self.seg_clock and self.seg_clock < end:
             end = self.seg_clock        # the picture has not caught up with the sound: clip what was recorded
         if end < 5:
-            raise ValueError("Nothing has been recorded yet.")
-        self.manual.append({"start": max(0.0, end - seconds), "end": end})
+            raise ValueError("The recording hasn't started yet: the stream is still connecting. Wait a few seconds, then press it again.")
+        self.manual.append({"start": max(0.0, end - seconds), "end": end})      # less than asked when less was recorded
 
     def _publish(self):
         elapsed = self.samples / SR

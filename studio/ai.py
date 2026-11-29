@@ -126,7 +126,7 @@ def save(provider_id: str, model_ids, address: str = "", new_key=None) -> dict:
     if p == "custom" and not address:
         raise ValueError("A custom service needs its address, for example http://127.0.0.1:1234/v1")
     old = current()
-    k = old["key"] if new_key is None and old["provider"] == p else str(new_key or "").strip()[:400]
+    k = old["key"] if new_key is None and old["provider"] == p else clean_key(new_key)
     if not k and p not in NO_KEY:
         raise ValueError("Paste the key for this service.")
     with _lock:
@@ -142,13 +142,40 @@ def save(provider_id: str, model_ids, address: str = "", new_key=None) -> dict:
     return public()
 
 
+KEY_SHAPES = (r"AIza[0-9A-Za-z_\-]{30,}", r"sk-ant-[0-9A-Za-z_\-]{20,}", r"sk-or-[0-9A-Za-z_\-]{20,}", r"sk-[0-9A-Za-z_\-]{20,}",
+              r"gsk_[0-9A-Za-z]{20,}", r"xai-[0-9A-Za-z]{20,}")
+
+
+def clean_key(raw) -> str:
+    k = re.sub(r"[\u200b-\u200f\u2060\ufeff\s\"'`]", "", str(raw or ""))
+    for shape in KEY_SHAPES:
+        m = re.search(shape, k)
+        if m:
+            return m.group(0)[:400]
+    return k.split(":")[-1][:400] if re.match(r"(?i)^(api)?_?key[:=]", k) else k[:400]
+
+
+def _gemini_refusal(status: int, text: str, k: str) -> str:
+    """Why Gemini turned the key down, in words that say what to do."""
+    low = text.lower()
+    if k and not k.startswith("AIza"):
+        return "That doesn't look like a Gemini key. Gemini keys start with AIza: make one at aistudio.google.com/apikey and paste it here."
+    if "api_key_invalid" in low or "api key not valid" in low:
+        return "Gemini says this key isn't valid. Copy it again from aistudio.google.com/apikey (all of it, it starts with AIza) and paste it here."
+    if "service_disabled" in low or "has not been used in project" in low or "is disabled" in low:
+        return "This key's Google project has the Gemini API turned off. The easiest fix: make a new key at aistudio.google.com/apikey."
+    if "location is not supported" in low or "user location" in low:
+        return "Gemini isn't offered where this key is being used. Pick another AI service, or the free AI on this computer."
+    return ""
+
+
 def list_models(provider_id=None, address=None, with_key=None) -> list:
     """The model ids a service offers, so the settings page can show a list to pick from."""
     c = current()
     p = ALIASES.get(str(provider_id or c["provider"]).lower(), str(provider_id or c["provider"]).lower())
     if p not in PROVIDERS:
         raise ValueError("Choose one of the AI services in the list.")
-    k = str(with_key or "").strip() or (c["key"] if c["provider"] == p else "")
+    k = clean_key(with_key) or (c["key"] if c["provider"] == p else "")
     base = str(address or "").strip().rstrip("/") or (c["base_url"] if c["provider"] == p else "") or PROVIDERS[p][1]
     if not base:
         raise ValueError("Enter the service's address first.")
@@ -160,6 +187,9 @@ def list_models(provider_id=None, address=None, with_key=None) -> list:
     else:
         r = httpx.get(f"{base}/models", headers={"Authorization": f"Bearer {k}"} if k else {}, timeout=20)
     if r.status_code != 200:
+        why = _gemini_refusal(r.status_code, r.text or "", k) if how == "gemini" and r.status_code in (400, 401, 403) else ""
+        if why:
+            raise ValueError(why)
         raise AIError(f"HTTP {r.status_code} {r.text[:200].replace(k or chr(0), '<key>')}")
     data = r.json()
     if how == "gemini":

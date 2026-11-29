@@ -110,7 +110,8 @@ check("models are listed with a key typed but not saved yet", (r.status_code, r.
 r = post("/api/ai/models", {"provider": "openai", "key": "sk-whatever-123456"})
 check("other services list theirs, in order", r.json().get("models"), ["a-model", "b-model"])
 r = post("/api/ai/models", {"provider": "gemini", "key": "wrong-key-000000000000"})
-check("a refused key is explained without repeating it", (r.status_code, "wrong-key-000000000000" in r.text), (502, False))
+check("a refused key is explained, with what a Gemini key looks like, without repeating it",
+      (r.status_code, "wrong-key-000000000000" in r.text, "AIza" in r.text), (400, False, True))
 put({"provider": "gemini", "models": "g-fast", "key": KEY})
 r = post("/api/ai/test")
 check("the test asks the saved model and reports back", (r.status_code, r.json().get("model"), r.json().get("ok")), (200, "g-fast", True))

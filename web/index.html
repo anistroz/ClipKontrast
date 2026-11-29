@@ -1863,7 +1863,12 @@ function updateHow() {
 }
 /* "What's new": what the latest versions brought, for the people clipping (nothing about the website or the build).
    Change NEWS.id when the list changes: the line at the top shows again for everyone, until they close it. */
-const NEWS = {id: "2026-12-01", items: [
+const NEWS = {id: "2026-12-02", items: [
+  {e: "📝", t: "Change caption words from the Captions tab", d: "In the editor, the Captions tab now lists every word: click one the AI heard wrong and type what was said, or hide it. Double-clicking a word in the transcript or on the video works too.", new: true},
+  {e: "▶️", t: "More YouTube videos download", d: "When YouTube refuses a video's file (\"403 Forbidden\"), ClipKontrast now tries more of YouTube's apps and a second kind of connection before giving up.", new: true},
+  {e: "🔗", t: "Links pasted any way work", d: "A link without https://, or with other words around it, is picked up. A channel link goes to live clipping, and a link that can't be used says why.", new: true},
+  {e: "🔑", t: "Gemini keys pasted cleanly", d: "Quotes, spaces and hidden characters around a pasted key are taken out, and if Gemini turns a key down you're told why (wrong kind of key, not valid, or the API is off).", new: true},
+  {e: "🔴", t: "Clearer live clipping start", d: "Clip last 30s and 60s show up once the recording has started, instead of an error while the stream is still connecting.", new: true},
   {e: "🔊", t: "Clean sound on long streams", d: "Clips from long streams sometimes came with glitchy, repeating sound. Each clip's sound is now checked against the stream's own, and fixed when it doesn't match.", new: true},
   {e: "🔍", t: "Sharper Fill screen clips", d: "Fill the screen and Zoomed in now fetch the video at 1080p, so the clip isn't blurry.", new: true},
   {e: "✍️", t: "Fix a wrong word in the captions", d: "In the editor, double-click any word the AI heard wrong and type what was said. The captions say your word; Hide word takes it out.", new: true},
@@ -2728,6 +2733,11 @@ const fmtLen = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m 
 const fmtSize = b => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.max(1, Math.round(b / 1e6)) + " MB";
 const isChannel = u => /^(https?:\/\/)?(www\.)?(twitch\.tv|kick\.com)\/[A-Za-z0-9_]+\/?$/.test(u) || /youtube\.com\/(@[^/]+|channel\/[^/]+)\/?(live|videos|streams)?\/?$/.test(u);
 const looksLink = u => /^https?:\/\/([\w-]+\.)*(youtube\.com|youtu\.be|twitch\.tv|kick\.com)\//i.test(u);
+// "youtube.com/watch?v=…", "Watch this https://youtu.be/…", "www.twitch.tv/videos/…": the link in it, with https://
+function cleanLink(t) {
+  const m = String(t || "").match(/(https?:\/\/)?(([\w-]+\.)*(youtube\.com|youtu\.be|twitch\.tv|kick\.com)\/[^\s"'<>]*)/i);
+  return m ? "https://" + m[2] : String(t || "").trim();
+}
 const fullLink = u => /[?&]v=[\w-]{11}\b|youtu\.be\/[\w-]{11}\b|\/(shorts|live|embed)\/[\w-]{11}\b|twitch\.tv\/videos\/\d{6,}|clips\.twitch\.tv\/\w|twitch\.tv\/\w+\/clip\/\w|kick\.com\/[\w-]+\/(videos?|clips?)\/[\w-]{6,}/i.test(u);
 const batchMax = () => S.status.max_batch || 5;
 const batchUsed = A => A.files.length + A.links.filter(l => l.state !== "bad").length;
@@ -2837,7 +2847,7 @@ function takeLink(A, u, input) {
 let linkTimer = 0;
 function onLink(input) {
   clearTimeout(linkTimer);
-  const A = att(), u = input.value.trim();
+  const A = att(), u = cleanLink(input.value);
   if (!u) { A.note = null; return drawAtt(); }
   if (isChannel(u)) {                      // a channel is for live clipping: take it there, with the link
     input.value = ""; A.note = null; setAddMode("live", u);
@@ -2851,7 +2861,7 @@ function onLink(input) {
 document.addEventListener("input", e => { if (e.target.id === "url") onLink(e.target);
   if (e.target.id === "liveurl") livePreview(e.target.value);
   if (e.target.closest?.("#cform") && e.target.dataset.k && !/checkbox|radio/.test(e.target.type)) dirty(true); });
-document.addEventListener("keydown", e => { if (e.target.id === "url" && e.key === "Enter" && e.target.value.trim() && looksLink(e.target.value.trim())) { e.preventDefault(); clearTimeout(linkTimer); takeLink(att(), e.target.value.trim(), e.target); } });
+document.addEventListener("keydown", e => { if (e.target.id === "url" && e.key === "Enter" && e.target.value.trim() && looksLink(cleanLink(e.target.value))) { e.preventDefault(); clearTimeout(linkTimer); takeLink(att(), cleanLink(e.target.value), e.target); } });
 document.addEventListener("click", e => {
   const r = e.target.closest("[data-rm]"), A = att(); if (!r || A.busy) return;
   if (r.dataset.rm === "link") A.links = A.links.filter(l => l.id !== r.dataset.id);
@@ -2921,15 +2931,19 @@ function sendFile(f, who, options) {
 async function makeClips() {
   const A = att();
   if (A.busy) return;
-  const typed = $("#url")?.value.trim();
-  if (typed && looksLink(typed) && !isChannel(typed)) { clearTimeout(linkTimer); takeLink(A, typed, $("#url")); }
+  const typed = cleanLink($("#url")?.value);
+  if (typed && isChannel(typed)) { onLink($("#url")); return; }        // a channel: set up for live clipping, and said so
+  if (typed && looksLink(typed)) { clearTimeout(linkTimer); takeLink(A, typed, $("#url")); }
   if (A.links.some(l => l.state === "wait")) {   // still looking a link up: start as soon as it is found
     A.queued = true; drawAtt();
     toast("Finding the video first. Clipping starts as soon as it's found.");
     return;
   }
   if (!canGo(A)) {
-    toast(A.note || "Paste a YouTube, Twitch or Kick video link, or add a video file first.", "bad");
+    const bad = A.links.filter(l => l.state === "bad");
+    toast(A.note || (bad.length ? `That link couldn't be used: ${bad[bad.length - 1].msg || "the video wasn't found"}. Try another link.`
+      : typed ? "That doesn't look like a video link. Copy the link of one YouTube, Twitch or Kick video and paste it here."
+      : "Paste a YouTube, Twitch or Kick video link, or add a video file first."), "bad");
     $("#url")?.focus();
     return;
   }
@@ -3008,8 +3022,9 @@ function liveHtml(j) {
   return `<div class="livecard">
     <div class="lc-head"><div class="lc-title"><span class="pill live"><span class="dot"></span>Live</span>
         <h3>${esc(j.title || j.source.name)}</h3><p class="sub">${esc(j.uploader)}${j.uploader ? " · " : ""}${esc(j.stage)}</p></div>
-      <div class="lc-acts"><button class="btn primary" data-act="clipnow" data-j="${j.id}" data-s="30">${ic("scissors")}Clip last 30s</button>
-        <button class="btn" data-act="clipnow" data-j="${j.id}" data-s="60">Last 60s</button>
+      <div class="lc-acts">${(L.elapsed || 0) < 5 ? `<span class="sub" style="align-self:center">Clipping opens once the recording starts</span>`
+          : `<button class="btn primary" data-act="clipnow" data-j="${j.id}" data-s="30">${ic("scissors")}Clip last 30s</button>
+        <button class="btn" data-act="clipnow" data-j="${j.id}" data-s="60">Last 60s</button>`}
         <button class="btn danger" data-act="stoplive" data-j="${j.id}">${ic("stop")}Stop</button></div></div>
     <div class="stats"><div class="stat"><b>${fmt(L.elapsed)}</b><span>Recorded</span></div><div class="stat"><b>${Math.round(L.buffer_sec / 60)} min</b><span>Kept in buffer</span></div>
       <div class="stat">${everyPick(j.creator, L.every_min ?? 3)}<span>${L.every_min === 0 ? (L.auto?.warming ? "AI checks: learning the stream" : L.auto?.waiting ? "AI checks: jump spotted, checking soon" : `AI checks on jumps · ${L.auto?.spikes || 0} so far`) : "AI checks every"}</span></div>
@@ -4248,6 +4263,6 @@ $("#main").addEventListener("scroll", () => $(".topbar").classList.toggle("stuck
   setInterval(async () => { try { S.status = await api("/api/status"); drawShell(); if (S.view === "overview") drawOverview(); checkNew(); } catch {} }, 15000);
 })();
 </script>
-<script src="/assets/editor.js?v=3"></script>
+<script src="/assets/editor.js?v=4"></script>
 </body>
 </html>

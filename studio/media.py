@@ -579,6 +579,10 @@ def save_thumb(job_dir: Path, url: str = "", video: Path = None) -> bool:
 # month to month. So a download that fails is tried again as the other apps, and the one that worked is used first
 # for that video's next downloads (every clip of a long stream).
 YT_CLIENTS = [None, ["android_vr"], ["tv"], ["web_safari"], ["mweb"]]     # None: yt-dlp's own choice
+# When every one of those got a "403 Forbidden" for the file itself (YouTube's newer streaming test, "SABR", hands the
+# web apps no usable links), a download also tries two more of its apps, then asks again over IPv4: many home
+# connections in India get their 403s only on IPv6.
+YT_MORE = [["tv_simply"], ["web_embedded"], ("ipv4", None), ("ipv4", ["android_vr"])]
 _client_ok: dict = {}
 
 
@@ -587,6 +591,8 @@ def _plain(e) -> str:
 
 
 def _with_client(opts: dict, client) -> dict:
+    if isinstance(client, tuple):                            # ("ipv4", app): the same ask, over IPv4
+        return {**_with_client(opts, client[1]), "source_address": "0.0.0.0"}
     return {**opts, "extractor_args": {"youtube": {"player_client": client}}} if client else dict(opts)
 
 
@@ -598,7 +604,17 @@ def _each_client(url: str, out_dir: Path, stem: str, fetch):
     why, tried, refused = [], 0, 0
     token = _defer.set(True)          # one app refused (a bot check) isn't YouTube refusing: the others are asked
     try:
-        return _each_try(url, out_dir, stem, fetch, clients, why, tried, refused)
+        try:
+            return _each_try(url, out_dir, stem, fetch, clients, why, tried, refused)
+        except RuntimeError as e:
+            if not (is_youtube(url) and "403" in str(e)):
+                raise
+            try:                                             # the file was refused (403): the last few ways
+                return _each_try(url, out_dir, stem, fetch, YT_MORE, [], 0, 0)
+            except YouTubeBlocked:
+                raise
+            except Exception:  # noqa: BLE001 - the first reason is the one worth showing
+                raise e from None
     finally:
         _defer.reset(token)
 

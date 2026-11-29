@@ -143,6 +143,15 @@ const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ?
     const shown = await p.$eval("#edTrans", e => e.textContent);
     check("double-click a caption word and type: the captions say the fixed word", Object.values(s.doc.edit.fix || {}).includes("Mizo") && shown.includes("Mizo") && !(await p.$(".ed-fixbox")), s.doc.edit.fix);
   } else check("the transcript shows words to fix", false);
+  // #222: the Captions tab lists the words; clicking one changes how it's written
+  await p.click('[data-tool="captions"]'); await p.waitForTimeout(250);
+  const capw = p.locator("#edCapWords [data-fixword]");
+  if (await capw.count() > 3) {
+    await capw.nth(3).click(); await p.waitForSelector(".ed-fixbox", { timeout: 3000 });
+    await p.fill("#edFixIn", "Jonathan"); await p.keyboard.press("Enter"); await p.waitForTimeout(200);
+    s = await st();
+    check("the Captions tab lists the words: click one, type, and the captions say it", Object.values(s.doc.edit.fix || {}).includes("Jonathan") && (await p.locator("#edCapWords").textContent()).includes("Jonathan"), s.doc.edit.fix);
+  } else check("the Captions tab lists the clip's words", false, await capw.count());
   // every tool panel opens
   for (const t of ["frame", "captions", "post", "ai", "library"]) { await p.click(`[data-tool="${t}"]`); await p.waitForTimeout(150); }
   check("every tool's panel opens", (await p.$eval("#edPanel", e => e.textContent.length)) > 50);

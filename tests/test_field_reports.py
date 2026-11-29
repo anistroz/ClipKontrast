@@ -281,6 +281,26 @@ except media.YouTubeBlocked:
     check("every app refused: YouTube is taken as refusing (and paused a while)", (len(asked), media.youtube_paused()), (len(media.YT_CLIENTS), True))
 media._yt_refused_until = 0.0
 
+# ---- #219: every app got "403 Forbidden" for the file (YouTube's SABR test): two more apps, then IPv4
+asked.clear()
+
+
+def forbidden(client, log):
+    asked.append(client)
+    if client != ("ipv4", None):
+        raise RuntimeError("ERROR: unable to download video data: HTTP Error 403: Forbidden")
+    (work / "dl3.m4a").write_bytes(b"x" * 4096)
+
+
+got = media._each_client("https://www.youtube.com/watch?v=hDgGhlcL5Ik", work, "dl3", forbidden)
+check("403 from every app: two more of YouTube's apps, then the same over IPv4, which works",
+      (len(asked), asked[-1], got.name, media._with_client({}, ("ipv4", None)).get("source_address")),
+      (len(media.YT_CLIENTS) + 3, ("ipv4", None), "dl3.m4a", "0.0.0.0"))
+
+# ---- #218: a key pasted with quotes, a label, spaces or invisible characters is cleaned
+K = "AIzaSy" + "B" * 33
+check("a pasted key is cleaned to the key itself", {ai.clean_key(x) for x in (K, f' "{K}" ', f"API key: {K}", f"{K}\u200b\n")}, {K})
+
 # ---- Gemini settings
 ai.save("gemini", ["gemini-2.5-flash"], "", "test-key-123")
 tried = []

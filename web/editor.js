@@ -97,6 +97,8 @@
 .ed-trans span.now{background:rgba(198,244,50,.18);color:var(--lime)}.ed-trans span.cut{text-decoration:line-through;color:#7d6f66;background:rgba(255,80,80,.08)}
 .ed-trans span.sel{background:rgba(127,211,255,.25);color:#fff}.ed-trans span.out{opacity:.35}
 .ed-trans span.fixed{box-shadow:inset 0 -2px 0 var(--lime)}.ed-trans span s{opacity:.45}
+.ed-capwords{max-height:240px;overflow-y:auto;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)}
+.ed-capwords span.none{cursor:default;color:#7d6f66}
 .ed-fixbox{position:fixed;z-index:60;width:260px;background:#221B17;border:1px solid var(--ln);border-radius:12px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.55);display:grid;gap:6px}
 .ed-fixbox b{font-size:13px;color:#fff}.ed-fixbox small{font-size:11.5px;color:#a8988c}.ed-fixrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
 .ed-kbd{font:10px "Geist Mono",ui-monospace,monospace;padding:1px 5px;border-radius:5px;background:var(--p3);color:var(--dim);border:1px solid var(--ln)}
@@ -828,7 +830,7 @@
       const isCut = w => cuts.some(([a, b]) => (w.s + w.e) / 2 >= a && (w.s + w.e) / 2 < b);
       const fill = words.filter(w => w.s >= doc.start && w.s < doc.end && FILLER_SAFE.test(w.w.replace(/[^\w.,!?…]/g, "")) && !isCut(w)).length;
       h += `<div class="ed-sec"><div class="ed-h">Edit by transcript <em>Like a doc</em></div>
-        <p class="ed-help">Click a word to jump to it. Drag across words (or Shift-click) and press <span class="ed-kbd">Del</span> to cut them out of the video. <b>Double-click a word</b> to fix how it's written in the captions.</p>
+        <p class="ed-help">Click a word to jump to it. Drag across words (or Shift-click) and press <span class="ed-kbd">Del</span> to cut them out of the video. <b>Double-click a word</b> (here or on the video) to fix how it's written in the captions, or use the Captions tab.</p>
         <div class="ed-trans" id="edTrans">${words.length ? words.map(w => { const t = wtext(w); return `<span data-word="${w.s}" class="${isCut(w) ? "cut" : ""}${w.s < doc.start || w.s >= doc.end ? " out" : ""}${E.tsel.includes(w.s) ? " sel" : ""}${t !== w.w ? " fixed" : ""}" title="${t !== w.w ? `Heard as “${esc(w.w)}”. ` : ""}Double-click to fix">${t ? esc(t) : `<s>${esc(w.w)}</s>`}</span>`; }).join(" ") : `<span style="color:var(--faint)">The words show here once this clip has been made with captions on.</span>`}</div></div>
         <div class="ed-sec"><div class="ed-h">Clean up</div>
         <div class="ed-row"><div><b>Remove filler words</b><span>${fill ? `${fill} found: um, uh, hmm` : "None left in this clip"}</span></div><button class="ed-btn sm" data-e="fillers" ${fill ? "" : "disabled"}>Remove</button></div>
@@ -855,6 +857,8 @@
     } else if (E.tool === "captions") {
       h += `<div class="ed-sec"><div class="ed-row"><div><b>Captions</b><span>Word by word, timed to the voice</span></div><button class="ed-tg${doc.captions ? " on" : ""}" data-tg="captions"></button></div></div>
         <div class="ed-sec"><div class="ed-h">Style <em>${esc((E.data.styles[doc.style] || {}).label || "")}</em></div><div class="ed-styles">${Object.entries(E.data.styles).map(([k, s]) => `<button data-style="${k}" class="${doc.style === k ? "on" : ""}"><img src="/brand/styles/${k}.jpg" alt="" loading="lazy" onerror="this.remove()"><span>${esc(s.label)}</span></button>`).join("")}</div></div>
+        <div class="ed-sec"><div class="ed-h">Words <em>Click one to change it</em></div><p class="ed-help">The captions say exactly what's here. Click a word the AI heard wrong and type what was said, or hide it.</p>
+          <div class="ed-trans ed-capwords" id="edCapWords">${capWords().length ? (E.data.words || []).filter(w => w.s >= doc.start - 0.05 && w.s < doc.end).map(w => { const t = wtext(w); return `<span data-fixword="${w.s}" class="${t !== w.w ? "fixed" : ""}">${t ? esc(t) : `<s>${esc(w.w)}</s>`}</span>`; }).join(" ") : `<span class="none">No words in this clip.</span>`}</div></div>
         <div class="ed-sec"><div class="ed-h">Position</div><label class="ed-f"><span>From the top <b>${capY()}</b></span><input class="ed-range" type="range" min="300" max="1750" step="5" data-range="cap_y" value="${capY()}"></label></div>
         <div class="ed-sec"><div class="ed-h">Font <em>Add your own in Library</em></div><div class="ed-fonts">${fontChoices("cap_font")}</div></div>`;
     } else if (E.tool === "text") {
@@ -1207,9 +1211,10 @@
 
   // ---------------------------------------------------------------- input
   function onClick(e) {
-    const b = e.target.closest("[data-music],[data-e],[data-tool],[data-addtr],[data-settr],[data-addsfx],[data-setsfx],[data-hear],[data-look],[data-hookfx],[data-hookdur],[data-style],[data-layout],[data-tg],[data-go],[data-word],[data-fxsound],[data-split],[data-font],[data-libadd],[data-libdel],[data-medfit]");
+    const b = e.target.closest("[data-fixword],[data-music],[data-e],[data-tool],[data-addtr],[data-settr],[data-addsfx],[data-setsfx],[data-hear],[data-look],[data-hookfx],[data-hookdur],[data-style],[data-layout],[data-tg],[data-go],[data-word],[data-fxsound],[data-split],[data-font],[data-libadd],[data-libdel],[data-medfit]");
     if (!b || !E) return;
     const d = b.dataset, doc = E.doc, ed = doc.edit;
+    if (d.fixword !== undefined) return fixWord(Number(d.fixword));
     if (d.word !== undefined && b.closest("#edTrans")) {
       const s = Number(d.word), now = Date.now();
       // a second click on the same word (a double-click: the first one redraws the words) fixes how it's written
@@ -1422,14 +1427,19 @@
   /* A word the speech model got wrong: double-click it (in the transcript or on the captions track) and type what was
      said. The captions in the preview and in the export say that; "Hide word" takes it out of the captions. */
   function onDbl(e) {
-    const sp = e.target.closest(".ed-word[data-word]");     // on the captions track (the transcript counts its own clicks)
-    if (!sp || !E || !E.data) return;
-    e.preventDefault();
-    fixWord(Number(sp.dataset.word));
+    if (!E || !E.data || E.ov) return;
+    const sp = e.target.closest(".ed-word[data-word], #edTrans [data-word]");
+    if (sp) { e.preventDefault(); return fixWord(Number(sp.dataset.word)); }
+    if (e.target.closest("#edCanvas") && E.doc.captions) {      // the caption on the video: the word being said now
+      const t = now(), ws = capWords();
+      const w = ws.find(x => t >= x.s && t < x.e + 0.15) || ws.filter(x => x.s <= t).pop();
+      if (w) { e.preventDefault(); fixWord(w.s); }
+    }
   }
   function fixWord(s) {
     const w = (E.data.words || []).find(x => x.s === s);
-    const sp = E.root.querySelector(`#edTrans [data-word="${s}"]`) || E.root.querySelector(`.ed-word[data-word="${s}"]`);
+    const sp = E.root.querySelector(`#edCapWords [data-fixword="${s}"]`) || E.root.querySelector(`#edTrans [data-word="${s}"]`)
+      || E.root.querySelector(`.ed-word[data-word="${s}"]`) || E.root.querySelector("#edCanvas");
     if (!w || !sp) return;
     if (E.ov) { E.ov.remove(); E.ov = null; }
     const r = sp.getBoundingClientRect(), box = document.createElement("div");
