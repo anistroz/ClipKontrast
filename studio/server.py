@@ -2461,7 +2461,8 @@ def _app_live(c) -> dict:
             "state": st, "starts_at": _when(c.get("starts_at")), "ends_at": _when(c.get("ends_at")), "cover": _cover(c.get("cover")),
             "accent": c["accent"] if re.fullmatch(r"#[0-9a-fA-F]{6}", str(c.get("accent") or "")) else "#C6F432",
             "clippers": int(_f(c.get("clippers"))), "clips": int(_f(c.get("clips"))), "views": int(_f(c.get("views"))),
-            "hold_days": int(_f(c.get("hold_days"))), "streams": streams}
+            "hold_days": int(_f(c.get("hold_days"))), "streams": streams,
+            "announce": _s(c.get("announce"), 400), "announce_at": _when(c.get("announce_at")), "pays_at": _when(c.get("pays_at"))}
 
 
 def _app_ended(c) -> dict:

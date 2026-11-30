@@ -212,7 +212,8 @@ def _yt_handle(channel_id: str) -> str:
 
 # ================================================================ campaigns
 _CAMP_FIELDS = {"title": 120, "creator_name": 120, "creator_url": 300, "tagline": 200, "brief": 6000, "rules": 4000,
-                "sources": 4000, "required_tag": 80, "category": 40, "notice": 1000, "moments": 12000, "raw_clips": 300}
+                "sources": 4000, "required_tag": 80, "category": 40, "notice": 1000, "moments": 12000, "raw_clips": 300,
+                "announce": 400}
 
 
 def _slug(title: str, taken: set) -> str:
@@ -305,7 +306,7 @@ def save_campaign(data: dict, cid: str = "") -> dict:
         vals["tier_rates"] = ",".join(f"{x:g}" for x in tr)
     if vals.get("premium") and vals.get("tier_rates"):
         vals["rate_per_1k"] = max(float(x) for x in vals["tier_rates"].split(","))     # the "up to" rate
-    for k in ("starts_at", "ends_at"):
+    for k in ("starts_at", "ends_at", "pays_at"):
         if k in data:
             vals[k] = float(data[k]) if data[k] not in (None, "", 0) else None
     if vals.get("starts_at") and vals.get("ends_at") and vals["ends_at"] <= vals["starts_at"]:
@@ -332,6 +333,8 @@ def save_campaign(data: dict, cid: str = "") -> dict:
                 raise EarnError("That campaign doesn't exist.")
             if vals.get("status") == "live" and not (vals.get("budget", row.budget) > 0 and vals.get("rate_per_1k", row.rate_per_1k) > 0):
                 raise EarnError("Set a budget and a rate before going live.")
+            if "announce" in vals and vals["announce"] != (row.announce or ""):
+                vals["announce_at"] = _now() if vals["announce"] else None      # a new update: the app tells clippers once
             c.execute(db.earn_campaigns.update().where(c_.id == cid).values(**vals))
         else:
             if not vals.get("title"):
@@ -341,6 +344,8 @@ def save_campaign(data: dict, cid: str = "") -> dict:
             taken = {r[0] for r in c.execute(sa.select(c_.slug))}
             cid = "cm_" + secrets.token_hex(6)
             first = c.execute(sa.select(sa.func.min(c_.sort_order))).scalar() or 0     # a new campaign goes on top
+            if vals.get("announce"):
+                vals["announce_at"] = _now()
             c.execute(db.earn_campaigns.insert().values(id=cid, slug=_slug(vals["title"], taken), created_at=_now(),
                                                         sort_order=min(0, first - 1), **vals))
     return campaign(cid, admin=True)
@@ -585,7 +590,8 @@ def app_feed() -> dict:
                         continue
                     streams.append({"name": row["name"], "url": row["url"], "kind": _kind(row["url"]), "latest": row["latest"],
                                     "moments": [{"t": m["t"], "end": m["end"], "label": m["label"]} for m in row["moments"][:300]]})
-            live.append({k: full[k] for k in ("slug", "title", "creator_name", "creator_url", "tagline", "notice", "platforms",
+            live.append({k: full[k] for k in ("slug", "title", "creator_name", "creator_url", "tagline", "notice", "announce",
+                                               "announce_at", "pays_at", "platforms",
                                                "required_tag", "category", "rate_per_1k", "min_views", "max_per_clip", "budget",
                                                "remaining", "used_pct", "state", "starts_at", "ends_at", "cover", "accent",
                                                "clippers", "clips", "views", "hold_days")}
@@ -619,7 +625,7 @@ def _camp_dict(r, st: dict, admin=False, member=False, detail=True) -> dict:
     committed = round(st["committed"], 2)
     d = {"id": r.id, "slug": r.slug, "title": r.title, "creator_name": r.creator_name, "creator_url": r.creator_url,
          "tagline": r.tagline, "brief": r.brief, "rules": [x.strip() for x in r.rules.splitlines() if x.strip()],
-         "notice": r.notice,
+         "notice": r.notice, "announce": r.announce or "", "announce_at": r.announce_at, "pays_at": r.pays_at,
          "platforms": [p for p in r.platforms.split(",") if p], "required_tag": r.required_tag, "category": r.category,
          "rate_per_1k": r.rate_per_1k, "min_views": r.min_views, "max_per_clip": r.max_per_clip, "budget": r.budget,
          "hold_days": r.hold_days, "status": r.status, "starts_at": r.starts_at, "ends_at": r.ends_at,

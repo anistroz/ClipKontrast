@@ -152,6 +152,9 @@ earn_campaigns = sa.Table(                                                    # 
     sa.Column("brief", sa.Text, nullable=False, server_default=""),
     sa.Column("rules", sa.Text, nullable=False, server_default=""),           # one rule per line
     sa.Column("notice", sa.Text, nullable=False, server_default=""),          # an important note, shown in a box to clippers
+    sa.Column("announce", sa.Text, nullable=False, server_default=""),        # a campaign update: a banner on the site and in the app
+    sa.Column("announce_at", sa.Float),                                       # when the update last changed (the app tells it once)
+    sa.Column("pays_at", sa.Float),                                           # when payouts start, when it isn't the end date
     sa.Column("sort_order", sa.Integer, nullable=False, server_default="0"),  # where it is shown: the admin drags it into place
     sa.Column("results", sa.Text, nullable=False, server_default=""),         # an ended campaign's results, as JSON, for the showcase
     sa.Column("sources", sa.Text, nullable=False, server_default=""),         # one link per line: streams, VODs, drive folders

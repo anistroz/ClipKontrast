@@ -291,6 +291,7 @@ body.signed #me{padding-top:40px}
 .mh h1{font-size:clamp(30px,3.6vw,44px);letter-spacing:-.04em;line-height:1.05;margin-top:6px;color:#fff;font-weight:700}
 .mh-sub{color:var(--frame-dim);font-size:15px;margin-top:6px}.mh-sub b{color:var(--frame-text)}
 .mh-act{display:flex;gap:8px;flex-wrap:wrap}
+.mh-upd{flex:1 0 100%;order:3;display:grid;gap:8px}.mh-upd .cupd{margin:0}
 .mh-act .btn.ghost-d{height:44px}
 .mh-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-top:28px}
 .mh-next{border-radius:22px;padding:24px;background:linear-gradient(135deg,rgba(198,244,50,.16),rgba(198,244,50,.04) 60%),var(--frame-2);border:1px solid rgba(198,244,50,.35)}
@@ -442,6 +443,10 @@ body.signed #me{padding-top:40px}
 .detect.ok{background:var(--good-soft);color:var(--good)}.detect.no{background:var(--bad-soft);color:var(--bad)}
 .note{border-radius:var(--r);padding:12px 14px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
 .note.warn{background:var(--warn-soft);color:#6B4200}
+.cupd{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border:1px solid var(--line-b);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.45;margin:12px 0 4px;text-align:left}
+.cupd svg{width:20px;height:20px;flex:none;fill:var(--deep);margin-top:1px}.cupd b{display:block;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--deep);margin-bottom:2px}
+.cupd.sm{font-size:13px;padding:9px 11px;margin:10px 0 0}.cupd.sm svg{width:17px;height:17px}
+.mh .cupd{background:rgba(198,244,50,.12);border-color:rgba(198,244,50,.35);color:var(--frame-text);margin:18px 0 0;font-size:15px}.mh .cupd b{color:var(--brand)}.mh .cupd svg{fill:var(--brand)}
 .camp-notice{margin:12px 0 4px;font-size:15px;white-space:pre-line}.camp-notice b{flex:none}.note.info{background:var(--soft);color:var(--deep)}.note.bad{background:var(--bad-soft);color:var(--bad)}
 .note .btn{margin-left:auto}
 .side-box{border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;background:var(--muted)}
@@ -1061,6 +1066,9 @@ const GW = () => G() && S.me && !S.me.submissions.length && !S.me.joined.length;
 // the campaigns this visitor can join: none of the rupee ones on the global version
 const openCamps = () => G() && !(S.me && (S.me.submissions.length || S.me.joined.length)) ? [] : S.data.campaigns.filter(c => c.open);
 // a campaign's important note, in a yellow box (the Send a clip form shows the one of the campaign picked)
+const MEGA = '<svg viewBox="0 0 256 256" aria-hidden="true"><path d="M248,120a48.05,48.05,0,0,0-48-48H160.2c-2.91-.17-53.62-3.74-101.91-44.24A16,16,0,0,0,32,40V200a16,16,0,0,0,26.29,12.25c37.77-31.68,77-40.76,93.71-43.3v31.72A16,16,0,0,0,159.12,214l11,7.33A16,16,0,0,0,194.5,212l11.77-44.36A48.07,48.07,0,0,0,248,120ZM48,199.93V40h0c42.81,35.91,86.63,45,104,47.24v65.48C134.65,155,90.84,164.07,48,199.93Zm131,8,0,.11-11-7.33V168h21.6ZM200,152H168V88h32a32,32,0,1,1,0,64Z"/></svg>';
+// a campaign update the admin wrote: news like "extended by 5 days", in a lime banner
+const updBox = (c, small, named) => c && c.announce ? `<div class="cupd${small ? " sm" : ""}">${MEGA}<span><b>${named ? esc(c.title) + " · update" : "Campaign update"}</b>${esc(c.announce)}</span></div>` : "";
 const subNotice = n => n ? `<div class="note warn camp-notice" style="margin-bottom:14px"><b>Important</b><span>${esc(n)}</span></div>` : "";
 const PLAT = {youtube: ["YouTube Shorts", "#FF3B30"], instagram: ["Instagram Reels", "#D62976"], x: ["X", "#211813"], tiktok: ["TikTok", "#25F4EE"]};
 const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "#";
@@ -1238,6 +1246,7 @@ function card(c) {
     <div class="body">
       <div><div class="by">${esc(c.creator_name || "ClipKontrast campaign")}</div><h3>${esc(c.title)}</h3></div>
       ${c.tagline ? `<p class="tl">${esc(c.tagline)}</p>` : ""}
+      ${updBox(c, true)}
       ${c.rate_per_1k ? `<div class="rate"><b>${c.premium ? "<small>up to</small>" : ""}${inr2(c.rate_per_1k)}</b><span>per 1,000 views${c.max_per_clip ? ` · up to ${inr(c.max_per_clip)} a clip` : ""}</span></div>` : `<div class="rate"><b>Soon</b><span>rate announced when it opens</span></div>`}
       ${tiersRow(c)}
       ${c.budget ? `<div class="budget"><div class="row"><span><b>${inr(c.remaining)}</b> left</span><span>of ${inr(c.budget)}</span></div><div class="meter"><i style="width:0" data-w="${100 - c.used_pct}"></i></div></div>` : ""}
@@ -1344,6 +1353,7 @@ async function openCampaign(slug) {
         <div class="by" style="color:var(--faint);font-size:14px">${c.creator_url ? `<a href="${esc(safeUrl(c.creator_url))}" target="_blank" rel="noopener" style="color:inherit">${esc(c.creator_name)}</a>` : esc(c.creator_name)}</div>
         <h2>${esc(c.title)}</h2>
         ${c.tagline ? `<p class="sub">${esc(c.tagline)}</p>` : ""}
+        ${updBox(c)}
         ${c.notice ? `<div class="note warn camp-notice"><b>Important</b><span>${esc(c.notice)}</span></div>` : ""}
         ${c.brief ? `<div class="brief">${esc(c.brief)}</div>` : ""}
         ${c.rules.length ? `<h4>Clip rules</h4><ul class="rules">${c.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
@@ -1554,6 +1564,7 @@ function greeting() { const h = new Date().getHours(); return h < 5 ? "Up late" 
 // when the money comes: at the end of the campaign; big campaigns pay every 15 days
 function payWhen(cid) {
   const c = S.data.campaigns.find(x => x.id === cid);
+  if (c && c.pays_at) return `from ${date(c.pays_at)}`;
   return c && c.ends_at && c.state !== "ended" ? `when ${c.title} ends, ${inDays(c.ends_at)}` : "when the campaign ends";
 }
 // views on clips posted in the last 7 days, the 7 before, and per day for the little chart
@@ -1616,11 +1627,13 @@ function drawMeHero(joinedOpen, openNotJoined) {
     : t.owed > 0 ? `${nm}, ${inr2(t.owed)} is on its way to you`
     : `Hey ${nm}, here's how your clips are doing`;
   const owedFrom = (subs.find(s => s.status === "approved") || {}).campaign_id;
+  const upds = S.data.campaigns.filter(c => m.joined.includes(c.id) && c.announce && c.state !== "ended").map(c => updBox(c, false, true)).join("");
   const top = `
     <div class="mh-top">
       <div class="mh-hi">
         <div><span class="mh-k"><i></i>${esc(greeting())}</span><h1>${title}</h1>
           <p class="mh-sub">${GW() ? "Campaigns paid in US dollars open soon. We'll email you the moment the first one does." : live ? `<b>${esc(live.title)}</b> ${live.ends_at ? `ends ${esc(inDays(live.ends_at))}` : "is live"}${live.remaining ? ` · ${inr(live.remaining)} still up for grabs` : ""}` : "Paid clipping campaigns, straight to your UPI"}</p></div></div>
+      ${upds ? `<div class="mh-upd">${upds}</div>` : ""}
       <div class="mh-act"><a class="btn primary" href="#me" data-act="tab" data-t="submit">Send a clip</a>
         <a class="btn ghost-d" href="${esc(S.data.earn_only ? S.data.download_url : "/app")}"${S.data.earn_only ? " data-openapp" : ""}>Make clips</a>
         ${u.is_admin ? `<a class="btn ghost-d" href="/admin/earn">Manage campaigns</a>` : ""}<button class="btn ghost-d so" data-act="signout">Sign out</button></div>
@@ -1711,7 +1724,8 @@ function sidePanel() {
     ${L ? `<div class="sc2"><h5>Badges <a href="#me" data-act="tab" data-t="level">See all ${L.badges.filter(b => b.earned).length}/${L.badges.length}</a></h5>
       <div class="bmini">${keys.map(b => `<div class="${b.earned ? "" : "off"}">${pinS(CKB.ach(b.key), 44)}<span>${esc(b.earned ? b.name : (MILESTONE[b.key] ? short(Math.min(MILESTONE[b.key], L.stats.best || 0)).replace(" ", "") + "/" + short(MILESTONE[b.key]).replace(" ", "") : b.name))}</span></div>`).join("")}</div></div>` : ""}
     <div class="sc2"><h5>How you get paid</h5>
-      <div class="pay"><span>When</span><b>When the campaign ends</b></div>
+      ${(() => { const pc = S.data.campaigns.find(c => m.joined.includes(c.id) && c.pays_at && c.state !== "ended");
+        return pc ? `<div class="pay"><span>${esc(pc.title)}</span><b>From ${esc(date(pc.pays_at))}</b></div>` : `<div class="pay"><span>When</span><b>When the campaign ends</b></div>`; })()}
       <div class="pay"><span>Big campaigns</span><b>Every 15 days</b></div>
       <div class="pay"><span>To</span><b>${esc(m.profile.upi || "Add your UPI")}</b></div>
       <div class="pay"><span>Paid so far</span><b>${inr2(m.totals.paid)}</b></div></div>

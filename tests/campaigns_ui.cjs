@@ -9,7 +9,7 @@ const JPG = require("fs").readFileSync(THUMB);
 (async () => {
   const b = await chromium.launch();
   try {
-    const pg = await b.newPage({ viewport: { width: 1366, height: 900 } });
+    const pg = await b.newPage({ viewport: { width: 1366, height: 900 }, timezoneId: "Asia/Kolkata" });
     const errs = [];
     pg.on("pageerror", e => errs.push(String(e)));
     await pg.route("**/api/link-thumb?**", r => r.fulfill({ status: 200, contentType: "image/jpeg", body: JPG }));
@@ -51,14 +51,14 @@ const JPG = require("fs").readFileSync(THUMB);
     await pg.locator('#camps-page .pc-camp .pcs-a [data-act="campclip"][data-s="3"]').first().click();
     await pg.waitForFunction(() => document.querySelector("#attIn")?.innerText.includes("Video s/1234-abcd"), null, { timeout: 10000 });
     out("Clip it on the Kick stream: the composer opens with it, the whole stream", await pg.locator("#addform .prerange").count(), 0);
-    const m = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    const m = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: "Asia/Kolkata" });
     m.on("pageerror", e => errs.push(String(e)));
     await m.route("**/api/link-thumb?**", r => r.fulfill({ status: 200, contentType: "image/jpeg", body: JPG }));
     await m.goto(APP + "/app/campaigns", { waitUntil: "networkidle" }); await m.waitForSelector("#camps-page .pc-camp");
     out("on a phone-size window nothing spills sideways", await m.evaluate(() => { const e = document.querySelector("#camps-page"); return e.scrollWidth <= e.clientWidth + 1; }), true);
     await m.screenshot({ path: path.join(SHOTS, "phone.png") });
     if (SITE && CK_NAME) {                               // the admin's campaign editor on the website
-      const ctx = await b.newContext({ viewport: { width: 1366, height: 1000 } });
+      const ctx = await b.newContext({ viewport: { width: 1366, height: 1000 }, timezoneId: "Asia/Kolkata" });
       await ctx.addCookies([{ name: CK_NAME, value: CK_VALUE, url: SITE }]);
       const a = await ctx.newPage();
       a.on("pageerror", e => errs.push("admin: " + String(e)));

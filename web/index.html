@@ -686,6 +686,8 @@ a.lnk{color:var(--brand-ink);text-decoration:none;font-weight:600}
 @keyframes pcpulse{70%{box-shadow:0 0 0 7px rgba(83,252,24,0)}100%{box-shadow:0 0 0 0 rgba(83,252,24,0)}}
 .pc-title{font-size:clamp(20px,2.4vw,26px);font-weight:700;letter-spacing:-.03em;line-height:1.15;color:#fff}
 .pc-sub{font-size:13.5px;color:var(--frame-dim)}
+.pc-upd{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:11px 13px;border-radius:12px;background:rgba(198,244,50,.12);border:1px solid rgba(198,244,50,.35);font-size:13.5px;line-height:1.45;color:var(--frame-text, #F4EEEA)}
+.pc-upd svg{width:17px;height:17px;flex:none;fill:#C6F432;margin-top:1px}.pc-upd b{display:block;font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;color:#C6F432;margin-bottom:2px}
 .pc-sub b{color:var(--frame-text)}
 .pc-pool{display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.05);border:1px solid var(--frame-line);border-radius:14px;padding:12px 14px}
 .pc-pool small{display:block;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--frame-dim)}
@@ -1669,7 +1671,7 @@ function meAvatar(u) {
   const [a, b] = GRADS[h % GRADS.length];
   return `<span class="avatar me-pic" style="background:linear-gradient(135deg,${a},${b});color:#fff">${esc((u.name || "?")[0].toUpperCase())}</span>`;
 }
-const NT_ICON = {live: "radio", clips: "scissors", post: "warn", fail: "warn", account: "user", feedback: "chat", ai: "bolt"};
+const NT_ICON = {live: "radio", clips: "scissors", post: "warn", fail: "warn", account: "user", feedback: "chat", ai: "bolt", camp: "money"};
 const ago = t => { const s = Date.now() / 1000 - t; return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + " min ago" : s < 86400 ? Math.floor(s / 3600) + " h ago" : new Date(t * 1000).toLocaleDateString([], {day: "numeric", month: "short"}); };
 function closePops(except) { ["bellpop", "acctpop"].forEach(id => { const p = $("#" + id); if (p !== except && !p.hidden) { p.classList.remove("open"); setTimeout(() => { if (!p.classList.contains("open")) p.hidden = true; }, 180); } });
   $$('[data-act="acctmenu"]').forEach(b => b.setAttribute("aria-expanded", String(except?.id === "acctpop"))); }
@@ -1863,7 +1865,8 @@ function updateHow() {
 }
 /* "What's new": what the latest versions brought, for the people clipping (nothing about the website or the build).
    Change NEWS.id when the list changes: the line at the top shows again for everyone, until they close it. */
-const NEWS = {id: "2026-12-02", items: [
+const NEWS = {id: "2026-12-03", items: [
+  {e: "📣", t: "Campaign updates in the app", d: "When a paid campaign changes, like a new end date or the day payouts start, it shows on the campaign and you get a notification the first time you open the app.", new: true, act: "go", v: "campaigns", btn: "See campaigns"},
   {e: "📝", t: "Change caption words from the Captions tab", d: "In the editor, the Captions tab now lists every word: click one the AI heard wrong and type what was said, or hide it. Double-clicking a word in the transcript or on the video works too.", new: true},
   {e: "▶️", t: "More YouTube videos download", d: "When YouTube refuses a video's file (\"403 Forbidden\"), ClipKontrast now tries more of YouTube's apps and a second kind of connection before giving up.", new: true},
   {e: "🔗", t: "Links pasted any way work", d: "A link without https://, or with other words around it, is picked up. A channel link goes to live clipping, and a link that can't be used says why.", new: true},
@@ -3225,7 +3228,18 @@ async function loadCampaigns(force) {
     try { S.camps = await api("/api/campaigns" + (force ? "?fresh=1" : "")); S.campsAt = Date.now(); }
     catch { S.camps = S.camps || {live: [], ended: [], totals: {}, reached: false}; }
   }
-  drawShell(); drawHomeCampaigns(); drawCampaignsPage();
+  drawShell(); drawHomeCampaigns(); drawCampaignsPage(); campUpdates();
+}
+function campUpdates() {
+  let told = false;
+  for (const c of (S.camps?.live || [])) {
+    if (!c.announce || !c.announce_at) continue;
+    const k = "campUpdate:" + c.slug;
+    if (localStorage.getItem(k) === String(c.announce_at)) continue;
+    localStorage.setItem(k, String(c.announce_at));
+    noticeToast({kind: "camp", title: `${c.title}: campaign update`, body: c.announce, link: "/app/campaigns"}); told = true;
+  }
+  if (told) chime();
 }
 function campTime(c) {
   const now = Date.now() / 1000;
@@ -3256,6 +3270,7 @@ function campHero(c, big) {
       ${campStatus(c)}
       <h2 class="pc-title">${esc(c.title)}</h2>
       <p class="pc-sub">${c.creator_name ? `<b>${esc(c.creator_name)}</b> · ` : ""}${esc(c.tagline || "Clip the streams, post the clips, get paid for every view.")}</p>
+      ${c.announce ? `<div class="pc-upd">${ic("bell")}<span><b>Campaign update</b>${esc(c.announce)}</span></div>` : ""}
       <div class="pc-pool"><div><small>Clipper pool</small><b>${inr(c.budget)}</b></div>
         ${c.state === "open" && c.budget ? `<div class="pc-bar" title="${inr(c.remaining)} of ${inr(c.budget)} still to be earned"><i style="width:${left.toFixed(1)}%"></i></div><span>${inr(c.remaining)} still up for grabs</span>` : `<span>${c.state === "soon" ? "Details are revealed soon. Get ready." : "Opens soon: sign up now so you're ready."}</span>`}</div>
       <div class="pc-stats">
@@ -3263,6 +3278,7 @@ function campHero(c, big) {
         <div><b>${esc(tv)}</b><span>${esc(tl)}</span></div>
         ${c.clippers ? `<div><b>${c.clippers.toLocaleString("en-IN")}</b><span>clippers in</span></div>` : ""}
         ${c.max_per_clip ? `<div><b>${inr(c.max_per_clip)}</b><span>most per clip</span></div>` : ""}
+        ${c.pays_at ? `<div><b>${esc(new Date(c.pays_at * 1000).toLocaleDateString("en-IN", {day: "numeric", month: "short"}))}</b><span>payouts start</span></div>` : ""}
       </div>
       ${plats ? `<div class="pc-plats"><small>Post on</small>${plats}</div>` : ""}
       <div class="pc-cta"><a class="btn primary" href="${esc(joinUrl(c))}" target="_blank" rel="noopener">${ic("money")}${c.state === "open" ? "Join and get paid" : "Sign up for it"} ↗</a>
