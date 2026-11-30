@@ -1,11 +1,12 @@
-"""ClipKontrast Pro through Razorpay (studio/billing.py): subscribing, the checkout's answer checked, renewals and
-cancellations from webhooks, and Pro given by an admin. Razorpay is replaced by a stand-in that answers the way its
-documentation says, so nothing leaves this machine."""
-import hashlib, hmac, json, os, sys, tempfile, time
+"""ClipKontrast Pro through Dodo Payments (studio/billing.py): subscribing, the return from the checkout checked with
+Dodo, renewals and cancellations from signed webhooks, and Pro given by an admin. Dodo is replaced by a stand-in that
+answers the way its API does (the shapes of its official SDK), so nothing leaves this machine."""
+import base64, hashlib, hmac, json, os, sys, tempfile, time
+from datetime import datetime, timezone
 os.environ.update(CLIPKONTRAST_DATA=tempfile.mkdtemp(prefix="pc-billing-"), DATABASE_URL="", CLIPKONTRAST_ACCOUNTS="1",
                   CLIPKONTRAST_PUBLIC_URL="https://clips.example.com", CLIPKONTRAST_VERIFY_EMAIL="0",
-                  CLIPKONTRAST_RAZORPAY_KEY_ID="rzp_test_KEYID123", CLIPKONTRAST_RAZORPAY_KEY_SECRET="test-secret-abcdef",
-                  CLIPKONTRAST_RAZORPAY_WEBHOOK_SECRET="hook-secret-123456", CLIPKONTRAST_FETCH_MODEL="0", CLIPKONTRAST_UPDATE_CHECK="0")
+                  CLIPKONTRAST_DODO_API_KEY="test-dodo-key-abcdef123456", CLIPKONTRAST_DODO_MODE="test",
+                  CLIPKONTRAST_DODO_WEBHOOK_SECRET="whsec_" + base64.b64encode(b"hook-secret-1234567890").decode(), CLIPKONTRAST_FETCH_MODEL="0", CLIPKONTRAST_UPDATE_CHECK="0")
 sys.path.insert(0, ".")
 from fastapi.testclient import TestClient  # noqa: E402
 from studio import auth, billing, config, db, server  # noqa: E402
@@ -37,9 +38,12 @@ boss, a = person("boss@example.com", admin=True)
 user, b = person("user@example.com")
 other, o = person("other@example.com")
 
-# ---- the stand-in Razorpay
+# ---- the stand-in Dodo Payments
 NOW = time.time()
-rz = {"plans": 0, "subs": {}, "calls": []}
+KEY = "test-dodo-key-abcdef123456"
+HOOK_SECRET = b"hook-secret-1234567890"
+dd = {"products": [], "subs": {}, "calls": [], "sessions": 0}
+iso = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat().replace("+00:00", "Z")  # noqa: E731
 
 
 class R:
@@ -50,100 +54,132 @@ class R:
         return self._d
 
 
-def fake(method, url, json=None, auth=None, timeout=None):
-    rz["calls"].append((method, url, json, auth))
-    if auth != ("rzp_test_KEYID123", "test-secret-abcdef"):
-        return R(401, {"error": {"description": "Authentication failed"}})
-    path = url.replace(billing.API, "")
-    if method == "GET" and path.startswith("/plans"):
-        return R(200, {"items": [], "count": 0})
-    if method == "POST" and path == "/plans":
-        rz["plans"] += 1
-        return R(200, {"id": f"plan_{json['period']}", "item": json["item"]})
-    if method == "POST" and path == "/subscriptions":
-        sid = f"sub_{len(rz['subs']) + 1}"
-        rz["subs"][sid] = {"id": sid, "status": "created", "plan_id": json["plan_id"], "paid_count": 0, "current_end": None, "notes": json["notes"]}
-        return R(200, rz["subs"][sid])
+def new_sub(uid, period, email, status="active", days=30):
+    sid = f"sub_{len(dd['subs']) + 1}"
+    dd["subs"][sid] = {"subscription_id": sid, "status": status, "product_id": "pdt_x", "cancel_at_next_billing_date": False,
+                       "next_billing_date": iso(NOW + days * 86400), "previous_billing_date": iso(NOW),
+                       "payment_frequency_interval": "Year" if period == "yearly" else "Month",
+                       "metadata": {"user_id": uid, "period": period} if uid else {},
+                       "customer": {"customer_id": "cus_1", "email": email, "name": "x"}}
+    return sid
+
+
+def fake(method, url, json=None, headers=None, timeout=None):
+    dd["calls"].append((method, url, json, headers))
+    if (headers or {}).get("Authorization") != f"Bearer {KEY}":
+        return R(401, {"code": "UNAUTHORIZED", "message": "Invalid API key"})
+    path = url.replace(billing.api(), "")
+    if method == "GET" and path.startswith("/products"):
+        return R(200, {"items": []})
+    if method == "POST" and path == "/products":
+        dd["products"].append(json)
+        return R(200, {"product_id": f"pdt_{len(dd['products'])}", **json})
+    if method == "POST" and path == "/checkouts":
+        dd["sessions"] += 1
+        return R(200, {"session_id": f"cks_{dd['sessions']}", "checkout_url": f"https://test.checkout.dodopayments.com/session/cks_{dd['sessions']}"})
     if method == "GET" and path.startswith("/subscriptions/"):
-        return R(200, rz["subs"][path.split("/")[2]])
-    if method == "POST" and path.endswith("/cancel"):
         sid = path.split("/")[2]
-        return R(200, dict(rz["subs"][sid], status="active"))
-    return R(404, {"error": {"description": "not found"}})
+        return R(200, dd["subs"][sid]) if sid in dd["subs"] else R(404, {"code": "NOT_FOUND", "message": "Subscription not found"})
+    if method == "PATCH" and path.startswith("/subscriptions/"):
+        sid = path.split("/")[2]
+        dd["subs"][sid].update(json)
+        return R(200, dd["subs"][sid])
+    return R(404, {"code": "NOT_FOUND", "message": "not found"})
 
 
 billing.httpx.request = fake
 
 # ---- not set up yet: said plainly
-key, config.RAZORPAY_KEY_ID = config.RAZORPAY_KEY_ID, ""
+real_key = config.dodo_api_key
+config.dodo_api_key = lambda: ""
 r = b.post("/api/billing/subscribe", json={"period": "monthly"}, headers=ORIGIN)
-check("without Razorpay keys on the server, subscribing says payments aren't set up", (r.status_code, "aren't set up" in r.text), (400, True))
-config.RAZORPAY_KEY_ID = key
+check("without Dodo's API key on the server, subscribing says payments aren't set up", (r.status_code, "aren't set up" in r.text), (400, True))
+config.dodo_api_key = real_key
 
 st = b.get("/api/billing").json()
 check("a new account is on the free plan, and is told the prices", (st["plan"], st["prices"]), ("free", {"monthly": 499, "yearly": 3999}))
 
-# ---- subscribing
+# ---- subscribing: a Dodo checkout page
 r = b.post("/api/billing/subscribe", json={"period": "lifetime"}, headers=ORIGIN)
 check("only monthly or yearly", r.status_code, 400)
 r = b.post("/api/billing/subscribe", json={"period": "monthly"}, headers={"Origin": "https://evil.example"})
 check("subscribing from another website is refused", r.status_code, 403)
 r = b.post("/api/billing/subscribe", json={"period": "monthly"}, headers=ORIGIN)
 sub = r.json()
-check("subscribing gives the checkout its subscription and the public key id, for ₹499", (r.status_code, sub.get("subscription_id"), sub.get("key_id"), sub.get("amount")),
-      (200, "sub_1", "rzp_test_KEYID123", 499))
-check("...and never the secret", "test-secret" not in r.text)
-plan_body = next(c[2] for c in rz["calls"] if c[1].endswith("/plans"))
-check("the monthly plan is made in Razorpay for ₹499 (in paise), in rupees", (plan_body["period"], plan_body["item"]["amount"], plan_body["item"]["currency"]), ("monthly", 49900, "INR"))
-check("...and the subscription carries the account it's for", rz["subs"]["sub_1"]["notes"]["user_id"], user.id)
+check("subscribing gives the browser Dodo's checkout page, for ₹499", (r.status_code, sub.get("checkout_url", "").startswith("https://test.checkout.dodopayments.com/"), sub.get("amount")),
+      (200, True, 499))
+check("...and never the API key", KEY not in r.text)
+prod = dd["products"][0]
+check("the monthly product is made in Dodo for ₹499 (in paise), in rupees, billed every month, renewing until cancelled",
+      (prod["price"]["type"], prod["price"]["price"], prod["price"]["currency"], prod["price"]["payment_frequency_interval"],
+       prod["price"]["subscription_period_count"], prod["price"]["subscription_period_interval"], prod["tax_category"]),
+      ("recurring_price", 49900, "INR", "Month", 20, "Year", "saas"))
+co = next(c[2] for c in dd["calls"] if c[1].endswith("/checkouts"))
+check("...and the checkout carries the account it's for, the person's email, and comes back to the app",
+      (co["product_cart"], co["metadata"]["user_id"], co["customer"]["email"], co["return_url"]),
+      ([{"product_id": "pdt_1", "quantity": 1}], user.id, "user@example.com", BASE + "/app/settings?pro=done"))
 check("still free until it's paid", b.get("/api/billing").json()["pro"], False)
 
-# ---- the checkout's answer: checked, then Razorpay asked directly
-rz["subs"]["sub_1"].update(status="active", paid_count=1, current_end=NOW + 30 * 86400)
-sig = lambda pay, sid, sec="test-secret-abcdef": hmac.new(sec.encode(), f"{pay}|{sid}".encode(), hashlib.sha256).hexdigest()  # noqa: E731
-r = b.post("/api/billing/verify", json={"razorpay_payment_id": "pay_1", "razorpay_subscription_id": "sub_1", "razorpay_signature": "0" * 64}, headers=ORIGIN)
-check("a made-up checkout answer is refused", (r.status_code, b.get("/api/billing").json()["pro"]), (400, False))
-r = o.post("/api/billing/verify", json={"razorpay_payment_id": "pay_1", "razorpay_subscription_id": "sub_1", "razorpay_signature": sig("pay_1", "sub_1")}, headers=ORIGIN)
+# ---- back from the checkout: Dodo asked directly
+sid = new_sub(user.id, "monthly", "user@example.com")
+r = b.post("/api/billing/confirm", json={"subscription_id": "sub_999"}, headers=ORIGIN)
+check("a made-up subscription id is refused", (r.status_code, b.get("/api/billing").json()["pro"]), (400, False))
+r = b.post("/api/billing/confirm", json={"subscription_id": "../products"}, headers=ORIGIN)
+check("...and so is anything that isn't an id", r.status_code, 400)
+r = o.post("/api/billing/confirm", json={"subscription_id": sid}, headers=ORIGIN)
 check("someone else's payment can't make another account Pro", (r.status_code, o.get("/api/billing").json()["pro"]), (400, False))
-r = b.post("/api/billing/verify", json={"razorpay_payment_id": "pay_1", "razorpay_subscription_id": "sub_1", "razorpay_signature": sig("pay_1", "sub_1")}, headers=ORIGIN)
+r = b.post("/api/billing/confirm", json={"subscription_id": sid}, headers=ORIGIN)
 st = r.json()
-check("a real payment makes the account Pro until the end of what was paid", (r.status_code, st["plan"], st["renews"], round((st["paid_until"] - NOW) / 86400)),
-      (200, "pro", True, 30))
+check("a real payment makes the account Pro until the next billing date", (r.status_code, st["plan"], st["renews"], st["period"], round((st["paid_until"] - NOW) / 86400)),
+      (200, "pro", True, "monthly", 30))
 check("subscribing again while Pro renews is refused", b.post("/api/billing/subscribe", json={"period": "yearly"}, headers=ORIGIN).status_code, 400)
 
-# ---- webhooks
-def hook(event, entity, eid, secret="hook-secret-123456"):
-    body = json.dumps({"event": event, "created_at": int(time.time()), "payload": {"subscription": {"entity": entity}}}).encode()
-    s = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+# ---- webhooks (Standard Webhooks signatures)
+def hook(kind, data, wid, secret=HOOK_SECRET, stamp=None):
+    body = json.dumps({"business_id": "bus_1", "type": kind, "timestamp": iso(time.time()), "data": data}).encode()
+    ts = str(int(stamp or time.time()))
+    sig = base64.b64encode(hmac.new(secret, f"{wid}.{ts}.".encode() + body, hashlib.sha256).digest()).decode()
     return TestClient(server.app, base_url=BASE).post("/api/public/billing/webhook", content=body,
-                                                      headers={"x-razorpay-signature": s, "x-razorpay-event-id": eid, "content-type": "application/json"})
+        headers={"webhook-id": wid, "webhook-timestamp": ts, "webhook-signature": f"v1,{sig}", "content-type": "application/json"})
 
 
-renewed = dict(rz["subs"]["sub_1"], paid_count=2, current_end=NOW + 60 * 86400)
-r = hook("subscription.charged", renewed, "evt_1", secret="wrong-secret-0000")
-check("a webhook without Razorpay's signature is refused", r.status_code, 400)
-r = hook("subscription.charged", renewed, "evt_1")
-check("a renewal webhook (no sign-in, from Razorpay's servers) moves Pro to the new period", (r.status_code, round((b.get("/api/billing").json()["paid_until"] - NOW) / 86400)), (200, 60))
-hook("subscription.charged", dict(renewed, current_end=NOW + 90 * 86400), "evt_1")
+renewed = dict(dd["subs"][sid], next_billing_date=iso(NOW + 60 * 86400))
+r = hook("subscription.renewed", renewed, "msg_1", secret=b"wrong-secret-000000")
+check("a webhook without Dodo's signature is refused", r.status_code, 400)
+r = hook("subscription.renewed", renewed, "msg_1", stamp=time.time() - 3600)
+check("...and so is an old one sent again later", r.status_code, 400)
+r = hook("subscription.renewed", renewed, "msg_1")
+check("a renewal webhook (no sign-in, from Dodo's servers) moves Pro to the new period", (r.status_code, round((b.get("/api/billing").json()["paid_until"] - NOW) / 86400)), (200, 60))
+hook("subscription.renewed", dict(renewed, next_billing_date=iso(NOW + 90 * 86400)), "msg_1")
 check("...and the same event sent again changes nothing", round((b.get("/api/billing").json()["paid_until"] - NOW) / 86400), 60)
-hook("subscription.halted", dict(renewed, status="halted", current_end=NOW + 90 * 86400), "evt_2")
+hook("subscription.on_hold", dict(renewed, status="on_hold", next_billing_date=iso(NOW + 90 * 86400)), "msg_2")
 st = b.get("/api/billing").json()
-check("a renewal that failed doesn't add time, and stops showing as renewing", (st["status"], round((st["paid_until"] - NOW) / 86400), st["renews"]), ("halted", 60, False))
+check("a renewal that failed doesn't add time, and stops showing as renewing", (st["status"], round((st["paid_until"] - NOW) / 86400), st["renews"]), ("on_hold", 60, False))
 check("...but what was already paid for is kept", st["pro"], True)
-check("a webhook about a subscription that isn't ours is accepted and ignored", hook("subscription.charged", {"id": "sub_zzz", "status": "active", "paid_count": 1, "current_end": NOW + 99 * 86400}, "evt_3").status_code, 200)
+check("a webhook about a subscription that isn't ours is accepted and ignored",
+      hook("subscription.active", {"subscription_id": "sub_zzz", "status": "active", "next_billing_date": iso(NOW + 99 * 86400), "metadata": {}, "customer": {"email": "nobody@example.com"}}, "msg_3").status_code, 200)
 
 # ---- cancelling
-hook("subscription.charged", dict(renewed, status="active", paid_count=3, current_end=NOW + 61 * 86400), "evt_4")
+hook("subscription.renewed", dict(renewed, status="active", next_billing_date=iso(NOW + 61 * 86400)), "msg_4")
 r = b.post("/api/billing/cancel", headers=ORIGIN)
 st = r.json()
 check("cancelling stops the next renewal, and Pro stays until the end of what was paid", (r.status_code, st["cancel_at_end"], st["renews"], st["pro"]), (200, True, False, True))
-cancel_call = [c for c in rz["calls"] if c[1].endswith("/cancel")][-1]
-check("...asking Razorpay to cancel at the end of the cycle, not now", cancel_call[2], {"cancel_at_cycle_end": 1})
+cancel_call = [c for c in dd["calls"] if c[0] == "PATCH"][-1]
+check("...asking Dodo to cancel at the next billing date, not now", (cancel_call[1].endswith("/subscriptions/" + sid), cancel_call[2]), (True, {"cancel_at_next_billing_date": True}))
+check("...and cancelling twice says there's nothing left to cancel", b.post("/api/billing/cancel", headers=ORIGIN).status_code, 400)
 
 # ---- running out
+hook("subscription.cancelled", dict(dd["subs"][sid], status="cancelled"), "msg_5")
 with db.engine.begin() as c:
     c.execute(db.subscriptions.update().where(db.subscriptions.c.user_id == user.id).values(paid_until=NOW - 4 * 86400))
 check("once what was paid for has run out (and a few days' grace), the account is free again", b.get("/api/billing").json()["plan"], "free")
+
+# ---- a checkout whose account id didn't come through: matched by the buyer's email
+eu, e = person("email-only@example.com")
+sid_e = new_sub("", "yearly", "Email-Only@example.com", days=365)
+hook("subscription.active", dd["subs"][sid_e], "msg_6")
+st = e.get("/api/billing").json()
+check("a subscription without the account id is matched to the account with the buyer's email", (st["pro"], st["period"], round((st["paid_until"] - NOW) / 86400)), (True, "yearly", 365))
 
 # ---- Pro given by an admin
 check("a normal account can't give Pro", b.post("/api/admin/billing/grant", json={"uid": other.id, "days": 30}, headers=ORIGIN).status_code, 404)
@@ -154,21 +190,23 @@ check("...and can take it back", o.get("/api/billing").json()["pro"], False)
 
 # ---- the admin's check
 ch = a.get("/api/admin/billing/check").json()
-check("the admin can check the gateway: keys set and working, webhook secret set, test mode, the webhook address",
+check("the admin can check payments: key set and working, webhook secret set, test mode, the webhook address",
       (ch["keys_work"], ch["webhook_secret_set"], ch["mode"], ch["webhook_url"]), (True, True, "test", BASE + "/api/public/billing/webhook"))
 check("...and nobody else can", b.get("/api/admin/billing/check").status_code, 404)
-check("...and it never shows the secrets", "test-secret" not in a.get("/api/admin/billing/check").text and "hook-secret" not in a.get("/api/admin/billing/check").text)
+txt = a.get("/api/admin/billing/check").text
+check("...and it never shows the secrets", KEY not in txt and "whsec_" not in txt)
+check("test mode talks to Dodo's test server", billing.api(), "https://test.dodopayments.com")
 
-# ---- the plan is made once
+# ---- the product is made once
 b2u, b2 = person("second@example.com")
 b2.post("/api/billing/subscribe", json={"period": "monthly"}, headers=ORIGIN)
-check("the Razorpay plan is made once and then reused", rz["plans"], 1)
-# ---- deleting an account with a renewing plan cancels it at Razorpay right away
+check("the Dodo product is made once and then reused", len(dd["products"]), 1)
+# ---- deleting an account with a renewing plan cancels it at Dodo right away
 from studio import account  # noqa: E402
-rz["subs"]["sub_2"].update(status="active", paid_count=1, current_end=NOW + 30 * 86400)
-billing._apply(b2u.id, rz["subs"]["sub_2"], paid=True)
+sid2 = new_sub(b2u.id, "monthly", "second@example.com")
+billing._apply(b2u.id, dd["subs"][sid2], paid=True)
 account.delete_account(b2u.id)
-last = [c for c in rz["calls"] if c[1].endswith("/sub_2/cancel")]
-check("deleting an account cancels its renewing Pro at once, so it's never charged again", bool(last) and last[-1][2] == {"cancel_at_cycle_end": 0})
+last = [c for c in dd["calls"] if c[0] == "PATCH" and c[1].endswith("/" + sid2)]
+check("deleting an account cancels its renewing Pro at once, so it's never charged again", bool(last) and last[-1][2] == {"status": "cancelled"})
 print(f"  {len(fails)} failed" if fails else "  ALL PASSED")
 sys.exit(1 if fails else 0)

@@ -1,37 +1,45 @@
-"""ClipKontrast Pro: paid monthly or yearly through Razorpay subscriptions.
+"""ClipKontrast Pro: paid monthly or yearly through Dodo Payments subscriptions.
+
+Dodo Payments is the merchant of record: it takes the payment (cards, UPI and wallets, from India or anywhere else),
+charges the right tax for the buyer's country, and pays out to the business.
 
 How a payment goes:
-  1. Signed in on clipkontrast.com, the person picks monthly or yearly. subscribe() asks Razorpay for a subscription
-     on the matching plan and hands the browser only its id and the public key id (never the secret).
-  2. Razorpay's own checkout takes the payment (UPI, card, netbanking). Its answer comes back to verify(), which
-     checks Razorpay's signature on it and then asks Razorpay itself what was paid, so nothing the browser says is
-     trusted.
-  3. Every renewal, failed payment, cancellation and so on reaches webhook() from Razorpay, signed with the webhook
-     secret. A webhook whose signature doesn't match is refused, and each event is handled once (Razorpay can send
-     the same one again).
+  1. Signed in on clipkontrast.com, the person picks monthly or yearly. subscribe() asks Dodo for a checkout session
+     for the matching product, carrying the account's id, and hands the browser only the checkout page's address.
+  2. Dodo's own checkout page takes the payment and sends the person back to the site with the subscription's id.
+     confirm() asks Dodo itself about that subscription and only counts it when it is for this account, so nothing
+     the browser says is trusted.
+  3. Every renewal, failed payment, cancellation and so on reaches webhook() from Dodo, signed with the webhook secret
+     (the Standard Webhooks scheme). A webhook whose signature doesn't match, or that is old, is refused, and each
+     event is handled once (Dodo can send the same one again).
 
 Pro lasts until what has been paid for runs out (paid_until). Cancelling stops the next renewal, and Pro stays until
 the end of the period already paid. An admin can also give Pro for free (granted_until), for approved clippers.
 
-The plans (₹499 a month, ₹3,999 a year by default) are made in Razorpay once, by this code, the first time someone
-subscribes, and remembered in billing.json."""
+The products (₹499 a month, ₹3,999 a year by default) are made in Dodo once, by this code, the first time someone
+subscribes, and remembered in billing.json; or made in Dodo's dashboard and named in the settings."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
 import threading
 import time
+from datetime import datetime
 
 import httpx
 import sqlalchemy as sa
 
 from . import config, db
 
-API = "https://api.razorpay.com/v1"
-PERIODS = {"monthly": ("monthly", 1, 120), "yearly": ("yearly", 1, 10)}   # Razorpay period, interval, how many renewals at most
+APIS = {"live": "https://live.dodopayments.com", "test": "https://test.dodopayments.com"}
+PERIODS = {"monthly": "Month", "yearly": "Year"}       # Dodo's billing interval for each
 DAY = 86400
-GRACE = 3 * DAY            # a renewal that is a little late (UPI mandates can take a day or two) doesn't cut Pro off
+GRACE = 3 * DAY            # a renewal that is a little late (a bank or UPI mandate can take a day or two) doesn't cut Pro off
+TOLERANCE = 5 * 60         # a webhook older (or newer) than this is refused, so an old one can't be sent again
+RENEWING = ("active",)                                        # charged, and will be charged again
+LIVE = ("active", "on_hold", "past_due", "paused", "pending")   # still exists at Dodo (could still be charged)
 _lock = threading.Lock()
 
 
@@ -39,40 +47,49 @@ class BillingError(Exception):
     pass
 
 
+def api() -> str:
+    return APIS[config.DODO_MODE]
+
+
 def ready() -> bool:
-    """Is Razorpay set up on this server (key id and secret)?"""
-    return bool(config.RAZORPAY_KEY_ID and config.razorpay_secret())
+    """Is Dodo Payments set up on this server (an API key)?"""
+    return bool(config.dodo_api_key())
 
 
 def price(period: str) -> int:
     return config.PRO_PRICE_YEARLY if period == "yearly" else config.PRO_PRICE_MONTHLY
 
 
-# ---------------------------------------------------------------- talking to Razorpay
-def _rzp(method: str, path: str, body: dict | None = None) -> dict:
+# ---------------------------------------------------------------- talking to Dodo
+def _dodo(method: str, path: str, body: dict | None = None) -> dict:
     if not ready():
         raise BillingError("Payments aren't set up on this server yet.")
     try:
-        r = httpx.request(method, API + path, json=body, auth=(config.RAZORPAY_KEY_ID, config.razorpay_secret()), timeout=30)
+        r = httpx.request(method, api() + path, json=body, timeout=30,
+                          headers={"Authorization": f"Bearer {config.dodo_api_key()}", "Content-Type": "application/json"})
     except httpx.HTTPError as e:
-        raise BillingError("Couldn't reach Razorpay. Try again in a minute.") from e
+        raise BillingError("Couldn't reach the payment service. Try again in a minute.") from e
     try:
         data = r.json()
     except ValueError:
         data = {}
     if r.status_code >= 400:
-        why = ((data.get("error") or {}).get("description") or "").strip()
-        raise BillingError(f"Razorpay said no{': ' + why[:200] if why else ''}.")
-    return data
+        why = str((data.get("message") or data.get("code") or "") if isinstance(data, dict) else "").strip()
+        raise BillingError(f"The payment service said no{': ' + why[:200] if why else ''}.")
+    return data if isinstance(data, dict) else {"items": data}
 
 
 def _plans_file():
     return config.DATA_DIR / "billing.json"
 
 
-def _plan_id(period: str) -> str:
-    """The Razorpay plan for this period and price: made once, then remembered (a new price makes a new plan)."""
-    key = f"{period}:{price(period)}"
+def _product_id(period: str) -> str:
+    """The Dodo product for this period and price: named in the settings, or made once and remembered (a new price
+    makes a new product)."""
+    named = config.DODO_PRODUCT_YEARLY if period == "yearly" else config.DODO_PRODUCT_MONTHLY
+    if named:
+        return named
+    key = f"dodo:{config.DODO_MODE}:{period}:{price(period)}"
     with _lock:
         try:
             saved = json.loads(_plans_file().read_text(encoding="utf-8"))
@@ -80,15 +97,31 @@ def _plan_id(period: str) -> str:
             saved = {}
         if saved.get(key):
             return saved[key]
-        rp, interval, _n = PERIODS[period]
-        plan = _rzp("POST", "/plans", {"period": rp, "interval": interval, "item": {
-            "name": f"ClipKontrast Pro ({period})", "amount": price(period) * 100, "currency": "INR",
-            "description": "ClipKontrast Pro: the AI clip studio, every feature, no watermark"}})
-        saved[key] = plan["id"]
+        prod = _dodo("POST", "/products", {
+            "name": f"ClipKontrast Pro ({period})", "tax_category": "saas",
+            "description": "ClipKontrast Pro: the AI clip studio, every feature, no watermark",
+            "price": {"type": "recurring_price", "currency": "INR", "price": price(period) * 100,     # in paise
+                      "payment_frequency_count": 1, "payment_frequency_interval": PERIODS[period],
+                      "subscription_period_count": 20, "subscription_period_interval": "Year",       # renews until cancelled
+                      "discount": 0, "purchasing_power_parity": False, "tax_inclusive": True}})
+        pid = prod.get("product_id") or prod.get("id")
+        if not pid:
+            raise BillingError("The payment service didn't make the product. Try again in a minute.")
+        saved[key] = pid
         tmp = _plans_file().with_suffix(".tmp")
         tmp.write_text(json.dumps(saved, indent=1), encoding="utf-8")
         tmp.replace(_plans_file())
-        return plan["id"]
+        return pid
+
+
+def _when(v) -> float:
+    """A date from Dodo (ISO 8601, like 2026-12-30T10:00:00Z) as seconds; 0 when missing or unreadable."""
+    if not v:
+        return 0.0
+    try:
+        return datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return 0.0
 
 
 # ---------------------------------------------------------------- what someone has
@@ -107,7 +140,7 @@ def status(uid: str) -> dict:
     return {"plan": "pro" if pro else "free", "pro": pro,
             "period": r.period if r and paid else None, "status": r.status if r else "none",
             "paid_until": paid or None, "granted_until": granted if granted > now else None,
-            "renews": bool(r and r.status in ("active", "authenticated", "pending") and not r.cancel_at_end and paid > now),
+            "renews": bool(r and r.status in RENEWING and not r.cancel_at_end and paid > now),
             "cancel_at_end": bool(r and r.cancel_at_end),
             "prices": {"monthly": config.PRO_PRICE_MONTHLY, "yearly": config.PRO_PRICE_YEARLY}, "ready": ready()}
 
@@ -127,53 +160,79 @@ def _save(uid: str, **values):
 
 # ---------------------------------------------------------------- starting and checking a payment
 def subscribe(uid: str, period: str, email: str = "", name: str = "") -> dict:
-    """A new Razorpay subscription for this person, for the browser to open Razorpay's checkout with."""
+    """A Dodo checkout page for this person: the browser goes there to pay."""
     if period not in PERIODS:
         raise BillingError("Pick monthly or yearly.")
-    st = status(uid)
-    if st["renews"]:
+    if status(uid)["renews"]:
         raise BillingError("You already have ClipKontrast Pro. It renews by itself.")
-    sub = _rzp("POST", "/subscriptions", {"plan_id": _plan_id(period), "total_count": PERIODS[period][2],
-                                          "customer_notify": 1, "notes": {"user_id": uid, "period": period}})
-    _save(uid, period=period, sub_id=sub["id"], status=sub.get("status") or "created", cancel_at_end=False)
-    return {"key_id": config.RAZORPAY_KEY_ID, "subscription_id": sub["id"], "period": period, "amount": price(period),
-            "name": "ClipKontrast Pro", "prefill": {"email": email, "name": name}}
+    body = {"product_cart": [{"product_id": _product_id(period), "quantity": 1}],
+            "return_url": config.PUBLIC_URL + "/app/settings?pro=done",
+            "metadata": {"user_id": uid, "period": period},
+            "customization": {"theme": "dark"}}
+    if email:
+        body["customer"] = {"email": email, "name": name or email.split("@")[0]}
+    s = _dodo("POST", "/checkouts", body)
+    if not s.get("checkout_url"):
+        raise BillingError("The payment service didn't open a checkout. Try again in a minute.")
+    with db.engine.connect() as c:
+        r = _row(c, uid)
+    if not r or r.status not in LIVE:          # an older, still-live plan keeps its record until it ends
+        _save(uid, period=period, status="created", cancel_at_end=False)
+    return {"checkout_url": s["checkout_url"], "session_id": s.get("session_id"), "period": period,
+            "amount": price(period), "currency": "INR", "name": "ClipKontrast Pro"}
 
 
-def _signed(secret: str, message: bytes, signature: str) -> bool:
-    want = hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
-    return bool(signature) and hmac.compare_digest(want, str(signature))
+PAID_EVENTS = ("subscription.active", "subscription.renewed")
 
 
-PAID_EVENTS = ("subscription.activated", "subscription.charged", "subscription.resumed")
+def _owner(sub: dict) -> str:
+    """Which of our accounts a Dodo subscription belongs to: the one it was started from (its id, kept with us, or the
+    account id the checkout carried), else the account with the buyer's email. "" when none."""
+    sid = str(sub.get("subscription_id") or "")
+    with db.engine.connect() as c:
+        r = c.execute(sa.select(db.subscriptions.c.user_id).where(db.subscriptions.c.sub_id == sid)).first() if sid else None
+        if r:
+            return r.user_id
+        uid = str((sub.get("metadata") or {}).get("user_id") or "")
+        if uid and c.execute(sa.select(db.users.c.id).where(db.users.c.id == uid)).first():
+            return uid
+        email = str((sub.get("customer") or {}).get("email") or "").strip().lower()
+        if email:
+            rows = c.execute(sa.select(db.users.c.id).where(sa.func.lower(db.users.c.email) == email)).fetchall()
+            if len(rows) == 1:
+                return rows[0].id
+    return ""
 
 
 def _apply(uid: str, sub: dict, paid: bool):
-    """Write down what Razorpay says about a subscription: its status, and (when `paid`: a charge went through, or
-    Razorpay was asked directly) what has been paid until. A failed renewal never moves paid_until forward."""
-    end = float(sub.get("current_end") or 0)
+    """Write down what Dodo says about a subscription: its status, whether it stops at the end of the period, and
+    (when `paid`: a charge went through, or Dodo was asked directly and says it's active) what has been paid until.
+    A failed renewal never moves paid_until forward."""
+    st = str(sub.get("status") or "none")[:16]
     with db.engine.connect() as c:
         r = _row(c, uid)
     until = float(r.paid_until or 0) if r else 0.0
-    if paid and int(sub.get("paid_count") or 0) > 0 and sub.get("status") in ("active", "authenticated", "cancelled", "completed"):
-        until = max(until, end)
-    values = {"status": str(sub.get("status") or "none")[:16], "paid_until": until}
-    if sub.get("id"):
-        values["sub_id"] = sub["id"]
-    if sub.get("status") in ("cancelled", "completed", "expired"):
-        values["cancel_at_end"] = False
+    if paid and st == "active":
+        until = max(until, _when(sub.get("next_billing_date")))
+    values = {"status": st, "paid_until": until, "cancel_at_end": bool(sub.get("cancel_at_next_billing_date")) and st in LIVE}
+    if sub.get("subscription_id"):
+        values["sub_id"] = str(sub["subscription_id"])[:40]
+    period = (sub.get("metadata") or {}).get("period") or {"Year": "yearly", "Month": "monthly"}.get(sub.get("payment_frequency_interval"))
+    if period in PERIODS:
+        values["period"] = period
     _save(uid, **values)
 
 
-def verify(uid: str, payment_id: str, subscription_id: str, signature: str) -> dict:
-    """The answer Razorpay's checkout gave the browser. Its signature is checked, then Razorpay is asked directly."""
-    with db.engine.connect() as c:
-        r = _row(c, uid)
-    if not r or r.sub_id != subscription_id:
+def confirm(uid: str, subscription_id: str) -> dict:
+    """Back from Dodo's checkout with a subscription id: Dodo is asked about it directly, and it only counts when it's
+    for this account."""
+    sid = str(subscription_id or "").strip()
+    if not sid or len(sid) > 40 or not sid.replace("_", "").isalnum():
         raise BillingError("That payment isn't for your account.")
-    if not _signed(config.razorpay_secret(), f"{payment_id}|{subscription_id}".encode(), signature):
-        raise BillingError("That payment couldn't be checked. If money was taken, it will show up here within a few minutes.")
-    _apply(uid, _rzp("GET", f"/subscriptions/{subscription_id}"), paid=True)
+    sub = _dodo("GET", f"/subscriptions/{sid}")
+    if _owner(sub) != uid:
+        raise BillingError("That payment isn't for your account.")
+    _apply(uid, sub, paid=True)
     return status(uid)
 
 
@@ -181,71 +240,85 @@ def cancel(uid: str) -> dict:
     """Stop the next renewal. Pro stays until the end of what was paid for."""
     with db.engine.connect() as c:
         r = _row(c, uid)
-    if not r or not r.sub_id or r.status not in ("active", "authenticated", "pending"):
+    if not r or not r.sub_id or r.status not in LIVE or r.cancel_at_end:
         raise BillingError("There's no renewing plan to cancel.")
-    sub = _rzp("POST", f"/subscriptions/{r.sub_id}/cancel", {"cancel_at_cycle_end": 1})
+    sub = _dodo("PATCH", f"/subscriptions/{r.sub_id}", {"cancel_at_next_billing_date": True})
     _save(uid, cancel_at_end=True)
-    _apply(uid, sub, paid=False)
+    if sub.get("subscription_id"):
+        _apply(uid, sub, paid=False)
     return status(uid)
 
 
 def end_for_deleted_account(uid: str):
-    """An account is being deleted: its renewing plan is cancelled right away, so Razorpay never charges it again.
-    Raises BillingError when Razorpay can't be reached, so the account isn't deleted with a plan still renewing."""
+    """An account is being deleted: its renewing plan is cancelled right away, so Dodo never charges it again.
+    Raises BillingError when Dodo can't be reached, so the account isn't deleted with a plan still renewing."""
     with db.engine.connect() as c:
         r = _row(c, uid)
-    if r and r.sub_id and r.status in ("created", "authenticated", "active", "pending", "halted", "paused"):
+    if r and r.sub_id and r.status in LIVE:
         if ready():
-            _rzp("POST", f"/subscriptions/{r.sub_id}/cancel", {"cancel_at_cycle_end": 0})
+            _dodo("PATCH", f"/subscriptions/{r.sub_id}", {"status": "cancelled"})
         else:
             raise BillingError("This account has a renewing ClipKontrast Pro plan. Cancel it first, then delete the account.")
 
 
-# ---------------------------------------------------------------- what Razorpay tells us by itself
-def webhook(body: bytes, signature: str, event_id: str = "") -> bool:
-    """A webhook from Razorpay. False (refused) when its signature doesn't match. True when handled, or already was."""
-    secret = config.razorpay_webhook_secret()
-    if not secret or not _signed(secret, body, signature):
+# ---------------------------------------------------------------- what Dodo tells us by itself
+def _signed(secret: str, msg_id: str, stamp: str, body: bytes, signatures: str) -> bool:
+    """The Standard Webhooks check Dodo uses: HMAC-SHA256 of "id.timestamp.body" with the secret (base64 after
+    "whsec_"), sent as one or more "v1,<base64>" separated by spaces; and the timestamp must be recent."""
+    try:
+        key = base64.b64decode(secret.split("_", 1)[1] if secret.startswith("whsec_") else secret)
+        if abs(time.time() - int(stamp)) > TOLERANCE:
+            return False
+    except (ValueError, TypeError):
+        return False
+    want = base64.b64encode(hmac.new(key, f"{msg_id}.{stamp}.".encode() + body, hashlib.sha256).digest()).decode()
+    for sig in str(signatures or "").split():
+        ver, _, value = sig.partition(",")
+        if ver == "v1" and hmac.compare_digest(want, value):
+            return True
+    return False
+
+
+def webhook(body: bytes, msg_id: str, stamp: str, signatures: str) -> bool:
+    """A webhook from Dodo. False (refused) when its signature doesn't match. True when handled, or already was."""
+    secret = config.dodo_webhook_secret()
+    if not secret or not msg_id or not _signed(secret, msg_id, stamp, body, signatures):
         return False
     try:
         data = json.loads(body.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
         return False
-    kind = str(data.get("event") or "")[:60]
-    sub = ((data.get("payload") or {}).get("subscription") or {}).get("entity") or {}
-    eid = (event_id or f"{kind}:{sub.get('id')}:{data.get('created_at')}")[:64]
+    kind = str(data.get("type") or "")[:60]
+    sub = data.get("data") if isinstance(data.get("data"), dict) else {}
+    eid = str(msg_id)[:64]
     with db.engine.begin() as c:
         if c.execute(sa.select(db.billing_events.c.id).where(db.billing_events.c.id == eid)).first():
             return True                                   # sent again: already done
-        c.execute(db.billing_events.insert().values(id=eid, kind=kind, sub_id=str(sub.get("id") or "")[:40], received_at=time.time()))
-    if not kind.startswith("subscription.") or not sub.get("id"):
+        c.execute(db.billing_events.insert().values(id=eid, kind=kind, sub_id=str(sub.get("subscription_id") or "")[:40], received_at=time.time()))
+    if not kind.startswith("subscription.") or not sub.get("subscription_id"):
         return True
-    with db.engine.connect() as c:
-        r = c.execute(sa.select(db.subscriptions.c.user_id).where(db.subscriptions.c.sub_id == sub["id"])).first()
-        uid = r.user_id if r else str((sub.get("notes") or {}).get("user_id") or "")
-        known = bool(uid) and c.execute(sa.select(db.users.c.id).where(db.users.c.id == uid)).first()
-    if not known:
+    uid = _owner(sub)
+    if not uid:
         return True                                       # not one of ours (or the account was deleted)
     _apply(uid, sub, paid=kind in PAID_EVENTS)
     return True
 
 
 def check() -> dict:
-    """For the admin: are Razorpay's keys and webhook secret set, and do the keys work? Asks Razorpay for one plan."""
-    out = {"key_id_set": bool(config.RAZORPAY_KEY_ID), "secret_set": bool(config.razorpay_secret()),
-           "webhook_secret_set": bool(config.razorpay_webhook_secret()),
-           "mode": "live" if config.RAZORPAY_KEY_ID.startswith("rzp_live_") else "test" if config.RAZORPAY_KEY_ID.startswith("rzp_test_") else "unknown",
-           "webhook_url": config.PUBLIC_URL + "/api/public/billing/webhook", "keys_work": False, "problem": ""}
+    """For the admin: is Dodo's API key set and working, and is the webhook secret set? Asks Dodo for one product."""
+    out = {"key_set": bool(config.dodo_api_key()), "webhook_secret_set": bool(config.dodo_webhook_secret()),
+           "mode": config.DODO_MODE, "webhook_url": config.PUBLIC_URL + "/api/public/billing/webhook",
+           "keys_work": False, "problem": ""}
     if not ready():
-        out["problem"] = "Add CLIPKONTRAST_RAZORPAY_KEY_ID and CLIPKONTRAST_RAZORPAY_KEY_SECRET to the server's .env."
+        out["problem"] = "Add CLIPKONTRAST_DODO_API_KEY to the server's .env (and CLIPKONTRAST_DODO_MODE=test for test mode)."
         return out
     try:
-        _rzp("GET", "/plans?count=1")
+        _dodo("GET", "/products?page_size=1")
         out["keys_work"] = True
     except BillingError as e:
         out["problem"] = str(e)
     if out["keys_work"] and not out["webhook_secret_set"]:
-        out["problem"] = "Keys work. Add CLIPKONTRAST_RAZORPAY_WEBHOOK_SECRET too, the same secret as the webhook in Razorpay."
+        out["problem"] = "The key works. Add CLIPKONTRAST_DODO_WEBHOOK_SECRET too: the signing secret of the webhook in Dodo's dashboard."
     return out
 
 

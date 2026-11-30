@@ -46,11 +46,10 @@ PAGES = {"/": "landing.html", "/login": "auth.html", "/signup": "auth.html", "/r
          "/privacy": "legal.html", "/terms": "legal.html", "/acceptable-use": "legal.html", "/refunds": "legal.html", "/contact": "legal.html", "/earn": "earn.html",
          "/clip-maker": "landing.html", "/download": "download.html", "/report": "report.html", "/launch": "launch.html"}
 VIDEO_TYPES = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".ts", ".flv"}
-# Razorpay's checkout (ClipKontrast Pro): its script, the payment window it opens, and the calls that window makes
-RZP = "https://checkout.razorpay.com https://api.razorpay.com"
-CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-       f"font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.razorpay.com; media-src 'self' blob:; connect-src 'self' {RZP} https://lumberjack.razorpay.com; "
-       f"frame-src https://player.twitch.tv https://www.youtube-nocookie.com https://player.kick.com https://drive.google.com {RZP}; "
+# ClipKontrast Pro is paid on Dodo Payments' own checkout page (the browser is sent there), so nothing of it runs here
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; "
+       "frame-src https://player.twitch.tv https://www.youtube-nocookie.com https://player.kick.com https://drive.google.com; "
        "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com")
 # ClipKontrast Studio (the video editor, web/studio, built from editor/): it decodes and encodes video in the browser
 # (WebAssembly, workers, blob: media), records the camera and microphone when asked, and its AI chat talks to the
@@ -484,7 +483,7 @@ def legal_page(request: Request):
     for k, v in {"{{CONTACT}}": who, "{{PAGE}}": page, "{{PAGE_PATH}}": page, "{{SITE}}": _h.escape(config.PUBLIC_URL),
                  "{{NAME}}": name, "{{LAW}}": law, "{{TITLE}}": title, "{{DESC}}": desc,
                  "{{PRICE_MONTHLY}}": f"{config.PRO_PRICE_MONTHLY:,}", "{{PRICE_YEARLY}}": f"{config.PRO_PRICE_YEARLY:,}",
-                 # the business's phone and address, for the Contact page (Razorpay's review asks for them), when set
+                 # the business's phone and address, for the Contact page (payment providers' reviews ask for them), when set
                  "{{CONTACT_EXTRA}}": "".join(f"<h2>{k}</h2><p>{_h.escape(v)}</p>" for k, v in (
                      ("Phone", config.env("CLIPKONTRAST_CONTACT_PHONE", "")), ("Address", config.env("CLIPKONTRAST_CONTACT_ADDRESS", ""))) if v)}.items():
         out = out.replace(k, v)
@@ -2853,10 +2852,10 @@ def billing_subscribe(request: Request, body: dict = Body(...)):
     return _bill(billing.subscribe, me_.id, str(body.get("period", "")), me_.email, me_.name)
 
 
-@app.post("/api/billing/verify")
-def billing_verify(request: Request, body: dict = Body(...)):
-    return _bill(billing.verify, _me(request).id, str(body.get("razorpay_payment_id", ""))[:60],
-                 str(body.get("razorpay_subscription_id", ""))[:60], str(body.get("razorpay_signature", ""))[:200])
+@app.post("/api/billing/confirm")
+def billing_confirm(request: Request, body: dict = Body(...)):
+    """Back from Dodo's checkout (its return address carries ?subscription_id=...): Dodo is asked about it directly."""
+    return _bill(billing.confirm, _me(request).id, str(body.get("subscription_id", ""))[:60])
 
 
 @app.post("/api/billing/cancel")
@@ -2866,12 +2865,12 @@ def billing_cancel(request: Request):
 
 @app.post("/api/public/billing/webhook")
 async def billing_webhook(request: Request):
-    """Razorpay telling us about a renewal, a failed payment or a cancellation. Signed: anything else is refused."""
+    """Dodo Payments telling us about a renewal, a failed payment or a cancellation. Signed: anything else is refused."""
     if not config.ACCOUNTS:
         raise HTTPException(404)
     body = await request.body()
-    ok = await run_in_threadpool(billing.webhook, body, request.headers.get("x-razorpay-signature", ""),
-                                 request.headers.get("x-razorpay-event-id", ""))
+    h = request.headers
+    ok = await run_in_threadpool(billing.webhook, body, h.get("webhook-id", ""), h.get("webhook-timestamp", ""), h.get("webhook-signature", ""))
     if not ok:
         raise HTTPException(400, "Bad signature.")
     return {"ok": True}
@@ -2879,7 +2878,7 @@ async def billing_webhook(request: Request):
 
 @app.get("/api/admin/billing/check")
 def billing_check(request: Request):
-    """For the admin, in the browser: are Razorpay's keys set, do they work, is the webhook secret there?"""
+    """For the admin, in the browser: is Dodo's API key set, does it work, is the webhook secret there?"""
     _admin(request)
     return _bill(billing.check)
 

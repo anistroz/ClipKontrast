@@ -311,20 +311,24 @@ def brevo_api_key() -> str:
     return _secret("CLIPKONTRAST_BREVO_API_KEY", "CLIPKONTRAST_BREVO_API_KEY_FILE", r"xkeysib-\S+")
 
 
-# ---------------------------------------------------------------- payments (ClipKontrast Pro, through Razorpay)
-RAZORPAY_KEY_ID = (env("CLIPKONTRAST_RAZORPAY_KEY_ID") or "").strip()     # rzp_live_... or rzp_test_... (not a secret)
+# ---------------------------------------------------------------- payments (ClipKontrast Pro, through Dodo Payments)
+# Dodo Payments is the merchant of record: it takes the payment (cards, UPI, wallets, from any country), charges and files
+# the taxes, and pays out to the business. Test mode uses test.dodopayments.com and test cards; live mode real money.
+DODO_MODE = "test" if (env("CLIPKONTRAST_DODO_MODE") or "live").strip().lower() == "test" else "live"
+DODO_PRODUCT_MONTHLY = (env("CLIPKONTRAST_DODO_PRODUCT_MONTHLY") or "").strip()   # optional: a product made in Dodo's dashboard
+DODO_PRODUCT_YEARLY = (env("CLIPKONTRAST_DODO_PRODUCT_YEARLY") or "").strip()     # (otherwise this code makes them once)
 PRO_PRICE_MONTHLY = int(env("CLIPKONTRAST_PRO_MONTHLY_INR") or 499)          # rupees
 PRO_PRICE_YEARLY = int(env("CLIPKONTRAST_PRO_YEARLY_INR") or 3999)
 
 
-def razorpay_secret() -> str:
-    """Razorpay's key secret, given directly or as a file holding it. Never sent to a browser."""
-    return _secret("CLIPKONTRAST_RAZORPAY_KEY_SECRET", "CLIPKONTRAST_RAZORPAY_KEY_SECRET_FILE", r"\S{8,}")
+def dodo_api_key() -> str:
+    """Dodo Payments' API key (Developer, API Keys in its dashboard), given directly or as a file. Never sent to a browser."""
+    return _secret("CLIPKONTRAST_DODO_API_KEY", "CLIPKONTRAST_DODO_API_KEY_FILE", r"\S{16,}")
 
 
-def razorpay_webhook_secret() -> str:
-    """The secret typed when the webhook was added in Razorpay's dashboard; every webhook is signed with it."""
-    return _secret("CLIPKONTRAST_RAZORPAY_WEBHOOK_SECRET", "CLIPKONTRAST_RAZORPAY_WEBHOOK_SECRET_FILE", r"\S{8,}")
+def dodo_webhook_secret() -> str:
+    """The signing secret of the webhook added in Dodo's dashboard (starts with whsec_); every webhook is signed with it."""
+    return _secret("CLIPKONTRAST_DODO_WEBHOOK_SECRET", "CLIPKONTRAST_DODO_WEBHOOK_SECRET_FILE", r"whsec_\S+")
 
 
 def smtp_password() -> str:
