@@ -19,7 +19,7 @@
 <script>document.documentElement.classList.add("js")</script>
 <script src="/assets/gradient-ascii.js" defer></script>
 <script src="/assets/openapp.js?v=1" defer></script>
-<script src="/assets/creators.js?v=4" defer></script>
+<script src="/assets/creators.js?v=5" defer></script>
 <script src="/assets/badges.js?v=1"></script>
 <style>
 :root{--brand:#C6F432;--brand-hi:#D4FA5A;--ink:#1A2100;--soft:#F5FDE0;--line-b:#E3F7A8;--deep:#4E6B00;
@@ -869,7 +869,7 @@ header.nav .rg-menu button.on b:after{content:" ✓";color:#C6F432}
       <div><b class="lime" id="tLive">0</b><span id="tLiveL">clips sent in</span></div>
       <div><b id="tPaid">₹0</b><span id="tPaidL">paid out to clippers</span></div>
       <div><b id="tClippers">0</b><span>clippers in campaigns</span></div>
-      <div><b id="tViews">0</b><span>views counted</span></div>
+      <div><b id="tViews">0</b><span id="tViewsL">views delivered for creators</span></div>
     </div>
   </div>
   <div class="marq" aria-hidden="true"><div>
@@ -1274,7 +1274,7 @@ function drawCampsGlobal() {
         <p>${on ? `We'll email <b>${esc(S.user.email)}</b> the moment the first campaign paid in US dollars opens. Until then, practise with the free clip maker, so your clips are ready on day one.`
           : "Join the waitlist and you'll hear first when the first campaign paid in US dollars opens. You can start practising with the free clip maker today."}</p>
         <div class="btns">${on ? "" : `<a class="btn primary" href="${esc(signupHref("/earn#me"))}">Join the waitlist ${ARROW}</a>`}<a class="btn ghost-d" href="${esc(window.CK_DOWNLOAD || "/download")}">Download the free app</a></div></div>
-      <div class="gwait-r"><div><b>${num(o.clippers)}</b><span>clippers in campaigns so far</span></div><div><b>${short(o.views)}</b><span>views counted</span></div><div><b>Free</b><span>AI clip maker, on your own computer</span></div></div>
+      <div class="gwait-r"><div><b>${num(o.clippers)}</b><span>clippers in campaigns so far</span></div><div><b>${short(delivered())}+</b><span>views delivered for creators</span></div><div><b>Free</b><span>AI clip maker, on your own computer</span></div></div>
     </div>`
     + (cs.length ? `<div class="proof-head reveal"><div class="kicker"><i></i>Already running in India</div><h3>What our clippers have delivered so far.</h3>
       <p>Campaigns in India pay in rupees by UPI, so they're for clippers in India. Global campaigns are next.</p></div>
@@ -1679,7 +1679,7 @@ function globalTiles() {
   return `<div class="mh-t hi"><span>Global campaigns</span><b>Soon</b><small>paid in US dollars</small></div>
     <div class="mh-t"><span>Clip maker</span><b>Free</b><small>on your own computer</small></div>
     <div class="mh-t"><span>Clippers so far</span><b>${num(o.clippers)}</b><small>in campaigns in India</small></div>
-    <div class="mh-t"><span>Views counted</span><b>${short(o.views)}</b><small>across every campaign</small></div>`;
+    <div class="mh-t"><span>Views delivered</span><b>${short(delivered())}+</b><small>for the creators we work with</small></div>`;
 }
 
 // ---- one clip, as a journey from sent to paid, with a plain line about where it is
@@ -1947,6 +1947,14 @@ function drawCalc() {
   $("#calcFine").textContent = (c.example ? (G() ? "Global campaign rates are set when they open. " : "") : `${inr2(c.rate_per_1k)} per 1,000 views` + (c.max_per_clip ? `, up to ${inr(c.max_per_clip)} a clip` : "") + (c.min_views ? `, from ${num(c.min_views)} views` : "") + ". ")
     + "An estimate: what you're paid depends on the real views each clip gets.";
 }
+// Views delivered for creators: the creators section's views and impressions (window.CK_DELIVERED, from
+// /assets/creators.js), with the campaigns on Earn counted at whichever is bigger, what their cards say or what this
+// site has counted. Without that file, what the site counted.
+const delivered = () => {
+  const d = window.CK_DELIVERED, own = S.data.overview.views || 0;
+  return d ? d.other + Math.max(d.campaigns, own) : own;
+};
+const domReady = () => document.readyState === "loading" ? new Promise(r => addEventListener("DOMContentLoaded", r, {once: true})) : Promise.resolve();
 // the global hero: the real totals so far, in K and M, and past spend in dollars; no rupee rates
 function drawHeroGlobal() {
   const o = S.data.overview;
@@ -1954,7 +1962,7 @@ function drawHeroGlobal() {
   countTo($("#tLive"), clips, v => num(Math.round(v))); $("#tLiveL").textContent = "clips posted";
   if (o.ended_budget > 0) { countTo($("#tPaid"), o.ended_budget, v => cash(v) + "+"); $("#tPaidL").textContent = "in completed campaigns"; }
   else { countTo($("#tPaid"), o.paid_out, v => cash(v)); $("#tPaidL").textContent = "paid out to clippers"; }
-  countTo($("#tClippers"), o.clippers, v => num(Math.round(v))); countTo($("#tViews"), o.views, v => short(Math.round(v)));
+  countTo($("#tClippers"), o.clippers, v => num(Math.round(v))); countTo($("#tViews"), delivered(), v => short(Math.round(v)) + "+");
   const ex = calcCamp();
   $("#exAmt").textContent = cur(payFor(50000, ex)); $("#exSub").textContent = `at an example ${cur(ex.rate_per_1k)} per 1K views`;
   drawCalc();
@@ -1973,7 +1981,7 @@ function drawHero() {
   else if (o.ended_budget > 0) { countTo($("#tPaid"), o.ended_budget, v => "₹" + short(Math.round(v)) + "+"); $("#tPaidL").textContent = "in completed campaigns"; }
   else if (best) { countTo($("#tPaid"), best, v => inr(v)); $("#tPaidL").textContent = "per 1,000 views"; }
   else { countTo($("#tPaid"), o.paid_out, v => inr(v)); $("#tPaidL").textContent = "paid out to clippers"; }
-  countTo($("#tClippers"), o.clippers, v => num(Math.round(v))); countTo($("#tViews"), o.views, v => short(Math.round(v)));
+  countTo($("#tClippers"), o.clippers, v => num(Math.round(v))); countTo($("#tViews"), delivered(), v => short(Math.round(v)) + "+");
   const soon = S.data.campaigns.filter(c => c.state === "soon" || c.state === "starts");
   const ex = calcCamp();
   $("#exAmt").textContent = inr(payFor(50000, ex)); $("#exSub").textContent = `at ${inr2(ex.rate_per_1k)} per 1K views` + (ex.title ? ` · ${ex.title}` : "");
@@ -2045,6 +2053,7 @@ async function loadWeek() { try { S.week = await api("/api/earn/public/week"); }
 async function load() {
   S.data = await api("/api/earn/public/overview");
   await loadWeek();
+  await domReady();                       // /assets/creators.js (deferred) has run: the hero adds up its views
   S.user = S.data.user;
   if (S.user) { try { S.me = await api("/api/earn/me"); } catch { S.me = null; S.user = null; } }
   // signed in and never picked here: the version saved with the profile; someone already clipping in a rupee

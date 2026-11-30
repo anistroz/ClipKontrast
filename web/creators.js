@@ -4,9 +4,7 @@
    On a wide screen the cards sit five to a row; on smaller screens they are one row you slide through. */
 (function () {
   const root = document.getElementById("creators");
-  if (!root) return;
 
-  const TOTALS = [["48M", "+", "views & impressions"], ["500K", "+", "followers grown"], ["10", "", "creators & brands"]];
   // photo, filter, niche, name, Instagram handle ("" = a campaign on Earn), number, what it counts, a line about them
   const CREATORS = [
     ["mizo", "gaming", "Gaming · GTA 6", "Mizo Plays", "", "20M+", "views from 3,000+ clips", "GTA 6 launch streams, clipped into Shorts and Reels by our clippers on Earn."],
@@ -20,6 +18,15 @@
     ["niv", "business", "SMMA agency", "Niv Kochavi", "niv0ne", "2K → 100K+", "followers", "16-year-old SMMA agency founder who grew his own audience with short-form."],
     ["jack", "podcast", "Podcaster", "Jack Neel", "jackhneel", "300K+", "first reel views · trial", "Podcast host turning long-form episodes into short-form clips."],
   ];
+  // The views and impressions on these cards, added up for the page's hero: "25M monthly reach" and follower counts
+  // aren't views, so they're left out. The campaigns on Earn ("" handle) are kept apart, so the page can use the views
+  // it counted itself for them when that's the bigger number.
+  const asNum = t => { const m = /^([\d.]+)\s*([KM])\+?$/.exec(t); return m ? parseFloat(m[1]) * (m[2] === "M" ? 1e6 : 1e3) : 0; };
+  const sum = list => list.filter(c => /\b(views|impressions)\b/.test(c[6]) && !/reach|followers/.test(c[6])).reduce((t, c) => t + asNum(c[5]), 0);
+  window.CK_DELIVERED = {other: sum(CREATORS.filter(c => c[4])), campaigns: sum(CREATORS.filter(c => !c[4]))};
+  if (!root) return;
+  const seen = window.CK_DELIVERED.other + window.CK_DELIVERED.campaigns;
+  const TOTALS = [[Math.floor(seen / 1e6) + "M", "+", "views & impressions"], ["500K", "+", "followers grown"], [String(CREATORS.length), "", "creators & brands"]];
   const TABS = [["all", "All"], ["business", "Business"], ["finance", "Finance"], ["lifestyle", "Lifestyle"], ["gaming", "Gaming"], ["podcast", "Podcasts"]];
   const ARROW = '<svg viewBox="0 0 256 256" aria-hidden="true"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"/></svg>';
   const cta = root.dataset.cta || "/launch";

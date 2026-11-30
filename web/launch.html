@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
-<script src="/assets/creators.js?v=4" defer></script>
+<script src="/assets/creators.js?v=5" defer></script>
 <style>
 :root{--lime:#C6F432;--lime-hi:#D9FF5C;--ink:#1A2100;--bg:#0D0A08;--bg2:#15100D;--card:#1B1511;--card2:#231B16;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
   --text:#F5EFEA;--dim:#B3A69D;--faint:#7E7169;--good:#3DDC84;--bad:#FF6B6B;--r:16px;--ease:cubic-bezier(.2,.7,.2,1)}
@@ -280,7 +280,7 @@ footer a{color:var(--dim);text-decoration:none;margin-left:18px}
 
   <div class="stats reveal" id="stats">
     <div><b id="sClippers">—</b><span>clippers in campaigns</span></div>
-    <div><b id="sViews">—</b><span>views counted</span></div>
+    <div><b id="sViews">—</b><span>views delivered for creators</span></div>
     <div><b id="sCamp">—</b><span>in campaigns run</span></div>
     <div><b>3</b><span>platforms: Shorts, Reels, X</span></div>
   </div>
@@ -484,6 +484,10 @@ fetch("/api/public/launch").then(r => r.ok ? r.json() : null).then(d => {
   if (wa) document.querySelectorAll(".talk").forEach(a => { a.hidden = false; a.href = `https://wa.me/${wa}?text=${encodeURIComponent("Hi! I'd like to launch a clipping campaign with ClipKontrast.")}`; a.target = "_blank"; a.rel = "noopener"; });
   const s = d.stats || {};
   if (s.clippers) $("#sClippers").textContent = nloc(s.clippers) + "+";
+  // views delivered for creators: the creators section's views and impressions (/assets/creators.js), with the
+  // campaigns on Earn at whichever is bigger, their cards or what the site counted
+  const D = window.CK_DELIVERED;
+  if (D) s.views = D.other + Math.max(D.campaigns, s.views || 0);
   $("#proof").hidden = !(s.views >= 100000);      // shown only with a counted number behind it
   if (s.views) { $("#sViews").textContent = short(s.views) + "+"; $("#pViews").textContent = short(s.views) + "+"; }
   else { $("#sViews").textContent = s.live ? String(s.live) : "New"; $("#sViews").nextElementSibling.textContent = s.live ? "campaigns live now" : "campaigns every month"; }
