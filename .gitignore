@@ -34,3 +34,8 @@ venv/
 build/
 dist/
 release-notes.txt
+
+# ClipKontrast Studio's build (editor/ -> pnpm build); made by the release workflow
+web/studio/
+editor/node_modules/
+editor/**/node_modules/

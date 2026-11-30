@@ -52,6 +52,13 @@ CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://checkout.r
        f"font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.razorpay.com; media-src 'self' blob:; connect-src 'self' {RZP} https://lumberjack.razorpay.com; "
        f"frame-src https://player.twitch.tv https://www.youtube-nocookie.com https://player.kick.com https://drive.google.com {RZP}; "
        "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com")
+# ClipKontrast Studio (the video editor, web/studio, built from editor/): it decodes and encodes video in the browser
+# (WebAssembly, workers, blob: media), records the camera and microphone when asked, and its AI chat talks to the
+# endpoint the person sets up. Its page is cross-origin isolated, which the fast video engine needs.
+STUDIO_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; "
+              "style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; "
+              "connect-src 'self' data: blob: https:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'")
+STUDIO = WEB / "studio"
 
 
 BOOT = f"{int(time.time()) % 100000:x}"     # part of every sync token, so pages reload their data after a restart
@@ -215,9 +222,16 @@ class Gate:
                         unchanged = True
                         message["status"] = 304
                         h[:] = [(k, v) for k, v in h if k.lower() not in (b"content-length", b"content-type", b"content-encoding")]
-                h += [(b"x-content-type-options", b"nosniff"), (b"x-frame-options", b"DENY"),
-                      (b"referrer-policy", b"strict-origin-when-cross-origin"), (b"content-security-policy", CSP.encode()),
-                      (b"permissions-policy", b"camera=(), microphone=(), geolocation=()")]
+                if path == "/studio" or path.startswith("/studio/"):
+                    h += [(b"x-content-type-options", b"nosniff"), (b"x-frame-options", b"SAMEORIGIN"),
+                          (b"referrer-policy", b"strict-origin-when-cross-origin"), (b"content-security-policy", STUDIO_CSP.encode()),
+                          (b"cross-origin-opener-policy", b"same-origin"), (b"cross-origin-embedder-policy", b"require-corp"),
+                          (b"cross-origin-resource-policy", b"same-origin"),
+                          (b"permissions-policy", b"camera=(self), microphone=(self), geolocation=()")]
+                else:
+                    h += [(b"x-content-type-options", b"nosniff"), (b"x-frame-options", b"DENY"),
+                          (b"referrer-policy", b"strict-origin-when-cross-origin"), (b"content-security-policy", CSP.encode()),
+                          (b"permissions-policy", b"camera=(), microphone=(), geolocation=()")]
                 if config.HTTPS:
                     h.append((b"strict-transport-security", b"max-age=31536000; includeSubDomains"))
                 if path.startswith("/api/"):
@@ -489,6 +503,39 @@ def app_page(request: Request, rest: str = ""):
     if config.EARN_ONLY and not (u and u.is_admin):
         return RedirectResponse("/earn#me", 303)
     return _page("index.html")
+
+
+_STUDIO_TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".html": "text/html", ".json": "application/json",
+                 ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif",
+                 ".wasm": "application/wasm", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".onnx": "application/octet-stream",
+                 ".mp3": "audio/mpeg", ".wav": "audio/wav", ".mp4": "video/mp4", ".webm": "video/webm", ".cube": "text/plain", ".txt": "text/plain"}
+
+
+@app.get("/studio")
+def studio_root():
+    return RedirectResponse("/studio/", 308)
+
+
+@app.get("/studio/{rest:path}")
+def studio_page(request: Request, rest: str = ""):
+    """ClipKontrast Studio, the video editor: its files from web/studio (built from editor/ by `pnpm build`), and its
+    page for any address inside it. On an Earn-only website the editor is in the free app, like the clip studio."""
+    u = getattr(request.state, "user", None)
+    if config.EARN_ONLY and not (u and u.is_admin):
+        return RedirectResponse("/earn#me", 303)
+    index = STUDIO / "index.html"
+    if not index.is_file():
+        return HTMLResponse("<!doctype html><meta charset=utf-8><title>ClipKontrast Studio</title><body style='font:16px system-ui;background:#0F0D0B;color:#F4EEEA;padding:40px'>"
+                            "<h2>ClipKontrast Studio isn't in this copy of ClipKontrast</h2><p>Update ClipKontrast to the latest version to get the video editor.</p>", 404)
+    f = (STUDIO / rest).resolve() if rest else index
+    root = STUDIO.resolve()
+    if rest and (root not in f.parents or not f.is_file()):
+        if "." in rest.rsplit("/", 1)[-1]:              # a file that isn't there (a script, a picture): not the page
+            raise HTTPException(404)
+        f = index                                       # an address inside the editor: the page shows the right view
+    hashed = f.parent.name == "assets"
+    return FileResponse(f, media_type=_STUDIO_TYPES.get(f.suffix.lower(), "application/octet-stream"),
+                        headers={"Cache-Control": "public, max-age=31536000, immutable" if hashed else "no-cache"})
 
 
 @app.get("/admin/earn")

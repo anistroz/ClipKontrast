@@ -62,6 +62,22 @@ jobs:
           "What's new in the app:"; Get-Content release-notes.txt
           exit 0
 
+      # ClipKontrast Studio, the video editor (editor/, built on OpenReel Video, MIT): built into web/studio, which the
+      # installer and the Mac and Linux download both carry
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: editor/package.json      # its packageManager pins the pnpm version
+      - name: Build ClipKontrast Studio
+        shell: pwsh
+        working-directory: editor
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm build
+          if (-not (Test-Path ../web/studio/index.html)) { throw "ClipKontrast Studio didn't build" }
+
       - name: Build the installer
         shell: pwsh
         run: ./packaging/windows/build.ps1 -Version $env:CK_VERSION
@@ -72,6 +88,8 @@ jobs:
           # the zip carries its version, so a copy from it can tell when a newer one is out
           Set-Content -Path VERSION -Value $env:CK_VERSION -NoNewline
           git archive --format=zip --prefix=ClipKontrast/ --add-file=VERSION -o dist/ClipKontrast-Mac-Linux.zip HEAD
+          # the editor's build isn't in git: added to the zip under the same folder
+          python -c "import zipfile,os; z=zipfile.ZipFile('dist/ClipKontrast-Mac-Linux.zip','a',zipfile.ZIP_DEFLATED); [z.write(os.path.join(r,f), 'ClipKontrast/'+os.path.join(r,f).replace(os.sep,'/')) for r,_,fs in os.walk('web/studio') for f in fs]; z.close()"
           Get-Item dist/ClipKontrast-Mac-Linux.zip | Format-Table Name, Length
 
       - name: Install it on this machine and test it

@@ -1973,6 +1973,8 @@ function moveInd() {
 function drawShell() {  const nav = (v, icon, label, extra = "") => `<button class="nav-item ${S.view === v ? "on" : ""}" data-act="go" data-v="${esc(v)}" title="${esc(label)}">${icon}<span class="label">${esc(label)}</span>${extra}</button>`;
   put($("#nav"), nav("overview", navIc("home", "overview"), "Home") +
     nav("studio", ic("scissors"), "Editor", `<span class="count new">NEW</span>`) +
+    // ClipKontrast Studio: the full video editor (import your own footage, multi-track timeline), at /studio/
+    `<a class="nav-item" href="/studio/" title="ClipKontrast Studio: the full video editor" style="text-decoration:none">${ic("film")}<span class="label">Studio</span><span class="count new">PRO</span></a>` +
     `<button class="nav-item" data-act="golivehome" title="Clip a live stream">${ic("radio")}<span class="label">Live clipping</span></button>` +
     nav("library", navIc("film", "library"), "All videos", (() => { const w = S.jobs.filter(j => ["queued", "running"].includes(j.status)).length;
       return w ? `<span class="working" title="${w} working now"><i></i>${w} working</span>` : S.jobs.length ? `<span class="count">${S.jobs.length}</span>` : ""; })()) +

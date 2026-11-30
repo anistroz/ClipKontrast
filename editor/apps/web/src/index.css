@@ -1,0 +1,254 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   OpenReel Editor — v2 design tokens (cinematic dark, emerald)
+   All values are CSS variables. Components use Tailwind utilities
+   that map to these via tailwind.config.js.
+   ============================================================ */
+@layer base {
+  :root {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+      system-ui, sans-serif;
+    line-height: 1.5;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+
+    /* density */
+    --d-text: 12.5px;
+    --d-text-sm: 11px;
+
+    /* timeline */
+    --tl-height: 58vh;
+    --tl-track: 56px;
+    --tl-rail: 196px;
+
+    /* layout */
+    --media-w: 460px;
+    --inspector-w: 360px;
+    --topbar-h: 40px;
+    --toolnav-h: 64px;
+  }
+
+  /* light theme — Claude Design "Editor" mock (emerald brand accent, Inter) */
+  :root,
+  [data-theme="light"] {
+    color-scheme: light;
+    --control-bg: #f7f7f9;
+    --text-button-bg: var(--bg-2);
+    --bg: #f4f4f6;            /* window / app background */
+    --bg-1: #ffffff;          /* cards & elevated surfaces */
+    --bg-2: #f0f0f3;          /* recessed insets, pills, search fields */
+    --bg-3: #ececed;          /* segmented-control track */
+    --bg-elev: #ffffff;
+    --border: #e7e7ea;        /* card / input borders */
+    --border-strong: #d4d4d8;
+    --fg: #1d1d1f;            /* primary text */
+    --fg-2: #3a3a3c;          /* secondary text */
+    --fg-3: #64646c;          /* tertiary / labels */
+    --fg-muted: #686870;      /* muted / placeholder */
+    --hover: #f0f0f3;
+    --selected: #e6f9f1;      /* emerald-soft selected state */
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.08);
+    --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.16);
+    --track-bg: #f7f7f9;
+    --tl-bg: #ffffff;
+    --waveform: #8cc79a;
+    /* preview stage: white so the area around the monitor matches the
+       other white surfaces instead of a grey cinema stage */
+    --stage-bg: #ffffff;
+    --screen-bg: #ffffff;
+
+    /* accent (brand emerald #10b981 — matches the OpenReel logo) */
+    --accent: #4E6B00;
+    --accent-strong: #3D5400;
+    --accent-soft: #F1FBD3;
+    --accent-fg: #ffffff;
+    --accent-glow: rgba(78, 107, 0, 0.3);
+
+    /* clip palette */
+    --c-video: #6a9bd8;
+    --c-text: #e8a44a;
+    --c-audio: #8cc79a;
+    --c-music: #14b8a6;
+  }
+
+  /* dark theme — cinematic, near-black like reference */
+  [data-theme="dark"],
+  .dark {
+    color-scheme: dark;
+    --bg: #0F0D0B;
+    --bg-1: #16120F;
+    --bg-2: #1E1814;
+    --bg-3: #27201B;
+    --bg-elev: #211B17;
+    --border: #2C241E;
+    --border-strong: #3B3029;
+    --fg: #F4EEEA;
+    --fg-2: #CDBFB6;
+    --fg-3: #9C8E85;
+    --fg-muted: #75685F;
+    --hover: #231C18;
+    --selected: #2F3A12;
+    --shadow-sm: 0 1px 0 oklch(0 0 0 / 0.4), 0 1px 2px oklch(0 0 0 / 0.3);
+    --shadow-md: 0 1px 0 oklch(0 0 0 / 0.5), 0 6px 24px oklch(0 0 0 / 0.4);
+    --shadow-lg: 0 1px 0 oklch(0 0 0 / 0.6), 0 24px 60px oklch(0 0 0 / 0.5);
+    --track-bg: #120F0C;
+    --tl-bg: #0C0A08;
+    --waveform: rgba(198, 244, 50, 0.85);
+    --stage-bg: #080706;
+    /* the preview "screen" itself (canvas + letterbox): black in dark */
+    --screen-bg: oklch(0 0 0);
+
+    /* accent: ClipKontrast lime, with dark ink on it */
+    --accent: #C6F432;
+    --accent-strong: #B2DE1E;
+    --accent-soft: rgba(198, 244, 50, 0.16);
+    --accent-fg: #1A2100;
+    --accent-glow: rgba(198, 244, 50, 0.4);
+  }
+
+  [data-density="compact"] {
+    --d-text: 12px;
+    --d-text-sm: 10.5px;
+    --tl-track: 46px;
+    --tl-rail: 168px;
+    --toolnav-h: 56px;
+    --topbar-h: 36px;
+  }
+
+  /* Legacy shadcn/ui hsl tokens — kept so existing primitives
+     (DropdownMenu, Tooltip, Dialog, etc.) keep working until they
+     migrate to the new tokens. */
+  :root,
+  [data-theme="light"] {
+    --background: 0 0% 100%;
+    --foreground: 240 10% 4%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 4%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 4%;
+    --primary: 76 100% 21%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
+    --accent-hsl: 240 5% 96%;
+    --accent-foreground: 240 6% 10%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --input: 240 6% 90%;
+    --ring: 160 84% 39%;
+    --radius: 0.625rem;
+  }
+
+  [data-theme="dark"],
+  .dark {
+    --background: 25 17% 5%;
+    --foreground: 25 25% 94%;
+    --card: 24 18% 8%;
+    --card-foreground: 25 25% 94%;
+    --popover: 24 18% 8%;
+    --popover-foreground: 25 25% 94%;
+    --primary: 76 89% 58%;
+    --primary-foreground: 76 100% 6%;
+    --secondary: 24 14% 12%;
+    --secondary-foreground: 25 25% 94%;
+    --muted: 24 14% 12%;
+    --muted-foreground: 24 10% 60%;
+    --accent-hsl: 24 14% 15%;
+    --accent-foreground: 25 25% 94%;
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 95%;
+    --input: 24 14% 17%;
+    --ring: 76 89% 58%;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-size: var(--d-text);
+    color: var(--fg);
+    background: var(--bg);
+    letter-spacing: -0.005em;
+  }
+
+  button { cursor: pointer; }
+}
+
+/* ---------- helper utility classes (small, layout-only) ---------- */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- scrollbar ---------- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-corner { background: var(--bg-1); }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 99px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-muted);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+}
+
+/* ---------- hover tooltip via [data-tip] ---------- */
+[data-tip] { position: relative; }
+[data-tip]:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--fg);
+  color: var(--bg-1);
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  white-space: nowrap;
+  z-index: 100;
+  pointer-events: none;
+  font-weight: 500;
+}
+
+/* Downward variant — for tools at a container's top edge where an upward
+   tooltip would be clipped by the panel's overflow. */
+[data-tip-bottom] { position: relative; }
+[data-tip-bottom]:hover::after {
+  content: attr(data-tip-bottom);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--fg);
+  color: var(--bg-1);
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  white-space: nowrap;
+  z-index: 100;
+  pointer-events: none;
+  font-weight: 500;
+}

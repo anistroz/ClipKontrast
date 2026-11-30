@@ -1,0 +1,54 @@
+{
+  "name": "clipkontrast-studio",
+  "version": "0.1.2",
+  "private": true,
+  "description": "ClipKontrast Studio: the video editor in ClipKontrast, built on OpenReel Video (MIT)",
+  "type": "module",
+  "scripts": {
+    "build:wasm": "pnpm --filter @openreel/core build:wasm",
+    "build": "pnpm build:wasm && pnpm --filter @openreel/web exec vite build --base=/studio/ --outDir ../../../web/studio --emptyOutDir",
+    "dev": "pnpm --filter @openreel/web exec vite --base=/studio/",
+    "test": "pnpm --filter @openreel/web test:run"
+  },
+  "keywords": [
+    "video-editor",
+    "audio-editor",
+    "browser-based",
+    "webcodecs",
+    "webgpu",
+    "react",
+    "typescript",
+    "open-source",
+    "video-editing",
+    "timeline",
+    "color-grading",
+    "export"
+  ],
+  "author": "Augustus Otu and Contributors",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Augani/openreel-video.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Augani/openreel-video/issues"
+  },
+  "homepage": "https://open-reel.niiyeboah1996.workers.dev/",
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "packageManager": "pnpm@11.7.0",
+  "dependencies": {
+    "@ffmpeg/core": "0.12.6",
+    "@ffmpeg/core-mt": "0.12.6",
+    "mediabunny": "^1.25.3"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "devDependencies": {
+    "@astryxdesign/cli": "^0.1.1"
+  }
+}
