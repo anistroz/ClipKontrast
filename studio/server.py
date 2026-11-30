@@ -1326,6 +1326,31 @@ def clip_editor(jid: str, cid: str):
         raise HTTPException(400, safe.friendly(e, 300))
 
 
+@app.get("/api/jobs/{jid}/clips/{cid}/studio")
+def clip_studio(jid: str, cid: str):
+    """Open a clip in ClipKontrast Studio: its picture without captions or big text (made the first time), and its
+    words, big text and loudest moments, for Studio to lay out as layers."""
+    job = _job_or_404(jid)
+    if not any(c["id"] == cid for c in job["clips"]):
+        raise HTTPException(404, "No such clip")
+    try:
+        return jobs.studio_bundle(jid, cid)
+    except (ValueError, RuntimeError) as e:
+        raise HTTPException(400, safe.friendly(e, 300))
+
+
+@app.get("/api/jobs/{jid}/clips/{cid}/studio.mp4")
+def clip_studio_file(jid: str, cid: str):
+    """The clip's picture for Studio (made by /studio above)."""
+    job = _job_or_404(jid)
+    if not re.fullmatch(r"[\w\-]{1,40}", cid):
+        raise HTTPException(404)
+    f = Path(job["dir"]) / "edit" / cid / "studio.mp4"
+    if not f.is_file():
+        raise HTTPException(404)
+    return FileResponse(f, media_type="video/mp4", headers={"Cache-Control": "private, max-age=3600", "Cross-Origin-Resource-Policy": "same-origin"})
+
+
 @app.get("/api/jobs/{jid}/clips/{cid}/editor/{name}")
 def clip_editor_file(jid: str, cid: str, name: str):
     """The editor's preview copy of a clip, and its thumbnail strip."""

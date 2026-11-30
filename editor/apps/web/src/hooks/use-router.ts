@@ -19,6 +19,8 @@ interface RouteParams {
   tab?: string;
   shareId?: string;
   compositionId?: string;
+  /** ClipKontrast: "<video id>/<clip id>", a clip from the ClipKontrast app to open in the new project */
+  ck?: string;
 }
 
 interface RouterState {

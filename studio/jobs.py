@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import threading
+import zlib
 import time
 import traceback
 import uuid
@@ -583,6 +584,78 @@ def request_render(jid, cid, changes: dict):
         clip.pop("edit", None)          # the edit was taken away
     save(job)
     _q.put(("clip", jid, cid))
+
+
+_STUDIO_LOCK = threading.Lock()
+
+
+def studio_bundle(jid, cid) -> dict:
+    """A clip opened in ClipKontrast Studio (the video editor at /studio/): its picture laid out the way the clip is
+    (9:16, its layout, facecam and zooms), with no captions, no big text and no handle burned in, made once and kept
+    beside the clip; and, in the clip's own seconds (0 = its start), the words for its captions, the big text and its
+    loudest moments. In Studio the captions and the big text are layers that can be changed."""
+    job = _jobs[jid]
+    clip = next(c for c in job["clips"] if c["id"] == cid)
+    if clip_busy(job, clip):
+        raise ValueError("This clip is being made right now. Open it in Studio when it has finished.")
+    d = Path(job["dir"])
+    out = d / "edit" / cid
+    key = json.dumps([clip.get(k) for k in ("start", "end", "layout", "facecam", "camera", "split", "game", "zoom", "src")], default=str)
+    f, stamp = out / "studio.mp4", out / "studio.key"
+    with _STUDIO_LOCK:
+        if not (f.is_file() and stamp.is_file() and stamp.read_text(encoding="utf-8") == key):
+            if not clip.get("src") and not job.get("source_path"):
+                if job.get("kind") == "live":
+                    raise ValueError("This clip's piece of the stream is no longer on this computer, so it can't be opened in Studio.")
+                _piece_again(job, clip)
+            src, meta = _clip_source(job, clip)
+            off = clip.get("src_offset", 0.0) if clip.get("src") else 0.0
+            plain = dict(clip, start=clip["start"] - off, end=clip["end"] - off, hook="", captions=False, watermark="",
+                         tighten=False, edit=None, tag=None)
+            render.render_clip(src, out, "studio", plain, [], meta["width"] or job["width"], meta["height"] or job["height"])
+            stamp.write_text(key, encoding="utf-8")
+    src, meta = _clip_source(job, clip)
+    off = clip.get("src_offset", 0.0) if clip.get("src") else 0.0
+    start, end = clip["start"], clip["end"]
+    # the words: the ones the clip's captions were made from, else the ones kept with it, else the video's own
+    words = []
+    try:
+        f_words = d / "clips" / f"{cid}.words.json"
+        if f_words.is_file():
+            words = [w for w in json.loads(f_words.read_text(encoding="utf-8")) if isinstance(w, dict)]
+    except (OSError, ValueError):
+        words = []
+    if not words:
+        for k in ("hl_words", "en_words", "fixed_words", "hi_words"):
+            got = [w for w in clip.get(k) or [] if isinstance(w, dict) and start - 1 <= w.get("s", -1) <= end + 1]
+            if len(got) >= 2:
+                words = got
+                break
+    if not words:
+        try:
+            words = json.loads((d / "words.json").read_text(encoding="utf-8")) if (d / "words.json").is_file() else []
+        except (OSError, ValueError):
+            words = []
+    words = [{"s": w["s"], "e": w["e"], "w": w["w"]} for w in words if isinstance(w, dict) and start - 0.2 <= w.get("s", -1) < end]
+    if words and (job.get("options") or {}).get("caption_lang") != "deva":
+        words = roman.words(words)
+    fixes = (clip.get("edit") or {}).get("fix")
+    if fixes:                                       # words fixed by hand in the clip editor
+        words = edit.fix_words(words, fixes, 0.0)
+    length = round(end - start, 3)
+    words = [{"s": round(max(0.0, w["s"] - start), 3), "e": round(min(length, max(w["e"], w["s"] + 0.05) - start), 3), "w": w["w"]}
+             for w in words if str(w.get("w") or "").strip()]
+    try:
+        loud = render.zoom_moments(src, start - off, end - off)
+    except Exception:  # noqa: BLE001 - the clip opens without them
+        loud = []
+    layout, _fg, hook_y, cap_y = render.geometry(meta["width"] or job.get("width") or 1920, meta["height"] or job.get("height") or 1080,
+                                                 clip.get("layout", "blur"), render.split_top(clip))
+    return {"title": clip.get("title") or clip.get("hook") or "Clip", "video": f"/api/jobs/{jid}/clips/{cid}/studio.mp4?v={zlib.crc32(key.encode()):x}",
+            "duration": length, "width": render.W, "height": render.H, "fps": 30,
+            "hook": roman.to_roman(clip.get("hook") or ""), "hook_y": round(hook_y / render.H, 4), "cap_y": round(cap_y / render.H, 4),
+            "style": clip.get("style", "bounce"), "words": words,
+            "markers": [{"t": t, "label": "Hype"} for t in loud]}
 
 
 def editor_data(jid, cid) -> dict:

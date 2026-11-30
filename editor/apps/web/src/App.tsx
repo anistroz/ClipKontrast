@@ -187,7 +187,13 @@ function App() {
             return;
           // The New project flow finished: retire onboarding now, not before it could be cancelled.
           if (isDesktopRuntime()) useOnboardingStore.getState().skip("user");
+          const ckClip = params.ck;
           navigate("editor");
+          // ClipKontrast: a clip from the ClipKontrast app goes into the new project
+          if (ckClip) {
+            useOnboardingStore.getState().skip("user");
+            void import("./services/clipkontrast-bridge").then(m => m.openClipKontrastClip(String(ckClip)));
+          }
         } catch (error) {
           if (
             !mounted.current ||
