@@ -752,7 +752,7 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         if post or sfx or over:
             try:
                 out = _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass, face=face, z=z, keep=keep,
-                                 game=game, top_h=top_h, tag=tag, post=post, sfx=sfx, over=over, fonts=fonts, progress=progress, voice=ed.get("voice"), follow=follow)
+                                 game=game, top_h=top_h, tag=tag, post=post, sfx=sfx, over=over, fonts=fonts, progress=progress, voice=ed.get("voice"), follow=follow, gop=int(clip.get("gop") or 0))
             except RuntimeError as e:
                 # effects this ffmpeg can't make: the clip is still made, with the edit's cuts and text, without them
                 print(f"  Effects not added to {name}: {str(e)[-300:]}", flush=True)
@@ -760,7 +760,7 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         try:
             if out is None:
                 out = _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass, face=face, z=z, keep=keep,
-                                 game=game, top_h=top_h, tag=tag, fonts=fonts, progress=progress, voice=ed.get("voice"), follow=follow)
+                                 game=game, top_h=top_h, tag=tag, fonts=fonts, progress=progress, voice=ed.get("voice"), follow=follow, gop=int(clip.get("gop") or 0))
                 if post or sfx or over:
                     out["fx_note"] = "The effects couldn't be added on this computer, so the clip was made without them."
         except RuntimeError as e:
@@ -771,7 +771,7 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
             ass = build_ass(words if clip.get("captions", True) else [], start, end, clip.get("hook", ""), clip.get("style", "bounce"),
                             clip.get("highlight_words", []), hook_y, cap_y, watermark=clip.get("watermark", ""), hook_fx=hook_fx, hook_dur=hook_dur,
                             hook_font=hook_font, cap_font=cap_font)
-            out = _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass, face=face, game=game, top_h=top_h, tag=tag, fonts=fonts, progress=progress, voice=ed.get("voice"), follow=follow)
+            out = _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass, face=face, game=game, top_h=top_h, tag=tag, fonts=fonts, progress=progress, voice=ed.get("voice"), follow=follow, gop=int(clip.get("gop") or 0))
             if ed.get("cuts") or post or sfx or over:      # say so: the edit didn't make it into the clip
                 out["fx_note"] = ("Your cuts and effects couldn't be made on this computer, so the clip was made without them. "
                                   "Use Report a problem so we can fix it.")
@@ -784,7 +784,7 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
 
 def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layout, fg_h, ass: str, face=None, z="", keep=None,
                game=None, top_h=SPLIT_TOP, tag=None, post="", sfx=None, over=None, fonts=None, progress=None, voice=None,
-               follow="") -> dict:
+               follow="", gop=0) -> dict:
     (work / f"{name}.ass").write_text(ass, encoding="utf-8")
     (work / "f").mkdir(exist_ok=True)
     for f in config.FONTS_DIR.glob("*.ttf"):
@@ -849,7 +849,11 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
         sound = ["-map", "0:a:0", "-af", f"{EVEN}loudnorm=I=-14:TP=-1.5:LRA=11{vol}"]
     base = ["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-t", f"{end - start:.2f}", "-i", str(src), *extra,
             "-filter_complex", fc, "-map", "[v]", *sound,
-            "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", "-pix_fmt"]
+            "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+            # a keyframe every `gop` frames: an editor (Studio) can then jump anywhere in the clip without decoding
+            # seconds of video first, so scrubbing is smooth. Off for posted clips (smaller files).
+            *(["-g", str(gop), "-keyint_min", str(gop), "-sc_threshold", "0"] if gop else []),
+            "-movflags", "+faststart", "-pix_fmt"]
     working = [e for e in HW_ENCODERS if _hw_ok.get(e[0]) is True]
     encoders = working[:1] or [e for e in HW_ENCODERS if _hw_ok.get(e[0]) is None]
     encoders.append(("x264", ["yuv420p", "-c:v", "libx264", "-crf", "21", "-preset", "veryfast"]))

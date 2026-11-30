@@ -1606,21 +1606,31 @@ export const Preview: React.FC = () => {
   useEffect(() => () => registerPreviewCanvas(null), []);
   // Under memory pressure the governor lowers the preview resolution (export is unaffected).
   const memoryPolicy = useMemoryPolicy();
+  const previewFrameSize = useMemo(
+    () => fitPreviewFrame(videoAreaSize, { width: programWidth, height: settings.height }, zoomLevel, phone),
+    [settings.height, programWidth, videoAreaSize, zoomLevel, phone],
+  );
+  // ClipKontrast Studio: "Auto" renders the program at the size it is shown (times the screen's pixel density),
+  // in steps of full, half and quarter, instead of always at the project's full size. A 1080x1920 project shown
+  // 500 px tall was drawn at 1080x1920 every frame; now at 540x960, which still looks sharp at that size. Export is
+  // unaffected. Full, ½ and ¼ stay what they say.
+  const shownLongest = Math.max(previewFrameSize.width || 0, previewFrameSize.height || 0) * (typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1);
+  const autoScaleStep = shownLongest <= 0 ? 1 : (() => {
+    const need = shownLongest / Math.max(1, settings.width, settings.height);
+    return need > 0.5 ? 1 : need > 0.25 ? 0.5 : 0.25;
+  })();
   const previewRes = useMemo(
     () =>
       computePreviewResolution(
         settings.width,
         settings.height,
         PREVIEW_MAX_DIMENSION *
-          previewQualityScale(playbackQuality, settings.width, settings.height) *
+          (playbackQuality === "auto"
+            ? Math.min(autoScaleStep, previewQualityScale("auto", settings.width, settings.height))
+            : previewQualityScale(playbackQuality, settings.width, settings.height)) *
           memoryPolicy.previewScale,
       ),
-    [settings.width, settings.height, playbackQuality, memoryPolicy.previewScale],
-  );
-
-  const previewFrameSize = useMemo(
-    () => fitPreviewFrame(videoAreaSize, { width: programWidth, height: settings.height }, zoomLevel, phone),
-    [settings.height, programWidth, videoAreaSize, zoomLevel, phone],
+    [settings.width, settings.height, playbackQuality, memoryPolicy.previewScale, autoScaleStep],
   );
 
   // Keep a ref to timelineTracks for use in playback effect without causing re-runs

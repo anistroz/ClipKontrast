@@ -600,7 +600,7 @@ def studio_bundle(jid, cid) -> dict:
         raise ValueError("This clip is being made right now. Open it in Studio when it has finished.")
     d = Path(job["dir"])
     out = d / "edit" / cid
-    key = json.dumps([clip.get(k) for k in ("start", "end", "layout", "facecam", "camera", "split", "game", "zoom", "src")], default=str)
+    key = json.dumps(["gop30"] + [clip.get(k) for k in ("start", "end", "layout", "facecam", "camera", "split", "game", "zoom", "src")], default=str)
     f, stamp = out / "studio.mp4", out / "studio.key"
     with _STUDIO_LOCK:
         if not (f.is_file() and stamp.is_file() and stamp.read_text(encoding="utf-8") == key):
@@ -611,7 +611,7 @@ def studio_bundle(jid, cid) -> dict:
             src, meta = _clip_source(job, clip)
             off = clip.get("src_offset", 0.0) if clip.get("src") else 0.0
             plain = dict(clip, start=clip["start"] - off, end=clip["end"] - off, hook="", captions=False, watermark="",
-                         tighten=False, edit=None, tag=None)
+                         tighten=False, edit=None, tag=None, gop=30)       # a keyframe a second: smooth scrubbing in Studio
             render.render_clip(src, out, "studio", plain, [], meta["width"] or job["width"], meta["height"] or job["height"])
             stamp.write_text(key, encoding="utf-8")
     src, meta = _clip_source(job, clip)

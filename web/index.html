@@ -11,9 +11,9 @@
 <style>
 :root{
   --brand:#C6F432;--brand-press:#B5E31F;--on-brand:#1A2100;--brand-ink:#F4EEEA;--brand-soft:rgba(198,244,50,.11);--brand-line:rgba(198,244,50,.34);--brand-deep:#C6F432;
-  --frame:#0E0B09;--frame-2:#1E1814;--frame-line:rgba(255,255,255,.08);--frame-text:#F4EEEA;--frame-dim:#A99A91;
-  --bg:#14100D;--card:#1A1512;--muted:#211A16;--line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.14);
-  --text:#F4EEEA;--dim:#B3A59C;--faint:#7D6F66;
+  --frame:#0E0D0C;--frame-2:#1A1817;--frame-line:#242120;--frame-text:#EDE9E5;--frame-dim:#9A928B;
+  --bg:#0E0D0C;--card:#141312;--muted:#1A1817;--line:#242120;--line-2:#2E2A28;
+  --text:#EDE9E5;--dim:#9A928B;--faint:#6B645E;
   --good:#3DDC97;--good-soft:rgba(61,220,151,.12);--bad:#FF6B78;--bad-soft:rgba(255,107,120,.12);--live:#FF4D5E;
   --r-lg:16px;--r:12px;--r-sm:8px;
   color-scheme:dark;
@@ -1307,6 +1307,81 @@ dialog[open]{animation:fadein .16s ease}
   .lib-drop{padding:16px;gap:12px}.lib-drop>i{width:44px;height:44px}.lib-drop .btn{display:none}.lib-drop b{font-size:15px}
   .stbar .find{margin-left:0;width:100%}
 }
+/* ============================================================ Redesign (phase 1): calm surfaces, one accent, quiet chrome */
+body{font-size:13.5px}
+.side{border-right:1px solid var(--line);padding:16px 12px 12px}
+.side-head{padding:2px 6px 16px}
+.side-head .logo{height:30px}
+.nav-new{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 4px);height:38px;margin:0 2px 14px;border:0;border-radius:10px;background:var(--text);color:#111;font:inherit;font-weight:600;cursor:pointer}
+.nav-new svg{width:16px;height:16px;color:#111}
+.nav-new:hover{background:#fff}
+.app.mini .nav-new .label{display:none}
+.nav-item{min-height:36px;border-radius:8px;color:var(--dim);font-size:13.5px}
+.nav-item:hover{background:var(--muted);color:var(--text)}
+.nav-item.on{background:var(--muted);color:var(--text);font-weight:600}
+.nav-item.on svg{color:var(--text)}
+.nav-item.on .count{background:transparent;color:var(--faint)}
+.nav-item .count{background:transparent;color:var(--faint);font-weight:500}
+.nav-item.faint{color:var(--faint)}
+.nav h4{font-size:11.5px;color:var(--faint);padding:18px 10px 6px}
+.side-foot{border-top:0}
+.topbar{border-bottom:1px solid var(--line);padding:10px 36px}
+.topbar h1{color:var(--text)}
+.content{padding:32px 36px 72px;max-width:1252px}
+.btn{border-radius:9px}
+.btn.primary{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:none}
+/* What's new: one line */
+.news{margin:10px 36px 0;padding:6px 6px 6px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--dim)}
+.news .nb{background:transparent;color:var(--brand);padding:0;font-size:12px;letter-spacing:0;font-weight:600}
+.news .ni{-webkit-mask-image:none;mask-image:none;align-items:center}
+.news .ni button{background:transparent;padding:0;color:var(--text);font-weight:500}
+.news .ni .more{color:var(--faint);margin-left:6px}
+.news .go{background:transparent;border:1px solid var(--line-2);color:var(--text)}
+/* Home */
+.home-top.one{display:block;max-width:1180px;margin:0 auto;padding:36px 36px 6px}
+.home-top .mk h2{font-size:28px;font-weight:600;letter-spacing:-.6px;color:var(--text)}
+.home-top .mk h2 em{font-style:normal;color:var(--dim);font-weight:500}
+.home-top .mk>p{color:var(--dim);font-size:14px;margin:6px 0 20px}
+.composer.big{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
+.composer.big .modes{margin:0 0 8px}
+.composer.big .modes button{background:transparent;border:1px solid transparent;color:var(--dim);font-size:13px;padding:6px 12px}
+.composer.big .modes button:hover{background:var(--muted);color:var(--text)}
+.composer.big .modes button[aria-selected=true]{background:var(--muted);border-color:var(--line-2);color:var(--text)}
+.composer.big .composer-input{background:var(--bg);border-color:var(--line-2)}
+.composer.big .composer-input:focus-within{border-color:#4A5A12}
+.quick{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.quick b{font-size:12px;color:var(--faint);font-weight:500;margin-left:4px}
+.qchip{height:30px;padding:0 11px;border-radius:8px;background:transparent;border-color:transparent;color:var(--dim);font-size:12.5px;font-weight:500}
+.qchip:hover{background:var(--muted)}
+.qchip[aria-pressed=true]{background:var(--muted);border-color:var(--line-2);color:var(--text)}
+.qchip.more{border-style:solid;border-color:transparent;margin-left:auto}
+.home-sec{max-width:1180px;margin:0 auto;padding:30px 36px 0}
+.sec-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sec-h h3{font-size:15px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px}
+.sec-h .sub{color:var(--faint);font-size:12.5px}
+.wk{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.rgrid{gap:16px}
+.rc-th{border-radius:12px}
+.rc .sc{background:rgba(14,13,12,.72);color:var(--text);border:0;font-size:11px}
+.rc-acts{position:absolute;left:8px;right:8px;bottom:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px;opacity:0;transform:translateY(4px);transition:opacity .15s ease,transform .15s ease;z-index:2}
+.rc:hover .rc-acts,.rc:focus-within .rc-acts{opacity:1;transform:none}
+.rc-acts a{position:static;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;font-weight:600}
+.rc-acts a svg{width:14px;height:14px}
+.rc-acts .go{background:var(--brand);color:var(--on-brand)}
+.rc-acts .sv{background:rgba(237,233,229,.95);color:#111}
+.rc-wrap{position:relative}
+.rc-bd b{font-weight:500;font-size:13px}
+.rc-bd span{color:var(--faint)}
+/* the paid campaign on Home, one line */
+#camps-home{max-width:1180px;margin:0 auto}
+.campline{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:6px 0 28px}
+.campline .cl-art{width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--muted);display:grid;place-items:center;flex:none;color:var(--brand)}
+.campline .cl-art img{width:100%;height:100%;object-fit:cover}
+.campline .cl-tx{min-width:0;flex:1}
+.campline .cl-tx b{display:block;font-weight:600}
+.campline .cl-tx span{display:block;color:var(--dim);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.campline .cl-tx em{font-style:normal;color:var(--brand)}
 </style>
 </head>
 <body>
@@ -1865,7 +1940,10 @@ function updateHow() {
 }
 /* "What's new": what the latest versions brought, for the people clipping (nothing about the website or the build).
    Change NEWS.id when the list changes: the line at the top shows again for everyone, until they close it. */
-const NEWS = {id: "2026-12-03", items: [
+const NEWS = {id: "2026-12-04", items: [
+  {e: "🎬", t: "Edit now opens ClipKontrast Studio", d: "Hover a clip and press Edit: it opens in Studio with its captions, big text and hype moments as layers you can change, on tracks, with keyframes, colour and your own footage. Quick edit (cut words, transitions, Hype Edit) is still one click away on every clip.", new: true, act: "go", v: "studio", btn: "Open my clips"},
+  {e: "⚡", t: "Studio runs smoother", d: "Clips open in Studio ready for smooth scrubbing, the preview draws only at the size you see it, and the parts Studio needs for unusual video files now come with the app, so it works offline too.", new: true},
+  {e: "✨", t: "A calmer, cleaner app", d: "A fresh look: one place to paste a link on Home, Edit and Save when you hover a clip, and a quieter sidebar. Everything you had is still here: Report a problem and Check for updates are in the menu under your name.", new: true},
   {e: "📣", t: "Campaign updates in the app", d: "When a paid campaign changes, like a new end date or the day payouts start, it shows on the campaign and you get a notification the first time you open the app.", new: true, act: "go", v: "campaigns", btn: "See campaigns"},
   {e: "📝", t: "Change caption words from the Captions tab", d: "In the editor, the Captions tab now lists every word: click one the AI heard wrong and type what was said, or hide it. Double-clicking a word in the transcript or on the video works too.", new: true},
   {e: "▶️", t: "More YouTube videos download", d: "When YouTube refuses a video's file (\"403 Forbidden\"), ClipKontrast now tries more of YouTube's apps and a second kind of connection before giving up.", new: true},
@@ -1925,9 +2003,9 @@ function drawNews() {
   const box = $("#newsbar"); if (!box) return;
   if (newsSeen() || !S.status?.user) return put(box, "");
   const items = newsItems();
-  put(box, `<div class="news" role="status"><span class="nb">NEW</span>
-    <span class="ni">${items.map((n, i) => `<button type="button" data-act="whatsnew" data-i="${i}">${n.e} ${esc(n.t)}</button>`).join("")}</span>
-    <button class="btn sm primary go" data-act="whatsnew">See what's new</button>
+  put(box, `<div class="news" role="status"><span class="nb">New</span>
+    <span class="ni"><button type="button" data-act="whatsnew" data-i="0">${esc(items[0]?.t || "")}</button>${items.length > 1 ? `<span class="more">and ${items.length - 1} more</span>` : ""}</span>
+    <button class="btn sm go" data-act="whatsnew">See what's new</button>
     <button class="icon-btn x" data-act="newshide" aria-label="Hide what's new">${ic("x")}</button></div>`);
 }
 function openWhatsNew() {
@@ -1971,23 +2049,23 @@ function moveInd() {
   lastInd = {x, w};
 }
 function drawShell() {  const nav = (v, icon, label, extra = "") => `<button class="nav-item ${S.view === v ? "on" : ""}" data-act="go" data-v="${esc(v)}" title="${esc(label)}">${icon}<span class="label">${esc(label)}</span>${extra}</button>`;
-  put($("#nav"), nav("overview", navIc("home", "overview"), "Home") +
-    nav("studio", ic("scissors"), "Editor", `<span class="count new">NEW</span>`) +
-    // ClipKontrast Studio: the full video editor (import your own footage, multi-track timeline), at /studio/
-    `<a class="nav-item" href="/studio/" title="ClipKontrast Studio: the full video editor" style="text-decoration:none">${ic("film")}<span class="label">Studio</span><span class="count new">PRO</span></a>` +
-    `<button class="nav-item" data-act="golivehome" title="Clip a live stream">${ic("radio")}<span class="label">Live clipping</span></button>` +
-    nav("library", navIc("film", "library"), "All videos", (() => { const w = S.jobs.filter(j => ["queued", "running"].includes(j.status)).length;
+  const nClips = readyClips().filter(([, c]) => c.status === "done").length;
+  put($("#nav"), `<button class="nav-new" data-act="newclips" title="Make clips from a link">${ic("plus")}<span class="label">New clips</span></button>` +
+    nav("overview", navIc("home", "overview"), "Home") +
+    nav("studio", ic("scissors"), "Clips", nClips ? `<span class="count">${nClips}</span>` : "") +
+    nav("library", navIc("film", "library"), "Videos", (() => { const w = S.jobs.filter(j => ["queued", "running"].includes(j.status)).length;
       return w ? `<span class="working" title="${w} working now"><i></i>${w} working</span>` : S.jobs.length ? `<span class="count">${S.jobs.length}</span>` : ""; })()) +
+    // ClipKontrast Studio: the full video editor (import your own footage, multi-track timeline), at /studio/
+    `<a class="nav-item" href="/studio/" title="ClipKontrast Studio: the full video editor" style="text-decoration:none">${ic("film")}<span class="label">Studio</span></a>` +
+    `<button class="nav-item" data-act="golivehome" title="Clip a live stream">${ic("radio")}<span class="label">Live</span></button>` +
     nav("assets", ic("folder"), "Library", S.lib && S.lib.length ? `<span class="count">${S.lib.length}</span>` : "") +
     (S.status.accounts === false ? nav("campaigns", ic("money"), "Paid campaigns", campLive().some(c => c.state === "open") ? `<span class="count livec" title="A paid campaign is taking clips"><i></i>Live</span>` : `<span class="count" style="background:var(--brand);color:var(--on-brand)">New</span>`)
       : `<a class="nav-item" href="${esc(S.status.earn_url || "/earn")}" title="Earn: paid clipping campaigns" style="text-decoration:none">${ic("money")}<span class="label">Earn</span><span class="count" style="background:var(--brand);color:var(--on-brand)">New</span></a>`) +
-    `<button class="nav-item" data-act="feedback" title="Report a problem">${ic("bug")}<span class="label">Report a problem</span></button>` +
-    (S.status.user?.is_admin ? `<button class="nav-item" data-act="updcheck" title="Check for updates">${ic("up")}<span class="label">Check for updates</span></button>` : "") +
     `<h4><span>Creators</span></h4>` +
     S.creators.map(c => nav("c:" + c.id, cav(c), c.name,
       c.live_job ? `<span class="sb-tag rec" title="Recording now"><i></i>Rec</span>`
         : liveOn(c).length ? `<span class="sb-tag" title="Live on ${esc(liveOn(c).map(([k]) => PLAT[k].name).join(" and "))}"><i></i>Live</span>` : "")).join("") +
-    `<button class="nav-item" data-act="newcreator" title="New creator">${ic("plusc")}<span class="label">New creator</span></button>` +
+    `<button class="nav-item faint" data-act="newcreator" title="Add a creator">${ic("plusc")}<span class="label">Add creator</span></button>` +
     (S.status.user?.role === "admin" && S.status.accounts !== false ? `<h4><span>Owner</span></h4><a class="nav-item" href="/admin" title="Admin dashboard" style="text-decoration:none">${ic("shield")}<span class="label">Admin dashboard</span></a><a class="nav-item" href="/admin/earn" title="Earn campaigns" style="text-decoration:none">${ic("money")}<span class="label">Earn campaigns</span></a>` : ""));
   const st = S.status;
   const k = S.status.ai;
@@ -1998,7 +2076,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
       <button class="icon-btn bell" data-act="bell" title="Notifications" aria-label="Notifications${S.status.unread ? `, ${S.status.unread} new` : ""}" aria-haspopup="dialog">${ic("bell")}${S.status.unread ? `<span class="dotn">${S.status.unread > 9 ? "9+" : S.status.unread}</span>` : ""}</button></div>` : ""));
   const c = creator();
   const recording = S.creators.filter(x => x.live_job).length;
-  let title = {overview:greeting(), library:"All videos", settings:"Settings", usage:"AI usage", campaigns:"Paid campaigns", studio:"Editor", assets:"Library"}[S.view] || "", sub = "", act = "";
+  let title = {overview:greeting(), library:"Videos", settings:"Settings", usage:"AI usage", campaigns:"Paid campaigns", studio:"Clips", assets:"Library"}[S.view] || "", sub = "", act = "";
   if (S.view === "studio") { const n = readyClips().filter(([, c]) => c.status === "done").length;
     sub = n ? `${n} clip${n === 1 ? "" : "s"} ready to edit. Open one to cut it, add transitions, sounds, text and your own memes.` : "Every clip you make shows up here, ready to edit.";
     act = hypeBtn(); }
@@ -2079,9 +2157,9 @@ function go(v, tab, fromHistory) {
   $("#app").classList.remove("open");
   const view = $("#view");
   if (window._gaStop) { window._gaStop(); window._gaStop = null; }
-  $("#heroSlot").innerHTML = v === "overview" ? `<section class="home-top"><div class="mk"><h2>Paste a stream. <em>Get clips. Edit like a pro.</em></h2>
-      <p>The AI finds the moments and makes captioned shorts. Open any clip in the editor to finish it.</p><div id="add"></div></div><div id="homeCamp"></div></section>
-      <section class="home-sec" id="workRow" hidden></section><section class="home-sec" id="readyRow"></section><section class="hcards" id="homeCards"></section>` : "";
+  $("#heroSlot").innerHTML = v === "overview" ? `<section class="home-top one"><div class="mk"><h2>What are we clipping today?</h2>
+      <p>Paste a link. The AI finds the best moments, adds captions and makes them ready to post.</p><div id="add"></div></div></section>
+      <section class="home-sec" id="workRow" hidden></section><section class="home-sec" id="readyRow"></section>` : "";
   if (v === "overview") { view.innerHTML = `<div id="camps-home"></div><div id="ov"></div>`; loadCampaigns(); drawHomeTop(); loadLib(); }
   else if (v === "studio") { view.innerHTML = `<div id="studio"></div>`; }
   else if (v === "assets") { view.innerHTML = `<div id="assets"></div>`; drawAssets(true); loadLib(); }
@@ -3012,8 +3090,8 @@ function clipHtml(j, c) {
         <button class="btn sm icon ghost" data-act="tocampaign" ${a} title="Send to a paid campaign" aria-label="Send to a paid campaign">${ic("money")}</button>
         ${busyClip ? "" : `<button class="btn sm icon ghost" data-act="delclip" ${a} title="Delete this clip" aria-label="Delete this clip">${ic("trash")}</button>`}
         <span class="grow"></span>
-        ${c.status === "done" ? `<a class="btn sm" href="${esc(studioUrl(j.id, c.id))}" title="Open in ClipKontrast Studio, the full editor: tracks, keyframes, colour, your own footage" style="text-decoration:none">${ic("film")}Studio</a>` : ""}
-        ${c.status === "done" || c.status === "error" ? `<button class="btn sm" data-act="editclip" ${a} title="Open in the editor: cut, transitions, sounds, text, then post">${ic("scissors")}Edit</button>` : ""}
+        ${c.status === "done" || c.status === "error" ? `<button class="btn sm ghost" data-act="editclip" ${a} title="Quick edit: cut words, transitions, sounds and Hype Edit, then export and post from here">Quick edit</button>` : ""}
+        ${c.status === "done" ? `<a class="btn sm" href="${esc(studioUrl(j.id, c.id))}" title="Edit in ClipKontrast Studio: tracks, keyframes, captions, colour, your own footage" style="text-decoration:none">${ic("scissors")}Edit</a>` : ""}
       </div>
     </div></article>`;
 }
@@ -3348,6 +3426,14 @@ function drawHomeCampaigns() {
     <span class="txt"><b>${esc(lc.title)}</b> · ${inr(lc.budget)} clipper pool</span><span class="go">Clip &amp; get paid →</span></button>` : "";
   if (!live.length && !(S.camps?.ended || []).length) { box.innerHTML = ""; return; }
   const c = live[0];
+  if (S.view === "overview") {          // Home: one line about the campaign that's live; everything else is on its page
+    const oc = live.find(x => x.state === "open") || c;
+    box.innerHTML = oc && !lsGet("ck_campline_hide_" + oc.slug) ? `<section class="campline"><span class="cl-art">${oc.cover ? `<img src="${esc(oc.cover)}" alt="">` : ic("money")}</span>
+      <div class="cl-tx"><b>${esc(oc.title)}</b><span>${oc.rate_per_1k ? `<em>₹${Number(oc.rate_per_1k).toLocaleString("en-IN")} per 1,000 views</em>` : "Paid campaign"}${oc.remaining ? ` · ${inr(oc.remaining)} left` : ""}${oc.announce ? ` · ${esc(oc.announce)}` : ""}</span></div>
+      <button class="btn sm" data-act="go" data-v="campaigns">See the campaign ${ic("arrowr")}</button>
+      <button class="icon-btn" data-act="campline_hide" data-slug="${esc(oc.slug)}" aria-label="Hide">${ic("x")}</button></section>` : "";
+    return;
+  }
   box.innerHTML = `<section class="pc">
     ${c ? `<div class="pc-kick"><span>${ic("money")}Clip & get paid</span><p>This is our paid campaign. Clip it with ClipKontrast and earn for every view your clips get.</p></div>
       ${campHero(c, false)}${c.state !== "soon" ? streamsBlock(c, 4) : ""}
@@ -3497,7 +3583,7 @@ function drawWork() {
   const busy = S.jobs.filter(j => j.status === "queued" || j.status === "running").slice(0, 3);
   box.hidden = !busy.length;
   if (!busy.length) { put(box, ""); return; }
-  put(box, `<div class="sec-h"><h3>${ic("bolt")}Making clips now</h3><span class="sub">· clips show up below as soon as each one is ready</span></div>
+  put(box, `<div class="sec-h"><h3>Making now</h3><span class="sub">clips show up below as soon as each one is ready</span></div>
     <div class="work">${busy.map(j => { const done = j.clips.filter(c => c.status === "done").length, pct = Math.round((j.progress || 0) * 100);
       return `<div class="wk"><span class="wt" style="${j.thumb ? `background-image:url(/media/${esc(j.id)}/thumb.jpg)` : ""}">${j.thumb ? "" : ic("film")}</span>
         <div style="min-width:0"><b>${esc(j.title || j.source?.name || "Your video")}</b><div class="st"><i></i>${esc(j.status === "queued" ? "Waiting its turn" : j.stage || "Working")}${done ? ` · <span style="color:var(--brand)">${done} clip${done === 1 ? "" : "s"} ready</span>` : ""}</div>
@@ -3512,16 +3598,16 @@ function readyCard(j, c) {
   return `<article class="rc"><div class="rc-wrap"><button class="rc-th" data-act="openclip" ${a} aria-label="Open: ${esc(c.hook || c.title || "clip")}"${busy ? " disabled" : ""}>${pic}
       ${c.score ? `<span class="sc ${scoreCls(c.score)}" title="AI score">${c.score}</span>` : ""}${c.edit ? `<span class="edt">EDITED</span>` : ""}${c.music >= 0.35 ? `<span class="mus" title="Music in the background: it may get muted on YouTube or Instagram">♪ Music</span>` : ""}${RISKY.test(`${c.hook || ""} ${c.title || ""}`) ? `<span class="risk" title="The big text or title has a word YouTube and Instagram often hold back. Change it before posting.">⚠ Reach risk</span>` : ""}
       ${c.status === "done" ? `<span class="len">${fmt(c.end - c.start)}</span>` : ""}</button>
-      ${c.status === "done" ? `<button class="go" data-act="editclip" ${a} title="Open in the editor">${ic("scissors")}Edit</button>` : ""}</div>
+      ${c.status === "done" ? `<div class="rc-acts"><a class="go" href="${esc(studioUrl(j.id, c.id))}" title="Edit in ClipKontrast Studio" style="text-decoration:none">${ic("scissors")}Edit</a><a class="sv" href="/media/${esc(j.id)}/${esc(c.file)}?download=1" title="Download" style="text-decoration:none">${ic("down")}Save</a></div>` : ""}</div>
     <div class="rc-bd"><b>${esc(c.title || c.hook || "Untitled clip")}</b><span>${fmt(c.end - c.start)}${who ? ` · ${esc(who)}` : ""}</span></div></article>`;
 }
 function drawReady() {
   const box = $("#readyRow"); if (!box) return;
   const list = readyClips().filter(([, c]) => c.status === "done").slice(0, 6);
-  put(box, `<div class="sec-h"><h3>${ic("scissors")}Ready to edit</h3><span class="sub">· open a clip in the editor, or Hype Edit it in one click</span><span class="grow"></span>
+  put(box, `<div class="sec-h"><h3>Recent clips</h3><span class="grow"></span>${hypeBtn().replace('class="btn primary"', 'class="btn sm"').replace('class="btn"', 'class="btn sm"')}
       ${list.length ? `<button class="lnk2" data-act="go" data-v="studio">All clips →</button>` : ""}</div>
     ${list.length ? `<div class="rgrid">${list.map(([j, c]) => readyCard(j, c)).join("")}</div>`
-      : `<div class="rempty">${ic("film")}<div><b>Your clips show up here</b>Paste a link above and press Make clips. Each clip opens in the editor.</div></div>`}`);
+      : `<div class="rempty">${ic("film")}<div><b>Your clips show up here</b>Paste a link above and press Make clips. Each clip opens in Studio to edit.</div></div>`}`);
 }
 function hypeBtn() {
   const n = notEdited().length;
@@ -3560,7 +3646,7 @@ function drawStudio() {
   const all = readyClips(), f = S.stF || "all", q = (S.stQ || "").toLowerCase();
   const by = {all, todo: all.filter(([, c]) => c.status === "done" && !c.edit), edited: all.filter(([, c]) => c.edit), making: all.filter(([, c]) => c.status === "queued" || c.status === "rendering")};
   const list = by[f].filter(([j, c]) => !q || `${c.hook} ${c.title} ${j.title}`.toLowerCase().includes(q));
-  if (!$("#stGrid")) box.innerHTML = `<div class="sthelp">${ic("sparkle")}<span><b>Tip:</b> press <b>Edit</b> on a clip to open it full screen: cut words from the transcript, add transitions, sounds, punch-ins, text effects and your own memes, then Export.</span></div>
+  if (!$("#stGrid")) box.innerHTML = `<div class="sthelp">${ic("sparkle")}<span><b>Tip:</b> hover a clip and press <b>Edit</b> to open it in ClipKontrast Studio: tracks, keyframes, captions, colour and your own footage. For a fast cut, transitions and Hype Edit, click the clip and pick <b>Quick edit</b>.</span></div>
     <div class="stbar"><div class="seg2" id="stSeg"></div><label class="find">${ic("eye")}<input id="stQ" placeholder="Find a clip" value="${esc(S.stQ || "")}" aria-label="Find a clip"></label></div><div id="stGrid"></div>`;
   put($("#stSeg"), [["all", "All"], ["todo", "Not edited"], ["edited", "Edited"], ["making", "Being made"]].map(([k, l]) =>
     `<button data-act="stf" data-v="${k}" aria-pressed="${f === k}">${l}<small>${by[k].length}</small></button>`).join(""));
@@ -3849,8 +3935,8 @@ function drawClipDlg(full) {
       <div class="panel">
         <div class="job-head" style="margin:0"><div><span class="badge ${scoreCls(c.score)}" style="position:static">${c.judges ? "Words " + c.judges.words + (c.judges.reaction ? " · Reaction " + c.judges.reaction : "") : c.score ? "Score " + c.score : "Clipped by hand"}</span>
           <p class="sub" style="margin-top:8px">${esc(c.reason || "")}</p></div><button class="btn icon ghost" data-act="closedlg" aria-label="Close">${ic("x")}</button></div>
-        ${c.status === "done" || c.status === "error" ? `<button class="dlg-edit" data-act="editclip" data-j="${esc(j.id)}" data-c="${esc(c.id)}">${ic("scissors")}<span><b>Open in the editor${c.edit ? " · edited" : ""}</b><small>Cut it, add transitions, sounds, text effects and your own memes</small></span>${ic("arrowr")}</button>` : ""}
-        ${c.status === "done" ? `<a class="dlg-edit" href="${esc(studioUrl(j.id, c.id))}" style="text-decoration:none">${ic("film")}<span><b>Open in ClipKontrast Studio</b><small>The full editor: tracks, keyframes, colour grading, your own footage</small></span>${ic("arrowr")}</a>` : ""}
+        ${c.status === "done" ? `<a class="dlg-edit" href="${esc(studioUrl(j.id, c.id))}" style="text-decoration:none">${ic("scissors")}<span><b>Edit in ClipKontrast Studio</b><small>Tracks, keyframes, captions and big text as layers, colour, your own footage</small></span>${ic("arrowr")}</a>` : ""}
+        ${c.status === "done" || c.status === "error" ? `<button class="dlg-edit" data-act="editclip" data-j="${esc(j.id)}" data-c="${esc(c.id)}">${ic("sliders")}<span><b>Quick edit${c.edit ? " · edited" : ""}</b><small>Cut words, transitions, sounds, Hype Edit, then export and post from here</small></span>${ic("arrowr")}</button>` : ""}
         <h3>On the video</h3>
         <label class="f">Big text<input data-f="hook" value="${esc(c.hook)}"></label>
         <label class="sw"><input type="checkbox" data-f="captions" data-caption-toggle ${c.captions === false ? "" : "checked"}>Generate captions</label>
@@ -4057,6 +4143,8 @@ document.addEventListener("click", async e => {
     if (a === "campscroll") return $("#camps-home .pc")?.scrollIntoView({behavior: "smooth", block: "start"});
     if (a === "campjump") return $(".pc-camp .pc-sec[id^=clipthese]")?.scrollIntoView({behavior: "smooth", block: "start"});
     if (a === "campreload") { S.camps = null; drawCampaignsPage(); return loadCampaigns(true); }
+    if (a === "newclips") { if (S.view !== "overview") go("overview"); setTimeout(() => { const i = $("#url") || $("#liveurl"); if (i) { i.focus(); i.scrollIntoView({block: "center"}); } }, 60); return; }
+    if (a === "campline_hide") { lsSet("ck_campline_hide_" + d.slug, "1"); return drawHomeCampaigns(); }
     if (a === "clearrange") { S.preRange = null; return drawAdd(S.view === "overview" ? "hero" : "compact"); }
     if (a === "golivehome") return setAddMode("live");
     if (a === "addmore") { const u = $("#url"); return u && !u.value ? (u.focus(), toast("Paste another link, or drop a file anywhere on the box.")) : $("#file").click(); }

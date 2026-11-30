@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build:wasm": "pnpm --filter @openreel/core build:wasm",
-    "build": "pnpm build:wasm && pnpm --filter @openreel/web exec vite build --base=/studio/ --outDir ../../../web/studio --emptyOutDir",
+    "build": "pnpm build:wasm && node scripts/copy-ffmpeg-core.mjs && pnpm --filter @openreel/web exec vite build --base=/studio/ --outDir ../../../web/studio --emptyOutDir",
     "dev": "pnpm --filter @openreel/web exec vite --base=/studio/",
     "test": "pnpm --filter @openreel/web test:run"
   },

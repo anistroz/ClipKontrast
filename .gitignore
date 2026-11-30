@@ -39,3 +39,4 @@ release-notes.txt
 web/studio/
 editor/node_modules/
 editor/**/node_modules/
+editor/apps/web/public/ffmpeg/

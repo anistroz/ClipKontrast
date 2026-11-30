@@ -4478,3 +4478,7 @@ button.workspace-track-badge:hover {
 
 .workspace-stock-grid.is-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .workspace-stock-grid.is-compact > button > span { height: 52px; }
+
+/* ClipKontrast: the way back to the app, left of the logo */
+.ck-back { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: 6px; border-radius: 7px; color: var(--fg-2); border: 1px solid var(--border); flex: none; }
+.ck-back:hover { color: var(--fg); background: var(--hover); }

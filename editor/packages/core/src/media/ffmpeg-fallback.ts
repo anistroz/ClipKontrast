@@ -1,6 +1,10 @@
 import type { ExportProgress } from "../export/types";
 
-const FFMPEG_CORE_BASE_URL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm";
+// ClipKontrast Studio ships the core with the app (scripts/copy-ffmpeg-core.mjs), so it loads offline and fast;
+// the CDN is only the fallback for a build without it.
+const APP_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
+const FFMPEG_CORE_LOCAL_URL = `${APP_BASE}ffmpeg`;
+const FFMPEG_CORE_CDN_URL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm";
 const FFMPEG_DOWNLOAD_ATTEMPTS = 3;
 
 /**
@@ -12,7 +16,8 @@ async function fetchCoreFile(filename: string, signal: AbortSignal): Promise<Arr
   let lastError: unknown;
   for (let attempt = 1; attempt <= FFMPEG_DOWNLOAD_ATTEMPTS; attempt++) {
     try {
-      const response = await fetch(`${FFMPEG_CORE_BASE_URL}/${filename}`, { signal, ...(attempt > 1 ? { cache: "reload" as const } : {}) });
+      const base = attempt === 1 ? FFMPEG_CORE_LOCAL_URL : FFMPEG_CORE_CDN_URL;
+      const response = await fetch(`${base}/${filename}`, { signal, ...(attempt > 1 ? { cache: "reload" as const } : {}) });
       if (!response.ok) throw new Error(`FFmpeg download failed (${response.status}): ${filename}`);
       const bytes = await response.arrayBuffer();
       const expected = Number(response.headers?.get("content-length"));
