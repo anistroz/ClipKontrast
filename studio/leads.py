@@ -31,7 +31,14 @@ def pricing() -> dict:
             return float(default)
     mode = (config.env("CLIPKONTRAST_CAMPAIGN_FEE_MODE") or "included").strip().lower()
     return {"min_budget": num("CLIPKONTRAST_CAMPAIGN_MIN_BUDGET", 100000), "fee_pct": num("CLIPKONTRAST_CAMPAIGN_FEE_PCT", 30),
-            "fee_mode": mode if mode in ("included", "on_top") else "included", "currency": "INR"}
+            "fee_mode": mode if mode in ("included", "on_top") else "included", "currency": "INR",
+            # the global version of the page takes budgets in US dollars
+            "min_budget_usd": num("CLIPKONTRAST_CAMPAIGN_MIN_BUDGET_USD", 1000)}
+
+
+def money(n, currency="INR") -> str:
+    """A budget in its own currency: $1,000 or ₹1,00,000."""
+    return "$" + f"{int(round(float(n or 0))):,}" if currency == "USD" else inr(n)
 
 
 def inr(n) -> str:
@@ -77,19 +84,21 @@ def submit(data: dict) -> dict:
     except ValueError:
         budget = 0.0
     p = pricing()
-    if not (p["min_budget"] <= budget <= 1e9):
-        raise Refused(f"Campaigns start at {inr(p['min_budget'])}. Please set a budget of at least that.")
+    currency = "USD" if data.get("currency") == "USD" else "INR"
+    least = p["min_budget_usd"] if currency == "USD" else p["min_budget"]
+    if not (least <= budget <= 1e9):
+        raise Refused(f"Campaigns start at {money(least, currency)}. Please set a budget of at least that.")
     try:
         rate = float(data.get("rate")) if str(data.get("rate") or "").strip() else None
     except ValueError:
         rate = None
-    if rate is not None and not (1 <= rate <= 10000):
+    if rate is not None and not ((0.05 <= rate <= 100) if currency == "USD" else (1 <= rate <= 10000)):
         rate = None
     plats = ",".join(x for x in (data.get("platforms") or []) if x in PLATFORMS) if isinstance(data.get("platforms"), list) else ""
     category = data.get("category") if data.get("category") in CATEGORIES else ""
     now = time.time()
     row = dict(t=now, status="new", role=role, name=name, email=email, whatsapp=_clean(data.get("whatsapp"), 30), org=org,
-               links=links, budget=round(budget, 2), rate=rate, platforms=plats, start=_clean(data.get("start"), 40),
+               links=links, budget=round(budget, 2), rate=rate, currency=currency, platforms=plats, start=_clean(data.get("start"), 40),
                duration=_clean(data.get("duration"), 40), category=category, brief=_clean(data.get("brief"), 4000),
                notes="", updated_at=now)
     with db.engine.begin() as c:
@@ -103,7 +112,7 @@ def submit(data: dict) -> dict:
 def _tell(rid, row, admins):
     from . import notices
     who = row["org"] or row["name"]
-    line = f"{who}: {inr(row['budget'])} budget ({ROLES[row['role']]})"
+    line = f"{who}: {money(row['budget'], row.get('currency', 'INR'))} budget ({ROLES[row['role']]})"
     for a, _e in admins:
         try:
             notices.add(a, "campaign_request", f"New campaign request #{rid}", line, "/admin/earn/requests")
@@ -123,7 +132,8 @@ def _tell(rid, row, admins):
 def _row(r) -> dict:
     m = r._mapping                       # (r.t is SQLAlchemy's own "row as a tuple", not the column)
     d = {k: m[k] for k in ("id", "t", "status", "role", "name", "email", "whatsapp", "org", "links", "budget", "rate",
-                                     "platforms", "start", "duration", "category", "brief", "notes", "campaign_id", "updated_at")}
+                                     "platforms", "start", "duration", "category", "brief", "notes", "campaign_id", "updated_at", "currency")}
+    d["currency"] = d["currency"] or "INR"
     d["links"] = [l for l in (d["links"] or "").splitlines() if l]
     d["platforms"] = [p for p in (d["platforms"] or "").split(",") if p]
     d["split"] = split(d["budget"])

@@ -49,6 +49,10 @@ header{position:sticky;top:14px;z-index:40;margin-top:14px}
 .navbar nav a{text-decoration:none;font-size:14.5px;font-weight:500;color:var(--dim);padding:8px 14px;border-radius:999px}
 .navbar nav a:hover{color:var(--text);background:rgba(255,255,255,.06)}
 .navbar .sp{flex:1}
+.rgb{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:none;color:var(--dim);font:600 13px inherit;font-family:inherit;cursor:pointer;flex:none}
+.rgb:hover{color:var(--text)}.rgb svg{width:16px;height:16px;fill:currentColor}
+.rgf button{background:none;border:0;padding:0;color:var(--dim);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;margin-left:6px}.rgf button.on{color:var(--text);text-decoration:none;font-weight:600}
+@media (max-width:640px){.rgb .rgl{display:none}.rgb{padding:0 9px}}
 .who{display:flex;padding:4px;border-radius:999px;border:1px solid var(--line2);background:rgba(0,0,0,.25)}
 .who a{text-decoration:none;font-size:13.5px;font-weight:600;padding:7px 14px;border-radius:999px;color:var(--dim);display:flex;align-items:center;gap:7px;white-space:nowrap}
 .who a i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.6}
@@ -254,6 +258,7 @@ footer a{color:var(--dim);text-decoration:none;margin-left:18px}
     <a class="logo" href="/" aria-label="ClipKontrast home"><img src="/brand/logo-light.svg" alt="ClipKontrast"></a>
     <nav aria-label="Sections"><a href="#creators">Results</a><a href="#how">How it works</a><a href="#handled">What we handle</a><a href="#faq">FAQ</a></nav>
     <span class="sp"></span>
+    <button class="rgb" type="button" id="rgb" title="India or Global"></button>
     <div class="who" role="navigation" aria-label="Who you are"><a href="/earn"><i></i><span class="long">For </span>Clippers</a><a class="on" href="/launch" aria-current="page"><i></i><span class="long">For Creators &amp; </span>Brands</a></div>
     <a class="btn sm hide-s talk" href="#start" hidden>Talk to us</a><a class="btn sm primary hide-s" href="#start">Launch a campaign</a>
   </div></header>
@@ -329,7 +334,7 @@ footer a{color:var(--dim);text-decoration:none;margin-left:18px}
       <div class="list">
         <div class="reveal"><svg viewBox="0 0 256 256"><path d="M208,40H48A16,16,0,0,0,32,56v58.77c0,89.61,75.82,119.34,91,124.39a15.53,15.53,0,0,0,10,0c15.2-5.05,91-34.78,91-124.39V56A16,16,0,0,0,208,40Zm-34.32,69.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></svg><span><b>Every clip verified</b>Right channel, right tag, posted on time.</span></div>
         <div class="reveal"><svg viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm-8,56a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm8,104a12,12,0,1,1,12-12A12,12,0,0,1,128,184Z"/></svg><span><b>Fraud checks</b>Fake views and reuploads are caught before payout.</span></div>
-        <div class="reveal"><svg viewBox="0 0 256 256"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,48H32V64H224Z"/></svg><span><b>Clipper payouts</b>We pay every clipper by UPI. No admin for you.</span></div>
+        <div class="reveal"><svg viewBox="0 0 256 256"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,48H32V64H224Z"/></svg><span><b>Clipper payouts</b><span id="payLine">We pay every clipper by UPI. No admin for you.</span></span></div>
         <div class="reveal"><svg viewBox="0 0 256 256"><path d="M232,208a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V48a8,8,0,0,1,16,0v94.37L90.73,98a8,8,0,0,1,10.07-.38l58.81,44.11L218.73,90a8,8,0,1,1,10.54,12l-64,56a8,8,0,0,1-10.07.38L96.39,114.29,40,163.63V200H224A8,8,0,0,1,232,208Z"/></svg><span><b>Reports</b>Clips posted and views delivered, as they come in.</span></div>
         <div class="reveal"><svg viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm40,112H136v32a8,8,0,0,1-16,0V136H88a8,8,0,0,1,0-16h32V88a8,8,0,0,1,16,0v32h32a8,8,0,0,1,0,16Z"/></svg><span><b>Brief &amp; best moments</b>We study your streams and tell clippers what to clip.</span></div>
         <div class="reveal"><svg viewBox="0 0 256 256"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM104,176H72V144h32Zm0-48H72V96h32Zm80,48H120V144h64Zm0-48H120V96h64Z"/></svg><span><b>Featured everywhere</b>On our Earn page and inside the ClipKontrast app.</span></div>
@@ -389,7 +394,7 @@ footer a{color:var(--dim);text-decoration:none;margin-left:18px}
     <div class="kick mono reveal"><i></i>FAQ</div>
     <h2 class="reveal">Questions</h2>
     <div class="faqgrid"><div class="faq">
-      <details class="reveal"><summary>Who are the clippers?</summary><p>Creators of short videos across India who use ClipKontrast's free clip-maker. They join your campaign, make clips from your streams, and post them on their own YouTube, Instagram and X accounts.</p></details>
+      <details class="reveal"><summary>Who are the clippers?</summary><p id="faqWho">Creators of short videos across India who use ClipKontrast's free clip-maker. They join your campaign, make clips from your streams, and post them on their own YouTube, Instagram and X accounts.</p></details>
       <details class="reveal"><summary>How are views checked?</summary><p>Every clip sent in is checked before anyone is paid: that it's from the clipper's own account, posted after the campaign started, with the right tag. YouTube views are read from YouTube itself; Instagram and X views from the post's insights. Clips that break the rules or show fake views are rejected.</p></details>
       <details class="reveal"><summary>Is the ClipKontrast app still free?</summary><p>Yes. The ClipKontrast clip maker is free for everyone who clips, and it stays free. Campaigns are paid by the creators and brands who launch them, and that money goes to the clippers who make the clips.</p></details>
       <details class="reveal"><summary>What's the minimum budget?</summary><p id="faqMin">Campaigns start at ₹1,00,000.</p></details>
@@ -404,48 +409,85 @@ footer a{color:var(--dim);text-decoration:none;margin-left:18px}
   <div class="final reveal"><h2>Ready to be <span class="serif lime">everywhere</span>?</h2><p>Tell us about your campaign. We'll take it from there.</p>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn primary" href="#start">Launch a campaign</a><a class="btn talk" href="#start" hidden>Book a call on WhatsApp</a></div></div>
 
-  <footer><span>© ClipKontrast</span><span><a href="/earn">For clippers</a><a href="/download">Clip maker</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="/contact">Contact</a></span></footer>
+  <footer><span>© ClipKontrast · <span class="rgf" id="rgf"></span></span><span><a href="/earn">For clippers</a><a href="/download">Clip maker</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="/contact">Contact</a></span></footer>
 </div>
 <script>
 document.documentElement.classList.add("js");
 const $ = s => document.querySelector(s);
-const inr = n => "₹" + Math.round(Number(n) || 0).toLocaleString("en-IN");
-const short = n => n >= 1e7 ? (n / 1e7).toFixed(1).replace(/\.0$/, "") + " Cr" : n >= 1e5 ? (n / 1e5).toFixed(n < 1e6 ? 1 : 0).replace(/\.0$/, "") + " L" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n || 0));
-let P = {min_budget: 100000, fee_pct: 30, fee_mode: "included"};
+// India or Global, the same way as the Earn page (and the same saved choice): India in rupees, lakh and crore; the
+// global version takes budgets in US dollars and shows the real numbers in K and M, past spend in dollars
+const RKEY = "ck-region", USD_INR = 88;
+const G = (() => {
+  const q = new URLSearchParams(location.search).get("region");
+  if (q === "in" || q === "global") { try { localStorage.setItem(RKEY, q); } catch {} return q === "global"; }
+  let v = ""; try { v = localStorage.getItem(RKEY) || ""; } catch {}
+  if (v === "in" || v === "global") return v === "global";
+  return !/^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+})();
+const GLOBE = '<svg viewBox="0 0 256 256" aria-hidden="true"><path d="M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm87.62,96H175.79C174,83.49,159.94,57.67,148.41,42.4A88.19,88.19,0,0,1,215.63,120ZM96.23,136h63.54c-2.31,41.61-22.23,67.11-31.77,77C118.45,203.1,98.54,177.6,96.23,136Zm0-16C98.54,78.39,118.46,52.89,128,43c9.55,9.93,29.46,35.43,31.77,77Zm11.36-77.6C96.060,57.67,82,83.49,80.21,120H40.37A88.19,88.19,0,0,1,107.59,42.4ZM40.37,136H80.21c1.82,36.51,15.85,62.33,27.38,77.6A88.19,88.19,0,0,1,40.37,136Zm108,77.6c11.53-15.27,25.56-41.09,27.38-77.6h39.84A88.19,88.19,0,0,1,148.41,213.6Z"/></svg>';
+function goRegion(r) { try { localStorage.setItem(RKEY, r); } catch {} const u = new URL(location.href); u.searchParams.delete("region"); location.replace(u.toString()); }
+$("#rgb").innerHTML = GLOBE + `<span class="rgl">${G ? "Global" : "India"}</span>`;
+$("#rgb").title = G ? "Showing the global version (US dollars). Switch to India" : "Showing the India version (rupees). Switch to Global";
+$("#rgb").addEventListener("click", () => goRegion(G ? "in" : "global"));
+$("#rgf").innerHTML = [["in", "India"], ["global", "Global"]].map(([r, l]) => `<button type="button" class="${(r === "global") === G ? "on" : ""}" data-r="${r}">${l}</button>`).join(" · ");
+$("#rgf").addEventListener("click", e => { const b = e.target.closest("button"); if (b && (b.dataset.r === "global") !== G) goRegion(b.dataset.r); });
+const shortG = n => n >= 1e9 ? (n / 1e9).toFixed(1).replace(/\.0$/, "") + "B" : n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n || 0));
+const usd = n => "$" + (n >= 1e5 ? shortG(n) : Math.round(Number(n) || 0).toLocaleString("en-US"));
+// a budget or rate the visitor types (dollars on the global version)
+const inr = n => G ? usd(n) : "₹" + Math.round(Number(n) || 0).toLocaleString("en-IN");
+// money a campaign already had or spent (stored in rupees): in dollars on the global version
+const cash = n => G ? usd((Number(n) || 0) / USD_INR) : "₹" + Math.round(Number(n) || 0).toLocaleString("en-IN");
+const rate$ = n => G ? "$" + Number(n).toFixed(2).replace(/\.00$/, "") : "₹" + Math.round(n);
+const nloc = n => Number(n || 0).toLocaleString(G ? "en-US" : "en-IN");
+const short = n => G ? shortG(n) : n >= 1e7 ? (n / 1e7).toFixed(1).replace(/\.0$/, "") + " Cr" : n >= 1e5 ? (n / 1e5).toFixed(n < 1e6 ? 1 : 0).replace(/\.0$/, "") + " L" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n || 0));
+let P = {min_budget: 100000, fee_pct: 30, fee_mode: "included", min_budget_usd: 1000};
+const MIN = () => G ? P.min_budget_usd : P.min_budget;
+if (G) {
+  // the sliders, the budget box and the words that were written for India
+  document.documentElement.lang = "en-US";
+  Object.assign($("#rB"), {min: 1000, max: 25000, step: 500, value: 1000});
+  Object.assign($("#rR"), {min: 0.25, max: 3, step: 0.05, value: 1});
+  Object.assign($("#budget"), {min: 1000, step: 500, value: 1000}); $("#budget").setAttribute("aria-label", "Budget in US dollars");
+  $("#rate").placeholder = "$1"; $("#rate").step = "0.05";
+  document.querySelector("#lf [name=whatsapp]").placeholder = "+1 555 123 4567";
+  $("#payLine").textContent = "We pay every clipper. No admin for you.";
+  $("#faqWho").textContent = "Short-video creators who use ClipKontrast's free clip maker. They join your campaign, make clips from your streams, and post them on their own YouTube, Instagram, X and TikTok accounts.";
+}
 function split(b) {
   const pct = Math.max(0, Math.min(90, P.fee_pct)) / 100;
   return P.fee_mode === "on_top" ? {pool: b, fee: b * pct, total: b * (1 + pct)} : {pool: b * (1 - pct), fee: b * pct, total: b};
 }
 function calc() {
   const b = Number($("#rB").value), r = Number($("#rR").value), s = split(b);
-  $("#cB").textContent = inr(b); $("#cR").textContent = inr(r);
+  $("#cB").textContent = inr(b); $("#cR").textContent = G ? rate$(r) : inr(r);
   $("#cV").textContent = short(s.pool / r * 1000);
 }
 $("#rB").addEventListener("input", () => { $("#budget").value = $("#rB").value; markBudget(); calc(); });
 $("#rR").addEventListener("input", () => { $("#rate").value = $("#rR").value; calc(); });
-const PRESETS = [100000, 200000, 500000, 1000000];
+const PRESETS = G ? [1000, 2500, 5000, 10000] : [100000, 200000, 500000, 1000000];
 function markBudget() { document.querySelectorAll("#budgets button").forEach(b => b.classList.toggle("on", Number(b.dataset.v) === Number($("#budget").value))); }
-$("#budgets").innerHTML = PRESETS.map(v => `<button type="button" data-v="${v}">${short(v).replace(" L", " lakh")}</button>`).join("");
+$("#budgets").innerHTML = PRESETS.map(v => `<button type="button" data-v="${v}">${G ? usd(v).replace(",000", "K").replace(",500", ".5K") : short(v).replace(" L", " lakh")}</button>`).join("");
 $("#budgets").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $("#budget").value = b.dataset.v; $("#rB").value = b.dataset.v; markBudget(); calc(); });
-$("#budget").addEventListener("input", () => { const v = Number($("#budget").value); if (v >= 100000) { $("#rB").value = Math.min(2500000, v); calc(); } markBudget(); });
-$("#rate").addEventListener("input", () => { const v = Number($("#rate").value); if (v >= 10 && v <= 60) { $("#rR").value = v; calc(); } });
+$("#budget").addEventListener("input", () => { const v = Number($("#budget").value); if (v >= MIN()) { $("#rB").value = Math.min(G ? 25000 : 2500000, v); calc(); } markBudget(); });
+$("#rate").addEventListener("input", () => { const v = Number($("#rate").value); if (G ? v >= 0.25 && v <= 3 : v >= 10 && v <= 60) { $("#rR").value = v; calc(); } });
 document.querySelectorAll('input[name=role]').forEach(i => i.addEventListener("change", () => { $("#orgL").textContent = i.value === "creator" ? "Channel name *" : i.value === "brand" ? "Brand name *" : "Agency / client name *"; }));
 markBudget(); calc();
 fetch("/api/public/launch").then(r => r.ok ? r.json() : null).then(d => {
   if (!d) return;
   P = d.pricing || P; calc();
-  $("#faqMin").textContent = `Campaigns start at ${inr(P.min_budget)}.`;
-  $("#budget").min = P.min_budget; $("#rB").min = P.min_budget;
+  $("#faqMin").textContent = `Campaigns start at ${inr(MIN())}.`;
+  $(".launch .fine") && ($(".launch .fine").textContent = `No payment now. We'll talk first, then send the plan. Campaigns start at ${inr(MIN())}.`);
+  $("#budget").min = MIN(); $("#rB").min = MIN();
   $("#category").innerHTML = '<option value="">Choose</option>' + (d.categories || []).map(c => `<option>${c}</option>`).join("");
   $("#plats").innerHTML = Object.entries(d.platforms || {}).map(([k, v]) => `<label><input type="checkbox" name="platforms" value="${k}" ${k !== "tiktok" ? "checked" : ""}>${v}</label>`).join("");
   const wa = (d.contact || {}).whatsapp;
   if (wa) document.querySelectorAll(".talk").forEach(a => { a.hidden = false; a.href = `https://wa.me/${wa}?text=${encodeURIComponent("Hi! I'd like to launch a clipping campaign with ClipKontrast.")}`; a.target = "_blank"; a.rel = "noopener"; });
   const s = d.stats || {};
-  if (s.clippers) $("#sClippers").textContent = Number(s.clippers).toLocaleString("en-IN") + "+";
+  if (s.clippers) $("#sClippers").textContent = nloc(s.clippers) + "+";
   $("#proof").hidden = !(s.views >= 100000);      // shown only with a counted number behind it
   if (s.views) { $("#sViews").textContent = short(s.views) + "+"; $("#pViews").textContent = short(s.views) + "+"; }
   else { $("#sViews").textContent = s.live ? String(s.live) : "New"; $("#sViews").nextElementSibling.textContent = s.live ? "campaigns live now" : "campaigns every month"; }
-  if (s.ended_budget || s.live) $("#sCamp").textContent = s.ended_budget ? short(s.ended_budget).replace(/^/, "₹") + "+" : "Live now";
+  if (s.ended_budget || s.live) $("#sCamp").textContent = s.ended_budget ? (G ? cash(s.ended_budget) : short(s.ended_budget).replace(/^/, "₹")) + "+" : "Live now";
 }).catch(() => {});
 $("#lf").addEventListener("submit", async e => {
   e.preventDefault();
@@ -457,7 +499,8 @@ $("#lf").addEventListener("submit", async e => {
   if (!data.name || data.name.trim().length < 2) return fail("Please tell us your name.");
   if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(data.email || "")) return fail("Please give an email address we can reply to.");
   if (!(data.org || "").trim() && !(data.links || "").trim()) return fail("Please add your channel or brand name, or a link to it.");
-  if (Number(data.budget) < P.min_budget) return fail(`Campaigns start at ${inr(P.min_budget)}.`);
+  if (Number(data.budget) < MIN()) return fail(`Campaigns start at ${inr(MIN())}.`);
+  data.currency = G ? "USD" : "INR";
   go.disabled = true; go.style.opacity = .7;
   try {
     const r = await fetch("/api/public/campaign-request", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
@@ -497,23 +540,25 @@ document.querySelector(".dots").addEventListener("click", e => { const b = e.tar
 step(0);
 // the campaign that's live now, with its real numbers
 const AD_CPM = 100;     // ₹ per 1,000 impressions: a typical Instagram Reels ad rate in India (about ₹45–140)
+const AD_CPM_USD = 8;   // $ per 1,000 impressions: a typical Instagram Reels ad rate in the US (about $5–12)
 function drawVs(ended) {
   // the finished campaign that did the most per rupee, if it reported its views
   const best = (ended || []).filter(c => c.views > 0 && c.budget >= 50000).sort((a, b) => b.views / b.budget - a.views / a.budget)[0];
   if (!best) return;
-  const ads = best.budget / AD_CPM * 1000, x = best.views / ads;
+  const ads = G ? best.budget / USD_INR / AD_CPM_USD * 1000 : best.budget / AD_CPM * 1000, x = best.views / ads;
   if (x < 1.5) return;                  // only said when the difference is real
   const big = innerWidth <= 640 ? 200 : 280;
   $("#adOrb").style.width = $("#adOrb").style.height = Math.max(70, Math.round(big * Math.sqrt(ads / best.views))) + "px";
   $("#ckOrb").style.width = $("#ckOrb").style.height = big + "px";
-  $("#adAmt").textContent = $("#ckAmt").textContent = inr(best.budget);
+  $("#adAmt").textContent = $("#ckAmt").textContent = cash(best.budget);
   $("#adBig").innerHTML = `≈ ${short(ads)}<small>impressions</small>`;
   $("#ckBig").innerHTML = `${short(best.views)}<small>views</small>`;
   $("#ckLbl").textContent = "One ClipKontrast campaign";
   $("#vsX").textContent = `${x >= 10 ? Math.round(x) : x.toFixed(1).replace(/\.0$/, "")}× the reach`;
   $("#whyH").innerHTML = `Same budget. <span class="serif">${x >= 10 ? Math.round(x) : x.toFixed(1).replace(/\.0$/, "")}× the views.</span>`;
-  $("#whySub").textContent = `What ${inr(best.budget)} did on one ClipKontrast campaign, next to the same money spent on ads.`;
-  $("#vsNote").textContent = `Paid ads: ${inr(best.budget)} at ₹${AD_CPM} per 1,000 impressions, a typical rate for Instagram Reels ads in India (about ₹45–140). ClipKontrast: the views reported for ${best.title}.`;
+  $("#whySub").textContent = `What ${cash(best.budget)} did on one ClipKontrast campaign, next to the same money spent on ads.`;
+  $("#vsNote").textContent = G ? `Paid ads: ${cash(best.budget)} at $${AD_CPM_USD} per 1,000 impressions, a typical rate for Instagram Reels ads in the US (about $5–12). ClipKontrast: the views reported for ${best.title}, a campaign run in India (₹${Math.round(best.budget).toLocaleString("en-IN")}, shown in dollars at ₹${USD_INR} to $1).`
+    : `Paid ads: ${inr(best.budget)} at ₹${AD_CPM} per 1,000 impressions, a typical rate for Instagram Reels ads in India (about ₹45–140). ClipKontrast: the views reported for ${best.title}.`;
   for (const id of ["adAmt", "ckAmt", "adBig", "ckBig", "vsX", "whySub", "vsNote"]) $("#" + id).hidden = false;
   for (const id of ["adH", "ckH"]) $("#" + id).hidden = true;
 }
@@ -522,8 +567,8 @@ fetch("/api/earn/public/app").then(r => r.ok ? r.json() : null).then(d => {
   const c = d && (d.live || []).find(x => x.state === "open"); if (!c) return;
   $("#live").hidden = false;
   $("#lvTitle").textContent = c.title; $("#lvSub").textContent = c.tagline || (c.creator_name ? "With " + c.creator_name : "");
-  $("#lvPool").textContent = inr(c.budget); $("#lvClippers").textContent = Number(c.clippers || 0).toLocaleString("en-IN");
-  $("#lvClips").textContent = Number(c.clips || 0).toLocaleString("en-IN"); $("#lvRate").textContent = inr(c.rate_per_1k);
+  $("#lvPool").textContent = cash(c.budget); $("#lvClippers").textContent = nloc(c.clippers);
+  $("#lvClips").textContent = nloc(c.clips); $("#lvRate").textContent = G ? "$" + (c.rate_per_1k / USD_INR).toFixed(2) : cash(c.rate_per_1k);
   $("#lvArt").innerHTML = c.cover ? `<img src="${c.cover}" alt="">` : `<div class="gen">${(c.creator_name || c.title).slice(0, 2).toUpperCase()}</div>`;
   document.querySelectorAll("#live .reveal").forEach(el => el.classList.add("in"));
 }).catch(() => {});

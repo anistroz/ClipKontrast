@@ -766,6 +766,36 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
 .lb-row.me{background:var(--soft);border-radius:10px}
 .lb.week .lb-row{grid-template-columns:44px minmax(0,1fr) auto 110px 90px}
 @media (max-width:900px){.lvbox{grid-template-columns:1fr}.lvbadges{justify-content:flex-start}.bgrid,.ladder{grid-template-columns:repeat(2,1fr)}.lb.week .lb-row{grid-template-columns:36px minmax(0,1fr) auto 80px}.lb.week .hide-s{display:none}}
+/* India or Global: the switch in the header and what only the global version shows */
+header.nav .rg{position:relative;flex:none}
+header.nav .rg>button{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.28);color:#E9E0DA;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
+header.nav .rg>button:hover{color:#fff;border-color:rgba(255,255,255,.24)}
+header.nav .rg>button svg{width:16px;height:16px;fill:currentColor;opacity:.85}
+header.nav .rg-menu{position:absolute;right:0;top:44px;min-width:230px;background:#1E1612;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.45);z-index:60}
+header.nav .rg-menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:0;background:none;color:#F4EEEA;font-family:inherit;cursor:pointer}
+header.nav .rg-menu button:hover{background:rgba(255,255,255,.06)}
+header.nav .rg-menu button b{font-size:14px}header.nav .rg-menu button span{font-size:12px;color:#A99A91}
+header.nav .rg-menu button.on b:after{content:" ✓";color:#C6F432}
+@media (max-width:1060px){header.nav .rg>button{padding:0 9px}header.nav .rg>button .rgl{display:none}}
+@media (max-width:760px){header.nav .rg{display:none}}   /* on a phone it is in the menu and the footer */
+.mnav-rg{display:flex;gap:8px;padding:12px 0 4px}.mnav-rg button{flex:1;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:none;color:#F4EEEA;font:600 14px inherit;font-family:inherit}
+.mnav-rg button.on{background:rgba(198,244,50,.14);color:#C6F432;border-color:rgba(198,244,50,.4)}
+.nf-rg{display:inline-flex;gap:6px;align-items:center}.nf-rg button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.nf-rg button.on{color:#C6F432;text-decoration:none;font-weight:600}
+.gwait{margin-top:36px;display:grid;grid-template-columns:1.25fr 1fr;gap:0;border-radius:var(--r-lg);overflow:hidden;background:var(--frame);color:var(--frame-text);border:1px solid var(--frame-3)}
+.gwait-l{padding:40px 40px 36px}.gwait-l .kicker{color:var(--brand)}
+.gwait-l h3{font-size:34px;line-height:1.08;letter-spacing:-1px;margin:14px 0 0}.gwait-l h3 span{color:var(--brand)}
+.gwait-l p{color:var(--frame-dim);font-size:16px;line-height:1.55;margin:14px 0 0;max-width:520px}
+.gwait-l .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.gwait-r{padding:36px 36px;background:linear-gradient(160deg,rgba(198,244,50,.16),rgba(198,244,50,.02) 70%);border-left:1px solid var(--frame-line);display:grid;gap:18px;align-content:center}
+.gwait-r div b{display:block;font-size:34px;letter-spacing:-1px;color:var(--brand);line-height:1}.gwait-r div span{display:block;font-size:14px;color:var(--frame-dim);margin-top:6px}
+.proof-head{margin-top:56px}.proof-head h3{font-size:24px;margin:10px 0 0;letter-spacing:-.5px}.proof-head p{color:var(--dim);margin:6px 0 0}
+.proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:22px}
+.pf{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:var(--r-lg);padding:14px;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.pf:hover{border-color:var(--line-2)}
+.pf .pfa{width:96px;height:96px;border-radius:12px;overflow:hidden;flex:none;background:var(--muted)}.pf .pfa img,.pf .pfa .gen{width:100%;height:100%;object-fit:cover;display:block}
+.pf small{color:var(--faint);font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase}.pf h4{margin:4px 0 8px;font-size:17px;line-height:1.2}
+.pf .pfs{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--dim)}.pf .pfs b{color:var(--text);font-size:15px;margin-right:3px}
+@media (max-width:860px){.gwait{grid-template-columns:1fr}.gwait-r{border-left:0;border-top:1px solid var(--frame-line);grid-template-columns:repeat(3,1fr);padding:24px}.gwait-r div b{font-size:24px}.gwait-l{padding:28px 24px}.gwait-l h3{font-size:27px}}
 </style>
 </head>
 <body>
@@ -775,6 +805,7 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
     <a href="#how">How it works</a><a href="#campaigns">Campaigns</a><a class="nv-x" href="#leaderboard">Leaderboard</a><a href="#faq">FAQ</a>
   </nav>
   <span class="sp"></span>
+  <div class="rg" id="rg"></div>
   <div class="who" role="navigation" aria-label="Who you are"><a class="on" href="/earn" aria-current="page"><i></i><span class="long">For </span>Clippers</a><a href="/launch"><i></i><span class="long">For </span>Brands</a></div>
   <div class="right" id="navRight">
     <a class="signin" href="/login?next=%2Fearn">Sign in</a>
@@ -784,6 +815,7 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
 </div>
 <div class="mnav" id="mnav" hidden>
   <a href="#how">How it works</a><a href="#campaigns">Campaigns</a><a href="#leaderboard">Leaderboard</a><a href="#faq">FAQ</a><a href="/download">Download the app</a><a href="/launch">For brands: launch a campaign</a>
+  <div class="mnav-rg" id="mnavRg"></div>
   <div class="mnav-auth" id="mnavAuth"><a class="btn" href="/login?next=%2Fearn">Sign in</a><a class="btn primary" href="/signup?next=%2Fearn%23me">Start earning</a></div>
 </div></header>
 
@@ -981,7 +1013,7 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
     <div><h4>For brands</h4><ul><li><a href="/launch">Launch a campaign</a></li><li><a href="/launch#how">How it works</a></li><li><a href="/launch#handled">What we handle</a></li><li><a href="/launch#creators">Creators we've scaled</a></li></ul></div>
     <div><h4>Legal</h4><ul><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/acceptable-use">Acceptable use</a></li><li><a href="/refunds">Refunds</a></li><li><a href="/contact">Contact</a></li></ul></div>
   </div>
-  <div class="nf-bot"><span>© <span id="yr"></span> ClipKontrast</span><span>Example clips on this site come from public streams and are credited to their creators. ClipKontrast isn't affiliated with or endorsed by them.</span></div>
+  <div class="nf-bot"><span>© <span id="yr"></span> ClipKontrast · <span class="nf-rg" id="nfRg"></span></span><span>Example clips on this site come from public streams and are credited to their creators. ClipKontrast isn't affiliated with or endorsed by them.</span></div>
   <div class="nf-word" aria-hidden="true">ClipKontrast</div>
 </div></footer>
 
@@ -993,8 +1025,41 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const inr = (n, d = 0) => "₹" + Number(n || 0).toLocaleString("en-IN", {maximumFractionDigits: d, minimumFractionDigits: d});
 const inr2 = n => inr(n, Number(n) % 1 ? 2 : 0);
-const num = n => Number(n || 0).toLocaleString("en-IN");
-const short = n => n >= 1e7 ? (n / 1e7).toFixed(1).replace(/\.0$/, "") + " Cr" : n >= 1e5 ? (n / 1e5).toFixed(n < 1e6 ? 2 : 1).replace(/\.?0+$/, "") + " L" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(n || 0);
+// ---------------------------------------------------------------- India or Global
+// One site, two versions. India: rupees, lakh and crore, UPI and the campaigns running now. Global: the same real
+// numbers in K and M, past spend in dollars, and the waitlist for campaigns paid in US dollars (a rupee campaign pays
+// by UPI, so it's for clippers in India and isn't offered to the rest of the world). Picked from ?region=, then the
+// visitor's own choice, then (for someone signed in) the one saved with their profile, then their time zone.
+const RKEY = "ck-region";
+const USD_INR = 88;                                     // rupees in a dollar, to show past spend in dollars (rounded)
+const RG = (() => {
+  const q = new URLSearchParams(location.search).get("region");
+  if (q === "in" || q === "global") { try { localStorage.setItem(RKEY, q); } catch {} return {r: q, chosen: true}; }
+  let saved = ""; try { saved = localStorage.getItem(RKEY) || ""; } catch {}
+  if (saved === "in" || saved === "global") return {r: saved, chosen: true};
+  const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+  return {r: /^Asia\/(Kolkata|Calcutta)$/.test(tz) ? "in" : "global", chosen: false};
+})();
+const G = () => RG.r === "global";
+const LOC = () => G() ? "en-US" : "en-IN";
+const num = n => Number(n || 0).toLocaleString(LOC());
+const shortG = n => n >= 1e9 ? (n / 1e9).toFixed(1).replace(/\.0$/, "") + "B" : n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(Math.round(n || 0));
+const short = n => G() ? shortG(n) : n >= 1e7 ? (n / 1e7).toFixed(1).replace(/\.0$/, "") + " Cr" : n >= 1e5 ? (n / 1e5).toFixed(n < 1e6 ? 2 : 1).replace(/\.?0+$/, "") + " L" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(n || 0);
+const usd = n => "$" + (n >= 1e4 ? shortG(n) : Math.round(n || 0).toLocaleString("en-US"));
+// money already spent or earned (budgets, payouts): rupees in India, the same amount in dollars for the world
+const cash = n => G() ? usd((Number(n) || 0) / USD_INR) : inr(n);
+// a global visitor's own money in the examples: an example rate in dollars (the real rates come with the campaigns)
+const cur = n => G() ? "$" + Number(n || 0).toLocaleString("en-US", {maximumFractionDigits: n < 10 && n % 1 ? 2 : 0}) : inr(n);
+function setRegion(r) {
+  try { localStorage.setItem(RKEY, r); } catch {}
+  const u = new URL(location.href); u.searchParams.delete("region");
+  if (S.user) api("/api/earn/region", {method: "PUT", body: {region: r}}).catch(() => {}).finally(() => location.replace(u.toString()));
+  else location.replace(u.toString());
+}
+// signed in with nothing done in a rupee campaign yet, on the global version: on the waitlist for USD campaigns
+const GW = () => G() && S.me && !S.me.submissions.length && !S.me.joined.length;
+// the campaigns this visitor can join: none of the rupee ones on the global version
+const openCamps = () => G() && !(S.me && (S.me.submissions.length || S.me.joined.length)) ? [] : S.data.campaigns.filter(c => c.open);
 // a campaign's important note, in a yellow box (the Send a clip form shows the one of the campaign picked)
 const subNotice = n => n ? `<div class="note warn camp-notice" style="margin-bottom:14px"><b>Important</b><span>${esc(n)}</span></div>` : "";
 const PLAT = {youtube: ["YouTube Shorts", "#FF3B30"], instagram: ["Instagram Reels", "#D62976"], x: ["X", "#211813"], tiktok: ["TikTok", "#25F4EE"]};
@@ -1023,7 +1088,7 @@ function until(t) {
   const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
   return d ? `${d}d ${h}h left` : h ? `${h}h ${m}m left` : `${m}m left`;
 }
-const date = t => t ? new Date(t * 1000).toLocaleDateString("en-IN", {day: "numeric", month: "short"}) : "";
+const date = t => t ? new Date(t * 1000).toLocaleDateString(LOC(), {day: "numeric", month: "short"}) : "";
 const ago = t => { const s = Date.now() / 1000 - t; return s < 3600 ? Math.max(1, Math.floor(s / 60)) + "m ago" : s < 86400 ? Math.floor(s / 3600) + "h ago" : Math.floor(s / 86400) + "d ago"; };
 function signupHref(next) { return (S.data && S.data.accounts === false) ? next : "/signup?next=" + encodeURIComponent(next); }
 
@@ -1079,8 +1144,8 @@ function doneCard(c) {
       <div class="by">${esc(c.creator_name || "ClipKontrast campaign")}</div>
       <h4>${esc(c.title)}</h4>
       ${sc.views ? `<div class="done-big"><b>${short(sc.views)}</b><span>views delivered</span></div>
-      <div class="done-stats">${sc.clips ? `<span><b>${num(sc.clips)}</b>clips</span>` : ""}${sc.clippers ? `<span><b>${num(sc.clippers)}</b>clippers</span>` : ""}${sc.budget ? `<span><b>${inr(sc.budget)}</b>budget</span>` : ""}</div>
-      ${split(sc)}` : `<div class="done-big"><b class="soon-num">Results</b><span>coming soon</span></div>${sc.budget ? `<div class="done-stats"><span><b>${inr(sc.budget)}</b>budget</span></div>` : ""}`}
+      <div class="done-stats">${sc.clips ? `<span><b>${num(sc.clips)}</b>clips</span>` : ""}${sc.clippers ? `<span><b>${num(sc.clippers)}</b>clippers</span>` : ""}${sc.budget ? `<span><b>${cash(sc.budget)}</b>budget</span>` : ""}</div>
+      ${split(sc)}` : `<div class="done-big"><b class="soon-num">Results</b><span>coming soon</span></div>${sc.budget ? `<div class="done-stats"><span><b>${cash(sc.budget)}</b>budget</span></div>` : ""}`}
     </div>
   </button>`;
 }
@@ -1098,9 +1163,10 @@ function drawShowcase(c) {
         ${sc.views ? `<div><b>${short(sc.views)}</b><span>Views</span></div>` : ""}
         ${sc.clips ? `<div><b>${num(sc.clips)}</b><span>Clips posted</span></div>` : ""}
         ${sc.clippers ? `<div><b>${num(sc.clippers)}</b><span>Clippers</span></div>` : ""}
-        ${sc.budget ? `<div><b>${inr(sc.budget)}</b><span>Budget</span></div>` : ""}
+        ${sc.budget ? `<div><b>${cash(sc.budget)}</b><span>Budget</span></div>` : ""}
       </div>
-      ${sc.per_1k ? `<div class="show-cpm">Every <b>₹1</b> of budget brought <b>${num(Math.round(sc.views / sc.budget))}</b> views: about <b>${inr(sc.per_1k, sc.per_1k < 10 ? 2 : 0)}</b> per 1,000 views.</div>` : ""}
+      ${sc.per_1k ? (G() ? `<div class="show-cpm">Every <b>$1</b> of budget brought <b>${num(Math.round(sc.views / sc.budget * USD_INR))}</b> views: about <b>$${(sc.per_1k / USD_INR).toFixed(2)}</b> per 1,000 views.</div>`
+        : `<div class="show-cpm">Every <b>₹1</b> of budget brought <b>${num(Math.round(sc.views / sc.budget))}</b> views: about <b>${inr(sc.per_1k, sc.per_1k < 10 ? 2 : 0)}</b> per 1,000 views.</div>`) : ""}
       ${split(sc) ? `<h4>Where the views came from</h4>${split(sc)}` : ""}
       ${sc.top_views ? `<div class="show-note"><b>${short(sc.top_views)}</b> views on the best clip alone.</div>` : ""}
       ${c.tagline ? `<p class="sub" style="margin-top:18px">${esc(c.tagline)}</p>` : ""}
@@ -1180,7 +1246,34 @@ function card(c) {
     <div class="foot"><span><b>${num(c.clippers)}</b> clippers · <b>${num(c.clips)}</b> clips</span><span>${(S.me?.joined || []).includes(c.id) && c.open ? `<span class="jn">✓ Joined</span> · ` : ""}${stateLine(c)}</span></div>
   </button>`;
 }
+function proofCard(c) {
+  const sc = c.state === "ended" ? (c.showcase || {}) : {}, views = sc.views || c.views || 0, clips = sc.clips || c.clips || 0, people = sc.clippers || c.clippers || 0;
+  const art = c.cover ? `<img src="${esc(c.cover)}" alt="">` : `<div class="gen" style="background:${esc(c.accent)}"></div>`;
+  const inner = `<div class="pfa">${art}</div><div><small>${c.state === "ended" ? "✓ Completed" : "Live in India"}</small><h4>${esc(c.title)}</h4>
+    <div class="pfs">${views ? `<span><b>${short(views)}</b>views</span>` : ""}${people ? `<span><b>${num(people)}</b>clippers</span>` : ""}${clips ? `<span><b>${num(clips)}</b>clips</span>` : ""}</div></div>`;
+  return c.state === "ended" ? `<button class="pf reveal" data-open="${esc(c.slug)}">${inner}</button>` : `<div class="pf reveal" style="cursor:default">${inner}</div>`;
+}
+function drawCampsGlobal() {
+  const o = S.data.overview, cs = S.data.campaigns.filter(c => c.state !== "soon" && c.state !== "starts" && (c.views || c.clips || (c.showcase && c.showcase.views)));
+  $("#campaigns .kicker").innerHTML = "<i></i>Global campaigns";
+  $("#campaigns h2").innerHTML = "Campaigns in US dollars. <span>Opening soon.</span>";
+  $("#campaigns .sub").textContent = "We're bringing paid clipping campaigns to clippers everywhere. Each one has a fixed budget and a fixed rate per 1,000 views, and the clips posted early earn the most.";
+  const on = !!S.me;
+  $("#camps").innerHTML = `<div class="gwait reveal">
+      <div class="gwait-l"><div class="kicker"><i></i>${on ? "You're on the list" : "Early access"}</div>
+        <h3>${on ? "You're on the global waitlist." : "Be first in when global campaigns open."}</h3>
+        <p>${on ? `We'll email <b>${esc(S.user.email)}</b> the moment the first campaign paid in US dollars opens. Until then, practise with the free clip maker, so your clips are ready on day one.`
+          : "Join the waitlist and you'll hear first when the first campaign paid in US dollars opens. You can start practising with the free clip maker today."}</p>
+        <div class="btns">${on ? "" : `<a class="btn primary" href="${esc(signupHref("/earn#me"))}">Join the waitlist ${ARROW}</a>`}<a class="btn ghost-d" href="${esc(window.CK_DOWNLOAD || "/download")}">Download the free app</a></div></div>
+      <div class="gwait-r"><div><b>${num(o.clippers)}</b><span>clippers in campaigns so far</span></div><div><b>${short(o.views)}</b><span>views counted</span></div><div><b>Free</b><span>AI clip maker, on your own computer</span></div></div>
+    </div>`
+    + (cs.length ? `<div class="proof-head reveal"><div class="kicker"><i></i>Already running in India</div><h3>What our clippers have delivered so far.</h3>
+      <p>Campaigns in India pay in rupees by UPI, so they're for clippers in India. Global campaigns are next.</p></div>
+      <div class="proof">${cs.map(proofCard).join("")}</div>` : "");
+  watchReveal();
+}
 function drawCamps() {
+  if (G() && !(S.me && (S.me.submissions.length || S.me.joined.length))) return drawCampsGlobal();
   const mine = S.me?.joined || [];
   const cs = S.data.campaigns.filter(c => c.state !== "ended"), done = S.data.campaigns.filter(c => c.state === "ended");
   if (mine.length) cs.sort((a, b) => (b.open && mine.includes(b.id)) - (a.open && mine.includes(a.id)));   // stable: the rest keep their order
@@ -1213,7 +1306,7 @@ function drawLb() {
   $("#lb").innerHTML = tabs + (lb.length ? `<div class="lb reveal${earned ? "" : " noearn"}">
     <div class="lb-row head"><span>#</span><span>Clipper</span><span class="r hide-xs">Clips</span><span class="r">Views</span>${earned ? `<span class="r hide-s">Earned</span>` : ""}</div>
     ${lb.map((r, i) => `<div class="lb-row"><span class="rk">${i + 1}</span><span class="nm"><i>${esc((r.name[0] || "?").toUpperCase())}</i>${esc(r.name)}</span>
-      <span class="r num hide-xs">${num(r.clips)}</span><span class="r num">${short(r.views)}</span>${earned ? `<span class="r num hide-s">${inr(r.earned)}</span>` : ""}</div>`).join("")}
+      <span class="r num hide-xs">${num(r.clips)}</span><span class="r num">${short(r.views)}</span>${earned ? `<span class="r num hide-s">${cash(r.earned)}</span>` : ""}</div>`).join("")}
   </div>` : `<div class="empty"><b>No one's on the board yet</b>The first clipper to send in a clip takes the top spot.</div>`);
   watchReveal();
 }
@@ -1392,11 +1485,15 @@ function drawDash() {
   if (!S.user || !S.me) { sec.hidden = true; $("#meHero").hidden = true; return; }
   sec.hidden = false;
   const m = S.me, t = m.totals, p = m.profile, u = S.user;
-  const joinedOpen = S.data.campaigns.filter(c => c.open && m.joined.includes(c.id));
-  const openNotJoined = S.data.campaigns.filter(c => c.open && !m.joined.includes(c.id));
-  const tabs = [["submit", "Send a clip", 0, "Send"], ["level", "Level & badges", 0, "Level"], ["clips", "My clips", m.submissions.length, "Clips"], ["payouts", "Payouts", m.payouts.length, "Payouts"], ["profile", "Payout profile" + (p.complete ? "" : " ⚠"), 0, "Profile" + (p.complete ? "" : " ⚠")]];
+  const joinedOpen = openCamps().filter(c => m.joined.includes(c.id));
+  const openNotJoined = openCamps().filter(c => !m.joined.includes(c.id));
+  const gw = GW();
+  const tabs = gw ? [["submit", "Send a clip", 0, "Send"], ["clips", "My clips", m.submissions.length, "Clips"], ["profile", "Your accounts", 0, "Accounts"]] : [["submit", "Send a clip", 0, "Send"], ["level", "Level & badges", 0, "Level"], ["clips", "My clips", m.submissions.length, "Clips"], ["payouts", "Payouts", m.payouts.length, "Payouts"], ["profile", "Payout profile" + (p.complete ? "" : " ⚠"), 0, "Profile" + (p.complete ? "" : " ⚠")]];
   let body = "";
-  if (S.tab === "submit") {
+  if (gw && S.tab === "level") S.tab = "submit";
+  if (gw && S.tab === "submit") {
+    body = `<div class="note info"><span><b>Global campaigns open soon.</b> When one opens, join it and send your clip links here. Until then, add your account handles under <b>Your accounts</b> and practise with the free clip maker.</span><button class="btn sm dark" data-act="tab" data-t="profile">Add your accounts</button></div>`;
+  } else if (S.tab === "submit") {
     body = !p.complete ? `<div class="note warn"><span>Set up your payout profile first: UPI ID, WhatsApp number and at least one account handle. Clips are matched to these handles.</span><button class="btn sm dark" data-act="tab" data-t="profile">Set it up</button></div>`
       : !joinedOpen.length ? `<div class="note info"><span>${openNotJoined.length ? "Join a campaign first. Open one below and press Join." : (S.data.campaigns.some(c => c.state === "soon" || c.state === "starts") ? "Campaigns are coming soon. Fill in your payout profile now so you can join the moment one opens. " : "") + "No campaign is open right now. You'll see it here the moment one starts."}</span>${openNotJoined.length ? `<button class="btn sm dark" data-open="${esc(openNotJoined[0].slug)}">See ${esc(openNotJoined[0].title)}</button>` : ""}</div>`
       : `<div class="grid2"><form id="subForm" autocomplete="off">
@@ -1424,22 +1521,24 @@ function drawDash() {
   } else {
     body = `<form id="profForm" autocomplete="off"><div class="grid2"><div>
       <div class="row2"><div class="field"><label>Name on the leaderboard</label><input name="display_name" value="${esc(p.display_name)}" placeholder="${esc(u.name)}" maxlength="40"></div>
-        <div class="field"><label>City</label><input name="city" value="${esc(p.city)}" placeholder="Mumbai"></div></div>
-      <div class="row2"><div class="field"><label>UPI ID for payouts *</label><input name="upi" value="${esc(p.upi)}" placeholder="name@okaxis"></div>
-        <div class="field"><label>WhatsApp number *</label><input name="whatsapp" value="${esc(p.whatsapp)}" placeholder="+91 98765 43210"></div></div>
+        <div class="field"><label>${gw ? "City and country" : "City"}</label><input name="city" value="${esc(p.city)}" placeholder="${gw ? "Austin, USA" : "Mumbai"}"></div></div>
+      ${gw ? `<div class="row2"><div class="field"><label>WhatsApp number (optional)</label><input name="whatsapp" value="${esc(p.whatsapp)}" placeholder="+1 555 123 4567"></div>
+        <div class="field"><label>Payouts</label><input value="Set up when global campaigns open" disabled></div></div><input type="hidden" name="upi" value="">`
+      : `<div class="row2"><div class="field"><label>UPI ID for payouts *</label><input name="upi" value="${esc(p.upi)}" placeholder="name@okaxis"></div>
+        <div class="field"><label>WhatsApp number *</label><input name="whatsapp" value="${esc(p.whatsapp)}" placeholder="+91 98765 43210"></div></div>`}
       <div class="row2"><div class="field"><label>YouTube channel</label><input name="youtube" value="${esc(p.youtube)}" placeholder="@yourchannel"></div>
         <div class="field"><label>Instagram</label><input name="instagram" value="${esc(p.instagram)}" placeholder="@yourpage"></div></div>
       <div class="row2"><div class="field"><label>X</label><input name="x" value="${esc(p.x)}" placeholder="@yourhandle"></div>
         <div class="field"><label>TikTok</label><input name="tiktok" value="${esc(p.tiktok)}" placeholder="@you"></div></div>
       <button class="btn primary">Save profile</button></div>
-      <div class="side-box"><h4>Why we need this</h4><ol><li>Your handles prove the clips you send are yours. A clip from any other account is refused.</li><li>Your UPI ID is where payouts go. Double-check it.</li><li>We only use your WhatsApp number for campaign updates and payout questions.</li></ol></div></div></form>`;
+      <div class="side-box"><h4>Why we need this</h4><ol><li>Your handles prove the clips you send are yours. A clip from any other account is refused.</li>${gw ? "<li>How you get paid in US dollars is set up when global campaigns open.</li>" : "<li>Your UPI ID is where payouts go. Double-check it.</li>"}<li>We only use your WhatsApp number for campaign updates and payout questions.</li></ol></div></div></form>`;
   }
   const verifyNote = u.verified ? "" : `<div class="note warn" style="margin-top:20px;flex-wrap:wrap;gap:10px"><span>Confirm your email to join campaigns and send clips. We sent a 6-digit code to <b>${esc(u.email)}</b>.</span>
     <form id="vcode" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" aria-label="6-digit code" style="width:120px;font-size:18px;letter-spacing:4px;text-align:center;padding:8px 10px;border-radius:10px;border:1px solid var(--line,#ddd)"><button class="btn sm primary" type="submit">Confirm</button><button class="btn sm" type="button" data-act="resend">Send a new code</button></form></div>`;
   drawMeHero(joinedOpen, openNotJoined);
   $("#dash").innerHTML = `
     ${verifyNote}
-    ${levelBox(m.level)}
+    ${gw ? "" : levelBox(m.level)}
     <div class="tabs"${verifyNote || m.level ? "" : ' style="margin-top:0"'}>${tabs.map(([k, l, n, sh]) => `<button class="${S.tab === k ? "on" : ""}" data-act="tab" data-t="${k}"><span class="tl">${esc(l)}</span><span class="ts">${esc(sh)}</span>${n ? `<span class="cnt">${n}</span>` : ""}</button>`).join("")}</div>
     <div class="panel">${body}</div>`;
   if (setupWanted()) openSetup(); else maybeUnlock();
@@ -1473,6 +1572,20 @@ function nextStep(joinedOpen, openNotJoined) {
   const live = S.data.campaigns.filter(c => c.open);
   const best = live.slice().sort((a, b) => (b.remaining || 0) - (a.remaining || 0))[0];
   const joinBtn = c => `<button class="btn primary" data-open="${esc(c.slug)}">Join ${esc(c.title)} ${ARROW}</button>`;
+  if (GW()) {
+    // on the global waitlist: what to do now, so the first USD campaign finds them ready
+    const app = S.data.earn_only ? S.data.download_url : "/app", hasHandle = ["youtube", "instagram", "x", "tiktok"].some(k => p[k]);
+    const steps = [
+      [true, "Join the global waitlist", "", ""],
+      [u.verified, "Confirm your email", "We sent a 6-digit code", go("submit", "Enter the code")],
+      [hasHandle, "Add your account handles", "Where you'll post your clips", go("profile", "Add accounts")],
+      [false, "Get the free clip maker", "Practise now, so you're ready on day one", `<a class="btn primary" href="${esc(app)}"${S.data.earn_only ? " data-openapp" : ""}>Download free ${ARROW}</a>`]];
+    const done = steps.filter(x => x[0]).length, now = steps.findIndex(x => !x[0]);
+    return {urgent: false, html: `<small>Global waitlist · ${done} of 4 done</small>
+      <h3>Get ready for the first USD campaign.</h3>
+      <div class="mh-bar"><i style="width:${Math.max(4, done * 25)}%"></i></div>
+      <ol class="mh-steps">${steps.map(([ok, t, sub, btn], i) => `<li class="${ok ? "ok" : i === now ? "now" : ""}"><b>${ok ? "✓" : i + 1}</b><span>${esc(t)}${i === now ? `<em class="mh-s">${esc(sub)}</em>` : ""}</span>${i === now ? btn : ""}</li>`).join("")}</ol>`};
+  }
   if (!subs.length) {
     const steps = [
       [u.verified, "Confirm your email", "We sent a 6-digit code", go("submit", "Enter the code")],
@@ -1497,7 +1610,8 @@ function drawMeHero(joinedOpen, openNotJoined) {
   const name = firstName(), live = joinedOpen[0] || openNotJoined[0], subs = m.submissions, wk = weekStats(subs);
   const step = nextStep(joinedOpen, openNotJoined);
   const nm = `<span class="mh-nm">${esc(name)}</span>`;
-  const title = !subs.length ? `Welcome, ${nm}. Let's get your first payout.`
+  const title = GW() ? `Welcome, ${nm}. You're on the global list.`
+    : !subs.length ? `Welcome, ${nm}. Let's get your first payout.`
     : wk.up !== null && wk.up > 0 ? `${nm}, your views are up ${wk.up}% this week 🔥`
     : t.owed > 0 ? `${nm}, ${inr2(t.owed)} is on its way to you`
     : `Hey ${nm}, here's how your clips are doing`;
@@ -1506,7 +1620,7 @@ function drawMeHero(joinedOpen, openNotJoined) {
     <div class="mh-top">
       <div class="mh-hi">
         <div><span class="mh-k"><i></i>${esc(greeting())}</span><h1>${title}</h1>
-          <p class="mh-sub">${live ? `<b>${esc(live.title)}</b> ${live.ends_at ? `ends ${esc(inDays(live.ends_at))}` : "is live"}${live.remaining ? ` · ${inr(live.remaining)} still up for grabs` : ""}` : "Paid clipping campaigns, straight to your UPI"}</p></div></div>
+          <p class="mh-sub">${GW() ? "Campaigns paid in US dollars open soon. We'll email you the moment the first one does." : live ? `<b>${esc(live.title)}</b> ${live.ends_at ? `ends ${esc(inDays(live.ends_at))}` : "is live"}${live.remaining ? ` · ${inr(live.remaining)} still up for grabs` : ""}` : "Paid clipping campaigns, straight to your UPI"}</p></div></div>
       <div class="mh-act"><a class="btn primary" href="#me" data-act="tab" data-t="submit">Send a clip</a>
         <a class="btn ghost-d" href="${esc(S.data.earn_only ? S.data.download_url : "/app")}"${S.data.earn_only ? " data-openapp" : ""}>Make clips</a>
         ${u.is_admin ? `<a class="btn ghost-d" href="/admin/earn">Manage campaigns</a>` : ""}<button class="btn ghost-d so" data-act="signout">Sign out</button></div>
@@ -1514,7 +1628,7 @@ function drawMeHero(joinedOpen, openNotJoined) {
   let body;
   if (!subs.length) {
     // a new clipper: the four steps to the first payout, and what one clip can earn
-    body = `<div class="mh-grid"><div class="mh-next">${step.html}</div><div class="mh-money">${earnTiles(live) || earnTiles(S.data.campaigns.find(c => c.open)) || ""}</div></div>`;
+    body = `<div class="mh-grid"><div class="mh-next">${step.html}</div><div class="mh-money">${GW() ? globalTiles() : earnTiles(live) || earnTiles(S.data.campaigns.find(c => c.open)) || ""}</div></div>`;
   } else {
     const lvStep = L && L.next && L.next.steps && L.next.steps[0];
     const lvPct = lvStep ? Math.max(4, Math.min(100, lvStep.have / lvStep.need * 100)) : 100;
@@ -1544,6 +1658,15 @@ function earnTiles(c) {
     <div class="mh-t"><span>Most one clip can earn</span><b>${c.max_per_clip ? inr(c.max_per_clip) : "No cap"}</b><small>${esc(c.title)}</small></div>
     <div class="mh-t"><span>Left to earn</span><b>${inr(c.remaining)}</b><small>clips posted early earn the most</small></div>
     <div class="mh-t"><span>Paid to</span><b>UPI</b><small>no followers needed</small></div>`;
+}
+
+// On the global waitlist: what's coming, and the real numbers so far
+function globalTiles() {
+  const o = S.data.overview;
+  return `<div class="mh-t hi"><span>Global campaigns</span><b>Soon</b><small>paid in US dollars</small></div>
+    <div class="mh-t"><span>Clip maker</span><b>Free</b><small>on your own computer</small></div>
+    <div class="mh-t"><span>Clippers so far</span><b>${num(o.clippers)}</b><small>in campaigns in India</small></div>
+    <div class="mh-t"><span>Views counted</span><b>${short(o.views)}</b><small>across every campaign</small></div>`;
 }
 
 // ---- one clip, as a journey from sent to paid, with a plain line about where it is
@@ -1598,6 +1721,7 @@ function sidePanel() {
 // ---- setup right after sign-up: the payout profile, then a campaign, then a starter kit for the first clip
 const SETUP_SKIP = () => "ck-setup-skip-" + (S.user && S.user.id);
 function setupWanted() {
+  if (G()) return false;                     // the payout setup is UPI: the global version waits for USD campaigns
   const m = S.me;
   return m && !m.profile.complete && !m.submissions.length && !localStorage.getItem(SETUP_SKIP()) && !S.setup;
 }
@@ -1762,7 +1886,7 @@ function setCtas(href, text) {
   for (const id of ["heroCta", "calcCta", "finalCta", "mbarCta"]) {
     const a = $("#" + id); if (!a) continue;
     a.href = href;
-    const t = id === "mbarCta" && text.startsWith("Join ") ? "Join campaign" : text;   // the phone bar is narrow
+    const t = id === "mbarCta" && text.startsWith("Join ") && text !== "Join the waitlist" ? "Join campaign" : text;   // the phone bar is narrow
     if (a.firstChild && a.firstChild.nodeType === 3) a.firstChild.textContent = t + " "; else a.textContent = t;
   }
 }
@@ -1774,7 +1898,7 @@ function drawNav() {
     $("#nav").classList.toggle("more", !!(S.data.earn_only && S.user.is_admin));
     const fe = $("#nfEarn"); if (fe) { fe.href = "#me"; fe.querySelector("strong").textContent = "My earnings"; }
     // signed in: join a campaign first, then the button takes them to their earnings
-    const open = S.data.campaigns.filter(c => c.open), joined = open.filter(c => (S.me?.joined || []).includes(c.id));
+    const open = openCamps(), joined = open.filter(c => (S.me?.joined || []).includes(c.id));
     if (joined.length || !open.length) setCtas("#me", "My earnings");
     else setCtas("#c=" + open[0].slug, open.length > 1 ? "Join a campaign" : `Join ${open[0].title}`);
     // "How it works" is for newcomers (and hidden once signed in): the first link is their dashboard instead
@@ -1794,8 +1918,8 @@ function payFor(views, c) {
   return c.max_per_clip ? Math.min(a, c.max_per_clip) : a;
 }
 function calcCamp() {
-  const live = S.data.campaigns.filter(c => c.open && c.rate_per_1k);
-  return live[0] || {title: "", rate_per_1k: 25, min_views: 1000, max_per_clip: 0, example: true};
+  const live = openCamps().filter(c => c.rate_per_1k);
+  return live[0] || {title: "", rate_per_1k: G() ? 1 : 25, min_views: 1000, max_per_clip: 0, example: true};
 }
 function drawCalc() {
   const c = calcCamp(), v = +$("#calcViews").value, n = +$("#calcClips").value;
@@ -1804,12 +1928,25 @@ function drawCalc() {
   const views = Math.round(raw / step) * step;
   const one = payFor(views, c), month = one * n * 4.3;
   $("#calcViewsOut").textContent = short(views); $("#calcClipsOut").textContent = n;
-  $("#calcOne").textContent = inr(one); $("#calcMonth").textContent = inr(Math.round(month / 100) * 100);
-  $("#calcCamp").textContent = c.example ? "an example rate of ₹25 per 1,000 views" : `the ${c.title} rate`;
-  $("#calcFine").textContent = (c.example ? "" : `${inr2(c.rate_per_1k)} per 1,000 views` + (c.max_per_clip ? `, up to ${inr(c.max_per_clip)} a clip` : "") + (c.min_views ? `, from ${num(c.min_views)} views` : "") + ". ")
+  $("#calcOne").textContent = cur(one); $("#calcMonth").textContent = cur(Math.round(month / (G() ? 10 : 100)) * (G() ? 10 : 100));
+  $("#calcCamp").textContent = c.example ? `an example rate of ${cur(c.rate_per_1k)} per 1,000 views` : `the ${c.title} rate`;
+  $("#calcFine").textContent = (c.example ? (G() ? "Global campaign rates are set when they open. " : "") : `${inr2(c.rate_per_1k)} per 1,000 views` + (c.max_per_clip ? `, up to ${inr(c.max_per_clip)} a clip` : "") + (c.min_views ? `, from ${num(c.min_views)} views` : "") + ". ")
     + "An estimate: what you're paid depends on the real views each clip gets.";
 }
+// the global hero: the real totals so far, in K and M, and past spend in dollars; no rupee rates
+function drawHeroGlobal() {
+  const o = S.data.overview;
+  const clips = S.data.campaigns.reduce((t, c) => t + ((c.state === "ended" && c.showcase && c.showcase.clips) || Number(c.clips) || 0), 0);
+  countTo($("#tLive"), clips, v => num(Math.round(v))); $("#tLiveL").textContent = "clips posted";
+  if (o.ended_budget > 0) { countTo($("#tPaid"), o.ended_budget, v => cash(v) + "+"); $("#tPaidL").textContent = "in completed campaigns"; }
+  else { countTo($("#tPaid"), o.paid_out, v => cash(v)); $("#tPaidL").textContent = "paid out to clippers"; }
+  countTo($("#tClippers"), o.clippers, v => num(Math.round(v))); countTo($("#tViews"), o.views, v => short(Math.round(v)));
+  const ex = calcCamp();
+  $("#exAmt").textContent = cur(payFor(50000, ex)); $("#exSub").textContent = `at an example ${cur(ex.rate_per_1k)} per 1K views`;
+  drawCalc();
+}
 function drawHero() {
+  if (G()) return drawHeroGlobal();
   const o = S.data.overview, live = S.data.campaigns.filter(c => c.open);
   // the budget open right now is the big number in the hero already: this tile says how many clips came in
   const clips = S.data.campaigns.reduce((t, c) => t + (c.state !== "ended" ? Number(c.clips) || 0 : 0), 0);
@@ -1846,6 +1983,49 @@ function drawHero() {
   else if (soon[0]) { $("#heroPill").querySelector("b").innerHTML = "<i></i>SOON"; $("#heroPillText").textContent = `Coming soon: ${soon[0].title}`; $("#heroPill").href = "#c=" + soon[0].slug; }
 }
 
+// ---------------------------------------------------------------- India or Global: the switch, and the global words
+const GLOBE = '<svg viewBox="0 0 256 256" aria-hidden="true"><path d="M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm87.62,96H175.79C174,83.49,159.94,57.67,148.41,42.4A88.19,88.19,0,0,1,215.63,120ZM96.23,136h63.54c-2.31,41.61-22.23,67.11-31.77,77C118.45,203.1,98.54,177.6,96.23,136Zm0-16C98.54,78.39,118.46,52.89,128,43c9.55,9.93,29.46,35.43,31.77,77Zm11.36-77.6C96.06,57.67,82,83.49,80.21,120H40.37A88.19,88.19,0,0,1,107.59,42.4ZM40.37,136H80.21c1.82,36.51,15.850,62.33,27.38,77.6A88.19,88.19,0,0,1,40.37,136Zm108,77.6c11.53-15.27,25.56-41.09,27.38-77.6h39.84A88.19,88.19,0,0,1,148.41,213.6Z"/></svg>';
+const RNAME = {in: ["India", "Rupees, UPI, campaigns live now"], global: ["Global", "US dollars, campaigns opening soon"]};
+function drawRegion() {
+  $("#rg").innerHTML = `<button type="button" data-act="rgmenu" aria-haspopup="true" aria-expanded="false" title="India or Global">${GLOBE}<span class="rgl">${RNAME[RG.r][0]}</span></button>`;
+  const two = sep => ["in", "global"].map(r => `<button type="button" class="${RG.r === r ? "on" : ""}" data-act="region" data-r="${r}">${RNAME[r][0]}</button>`).join(sep);
+  $("#mnavRg").innerHTML = two("");
+  $("#nfRg").innerHTML = two(" · ");
+}
+function rgMenu(btn) {
+  const box = $("#rg"), old = box.querySelector(".rg-menu");
+  if (old) { old.remove(); btn.setAttribute("aria-expanded", "false"); return; }
+  btn.setAttribute("aria-expanded", "true");
+  box.insertAdjacentHTML("beforeend", `<div class="rg-menu" role="menu">${["in", "global"].map(r => `<button type="button" role="menuitem" class="${RG.r === r ? "on" : ""}" data-act="region" data-r="${r}"><b>${RNAME[r][0]}</b><span>${RNAME[r][1]}</span></button>`).join("")}</div>`);
+}
+// the page's fixed words, for the global version: no UPI, no rupee rates, the waitlist for USD campaigns
+function globalText() {
+  document.body.classList.add("global");
+  document.documentElement.lang = "en-US";
+  const set = (sel, html) => { const e = $(sel); if (e) e.innerHTML = html; };
+  $("#heroPill").querySelector("b").innerHTML = "<i></i>GLOBAL"; $("#heroPill").href = "#campaigns";
+  set("#heroPillText", "Now open worldwide · USD campaigns opening soon");
+  set("#rateLine", "<span>Paid per 1,000 views</span><span>Global campaigns in US dollars</span>");
+  set("#heroLede", "Our <b>free AI clip maker</b> finds the best moments in a stream and adds captions, on <b>your own computer</b>. Post the clips on <b>YouTube, Instagram, X or TikTok</b> and get paid for every <b>1,000 views</b>. Global campaigns, paid in <b>US dollars</b>, open soon. Join the waitlist to get in first.");
+  const ep = $(".path.earn p"); if (ep) ep.textContent = "Join a campaign, post the clips from your own accounts and send the link. Paid in US dollars.";
+  const et = $(".path.earn .ptag"); if (et) et.textContent = "STEP 2 · EARN · OPENING SOON";
+  setCtas("/signup?next=%2Fearn%23me", "Join the waitlist");
+  if (!S.user) {
+    for (const a of [$("#navRight .btn.primary"), $("#mnavAuth .btn.primary")]) if (a) a.textContent = "Join the waitlist";
+    const fe = $("#nfEarn strong"); if (fe) fe.textContent = "Join the waitlist";
+  }
+  set("#heroNotes", "<span>No followers needed</span><span>No editing skills needed</span><span>Open worldwide</span>");
+  for (const m of $$(".marq span")) m.innerHTML = m.innerHTML.replace("Payouts to <b>UPI</b>", "Paid in <b>US dollars</b>");
+  set("#how h2", "From a stream to money in your pocket. <span>Four steps.</span>");
+  const st = $$("#how .st p");
+  if (st[1]) st[1].textContent = "Sign up here and add your account handles. When a campaign opens, pick it: it tells you which streams to clip.";
+  if (st[3]) st[3].textContent = "Paste each clip link here. We check it, count the views and pay you in US dollars.";
+  const fq = $$("#faq details p");
+  if (fq[1]) fq[1].textContent = "Each campaign shows its rate per 1,000 views. At $1 per 1,000, for example, a clip with 50,000 views earns $50. Some campaigns have a minimum view count and a most-per-clip limit, both shown on the campaign.";
+  if (fq[2]) fq[2].textContent = "Views are counted a few days after you post (usually 7, each campaign shows its number). Approved clips are paid in US dollars when the campaign ends; the payout method is shown on the campaign when global campaigns open.";
+  const last = $(".nf-step.last span"); if (last) last.textContent = "In US dollars";
+}
+
 // ---------------------------------------------------------------- loading
 async function loadWeek() { try { S.week = await api("/api/earn/public/week"); } catch { S.week = null; } }
 async function load() {
@@ -1853,6 +2033,16 @@ async function load() {
   await loadWeek();
   S.user = S.data.user;
   if (S.user) { try { S.me = await api("/api/earn/me"); } catch { S.me = null; S.user = null; } }
+  // signed in and never picked here: the version saved with the profile; someone already clipping in a rupee
+  // campaign stays on the India version whatever their time zone says
+  if (S.me && !RG.chosen) {
+    const p = S.me.profile || {}, busy = S.me.submissions.length || S.me.joined.length || p.upi;
+    RG.r = busy ? "in" : (p.region || RG.r);
+  }
+  // the global waitlist is kept with the profile, so the team can email them when USD campaigns open
+  if (S.me && (S.me.profile || {}).region !== RG.r && (RG.chosen || G())) api("/api/earn/region", {method: "PUT", body: {region: RG.r}}).catch(() => {});
+  drawRegion();
+  if (G()) globalText();
   const dl = S.data.download_url;
   window.CK_DOWNLOAD = dl;
   if (S.data.earn_only || S.data.accounts === false) { for (const b of [$("#dlBtn"), $("#heroDl"), $("#finalDl"), $("#mbarDl")]) { if (!b) continue; b.href = dl; if (!dl.startsWith("/") && !dl.startsWith(location.origin)) { b.target = "_blank"; b.rel = "noopener"; } } }
@@ -1903,6 +2093,7 @@ addEventListener("resize", placeBar);
 
 // ---------------------------------------------------------------- actions
 document.addEventListener("click", e => {
+  if (!e.target.closest("#rg")) { const m = $("#rg .rg-menu"); if (m) { m.remove(); $("#rg > button").setAttribute("aria-expanded", "false"); } }
   if (e.target.closest("#mnav a") && !e.target.closest("[data-act]")) { $("#mnav").hidden = true; $(".menu-btn").setAttribute("aria-expanded", "false"); }
 });
 document.addEventListener("click", async e => {
@@ -1913,6 +2104,8 @@ document.addEventListener("click", async e => {
   if (act === "menu") { const open = a.getAttribute("aria-expanded") !== "true"; a.setAttribute("aria-expanded", open); $("#mnav").hidden = !open; return; }
   if (act === "tab") { if (a.tagName === "A") { e.preventDefault(); closeSheet(); } S.tab = a.dataset.t; drawDash(); if (a.tagName === "A") $("#me").scrollIntoView(); return; }
   if (act === "lbtab") { S.lbTab = a.dataset.t; drawLb(); return; }
+  if (act === "rgmenu") { rgMenu(a); return; }
+  if (act === "region") { e.preventDefault(); if (a.dataset.r !== RG.r) setRegion(a.dataset.r); else rgMenu($("#rg > button")); return; }
   if (act === "setup") { e.preventDefault(); closeSheet(); S.setup = null; openSetup(1); return; }
   if (act === "apply-open") {
     closeSheet();

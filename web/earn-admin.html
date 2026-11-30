@@ -363,7 +363,7 @@ function waWelcome(c) {
 }
 const waLink = c => `https://wa.me/${c.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(waWelcome(c))}`;
 // The filters of the Clippers list: every one combines with the others and with the search box.
-const CF_DEFAULT = {email: "", profile: "", camp: "", clips: "", has: "", joined: "", active: "", sort: "new"};
+const CF_DEFAULT = {email: "", profile: "", camp: "", clips: "", has: "", joined: "", active: "", region: "", sort: "new"};
 const CF_PRESETS = [
   ["all", "Everyone", {}],
   ["noclips", "Joined, no clip yet", {camp: "any", clips: "none"}],
@@ -372,7 +372,8 @@ const CF_PRESETS = [
   ["owed", "Owed money", {clips: "owed", sort: "owed"}],
   ["top", "Top clippers", {clips: "sent", sort: "views"}],
   ["new", "New this week", {joined: "7"}],
-  ["unconfirmed", "Email not confirmed", {email: "no"}]];
+  ["unconfirmed", "Email not confirmed", {email: "no"}],
+  ["global", "Global waitlist", {region: "global"}]];
 function cfMatch(c, f) {
   const day = 86400, now = Date.now() / 1000;
   if (f.email === "yes" && !c.email_confirmed) return false;
@@ -394,6 +395,8 @@ function cfMatch(c, f) {
   if (f.active === "1" && (now - (c.last_seen || 0)) > day) return false;
   if (f.active === "7" && (now - (c.last_seen || 0)) > 7 * day) return false;
   if (f.active === "gone" && (now - (c.last_seen || 0)) <= 7 * day) return false;
+  if (f.region === "global" && c.region !== "global") return false;
+  if (f.region === "in" && c.region === "global") return false;
   return true;
 }
 const CF_SORT = {new: (a, b) => b.joined_site - a.joined_site, old: (a, b) => a.joined_site - b.joined_site,
@@ -410,9 +413,9 @@ function cfSelect(k, label, opts) {
 }
 function clippersCsv(list) {
   const cell = v => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const head = ["Name", "Email", "Email confirmed", "WhatsApp", "UPI", "City", "YouTube", "Instagram", "X", "TikTok", "Campaigns", "Clips", "To review", "Views", "Owed", "Paid", "Signed up", "Last seen"];
+  const head = ["Name", "Email", "Email confirmed", "WhatsApp", "UPI", "City", "Region", "YouTube", "Instagram", "X", "TikTok", "Campaigns", "Clips", "To review", "Views", "Owed", "Paid", "Signed up", "Last seen"];
   const d = t => t ? new Date(t * 1000).toISOString().slice(0, 10) : "";
-  const rows = list.map(c => [c.name, c.email, c.email_confirmed ? "yes" : "no", c.whatsapp, c.upi, c.city, c.handles.youtube, c.handles.instagram, c.handles.x, c.handles.tiktok,
+  const rows = list.map(c => [c.name, c.email, c.email_confirmed ? "yes" : "no", c.whatsapp, c.upi, c.city, c.region === "global" ? "Global" : "India", c.handles.youtube, c.handles.instagram, c.handles.x, c.handles.tiktok,
     c.campaigns.join(" | "), c.clips, c.pending, c.views, c.owed, c.paid, d(c.joined_site), d(c.last_seen)]);
   const blob = new Blob(["﻿" + [head, ...rows].map(r => r.map(cell).join(",")).join("\r\n")], {type: "text/csv"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `clipkontrast-clippers-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -437,6 +440,7 @@ function drawClippers() {
         ${cfSelect("clips", "Clips", [["", "Any"], ["sent", "Sent clips"], ["none", "No clip yet"], ["review", "Clips to review"], ["owed", "Owed money"], ["paid", "Paid before"]])}
         ${cfSelect("has", "Has", [["", "Anything"], ["whatsapp", "WhatsApp"], ["upi", "UPI ID"], ["youtube", "YouTube"], ["instagram", "Instagram"], ["x", "X"], ["tiktok", "TikTok"]])}
         ${cfSelect("joined", "Signed up", [["", "Any time"], ["1", "Last 24 hours"], ["7", "Last 7 days"], ["30", "Last 30 days"]])}
+        ${cfSelect("region", "Region", [["", "Everyone"], ["in", "India"], ["global", "Global waitlist"]])}
         ${cfSelect("active", "Last seen", [["", "Any time"], ["1", "Last 24 hours"], ["7", "Last 7 days"], ["gone", "Not in 7+ days"]])}
         ${cfSelect("sort", "Sort by", [["new", "Newest first"], ["old", "Oldest first"], ["clips", "Most clips"], ["views", "Most views"], ["owed", "Most owed"], ["paid", "Most paid"], ["seen", "Recently active"], ["name", "Name A–Z"]])}
       </div>
@@ -446,7 +450,7 @@ function drawClippers() {
         ${list.length ? `<button class="btn xs" data-act="ccsv" title="These ${num(list.length)} clippers, as a spreadsheet">${IC.down || ""}Download CSV</button>` : ""}</div>
       ${list.length ? `<div class="tw"><table><thead><tr><th>Clipper</th><th>WhatsApp</th><th>UPI</th><th>Accounts</th><th>Campaigns</th><th class="num">Clips</th><th class="num">Views</th><th class="num">Owed</th><th class="num">Paid</th></tr></thead><tbody>
       ${list.slice(0, limit).map(c => `<tr>
-        <td><b>${esc(c.name || "—")}</b>${c.email_confirmed ? "" : ' <span class="chip pending">Email not confirmed</span>'}${c.profile_complete ? "" : ' <span class="chip draft">No payout profile</span>'}
+        <td><b>${esc(c.name || "—")}</b>${c.email_confirmed ? "" : ' <span class="chip pending">Email not confirmed</span>'}${c.profile_complete ? "" : ' <span class="chip draft">No payout profile</span>'}${c.region === "global" ? ' <span class="chip live">Global waitlist</span>' : ""}
           <div style="color:var(--faint);font-size:12px">${esc(c.email)}${c.city ? " · " + esc(c.city) : ""}</div>
           <div style="color:var(--faint);font-size:11px">Signed up ${esc(ago(c.joined_site))}${c.last_seen ? " · seen " + esc(ago(c.last_seen)) : ""}</div></td>
         <td>${c.whatsapp ? `<div style="font-size:13px">${esc(c.whatsapp)}</div><a class="btn xs primary" style="margin-top:6px" href="${esc(waLink(c))}" target="_blank" rel="noopener" title="Opens WhatsApp with the welcome message typed in">WhatsApp welcome</a>` : "—"}</td>
@@ -596,21 +600,22 @@ function momentsPreview() {
 
 // ---------------------------------------------------------------- bug reports
 // ---------------------------------------------------------------- campaign requests (clipkontrast.com/launch)
+const money = (n, c) => c === "USD" ? "$" + Math.round(Number(n) || 0).toLocaleString("en-US") : inr(n);
 const REQ_ROLE = {creator: "Creator / streamer", brand: "Brand", agency: "Agency"};
 const REQ_ST = {new: ["New", "pending"], contacted: ["Contacted", "draft"], won: ["Won", "ready"], lost: ["Lost", "rejected"]};
 function drawRequests() {
   const r = S.reqs; if (!r) return "Loading…";
   const st = S.rStatus || "new", items = r.items.filter(x => st === "all" || x.status === st), pr = r.pricing || {};
   return `<div class="filters"><div class="seg">${[...Object.keys(REQ_ST), "all"].map(k => `<button class="${st === k ? "on" : ""}" data-act="rstatus" data-s="${k}">${k === "all" ? "All" : REQ_ST[k][0]}${r.counts[k] ? `<span class="c">${r.counts[k]}</span>` : ""}</button>`).join("")}</div>
-      <span style="color:var(--faint);font-size:13px">Minimum ${inr(pr.min_budget)} · fee ${pr.fee_pct}% ${pr.fee_mode === "on_top" ? "on top of" : "included in"} the budget · <a href="/launch" target="_blank" style="color:inherit">open the page ↗</a></span></div>
+      <span style="color:var(--faint);font-size:13px">Minimum ${inr(pr.min_budget)}${pr.min_budget_usd ? ` (global page: ${money(pr.min_budget_usd, "USD")})` : ""} · fee ${pr.fee_pct}% ${pr.fee_mode === "on_top" ? "on top of" : "included in"} the budget · <a href="/launch" target="_blank" style="color:inherit">open the page ↗</a></span></div>
     ${items.length ? items.map(x => `<div class="card" style="margin-top:0;margin-bottom:12px">
       <div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap">
-        <div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:17px">${esc(x.org || x.name)}</b><span class="chip ${REQ_ST[x.status][1]}">${REQ_ST[x.status][0]}</span><span class="chip draft">${esc(REQ_ROLE[x.role] || x.role)}</span></div>
+        <div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:17px">${esc(x.org || x.name)}</b><span class="chip ${REQ_ST[x.status][1]}">${REQ_ST[x.status][0]}</span><span class="chip draft">${esc(REQ_ROLE[x.role] || x.role)}</span>${x.currency === "USD" ? '<span class="chip live">Global · USD</span>' : ""}</div>
           <div style="color:var(--faint);font-size:13px;margin-top:4px">#${x.id} · ${esc(ago(x.t))} · ${esc(x.name)} · <a href="mailto:${esc(x.email)}">${esc(x.email)}</a>${x.whatsapp ? ` · <a href="https://wa.me/${esc(x.whatsapp.replace(/\D/g, ""))}" target="_blank" rel="noopener">${esc(x.whatsapp)}</a>` : ""}</div></div>
-        <div style="text-align:right"><div style="font-size:22px;font-weight:700">${inr(x.budget)}</div>
-          <div style="color:var(--faint);font-size:12.5px">${inr(x.split.pool)} to clippers · ${inr(x.split.fee)} fee</div></div></div>
+        <div style="text-align:right"><div style="font-size:22px;font-weight:700">${money(x.budget, x.currency)}</div>
+          <div style="color:var(--faint);font-size:12.5px">${money(x.split.pool, x.currency)} to clippers · ${money(x.split.fee, x.currency)} fee</div></div></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:12px;font-size:13.5px">
-        ${x.rate ? `<div><span style="color:var(--faint)">Rate</span><br>${inr(x.rate)} / 1K views</div>` : ""}
+        ${x.rate ? `<div><span style="color:var(--faint)">Rate</span><br>${x.currency === "USD" ? "$" + x.rate : inr(x.rate)} / 1K views</div>` : ""}
         ${x.platforms.length ? `<div><span style="color:var(--faint)">Platforms</span><br>${x.platforms.map(p => esc(PLAT[p] || p)).join(", ")}</div>` : ""}
         ${x.category ? `<div><span style="color:var(--faint)">Content</span><br>${esc(x.category)}</div>` : ""}
         ${x.start || x.duration ? `<div><span style="color:var(--faint)">When</span><br>${esc([x.start, x.duration].filter(Boolean).join(" · "))}</div>` : ""}</div>

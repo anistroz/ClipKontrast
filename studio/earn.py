@@ -745,7 +745,7 @@ def clippers_admin() -> list:
     with db.engine.connect() as c:
         # everyone (the page filters and counts them): a cap here made "Signed up" stop at 2,000
         rows = c.execute(sa.select(u.id, u.email, u.name, u.created_at, u.last_seen, p.display_name, p.whatsapp, p.upi, p.youtube,
-                                   p.instagram, p.x, p.tiktok, p.city)
+                                   p.instagram, p.x, p.tiktok, p.city, p.region)
                          .select_from(db.users.outerjoin(db.earn_profiles, p.user_id == u.id))
                          .order_by(u.created_at.desc()).limit(50000)).all()
         verified = {r[0] for r in c.execute(sa.select(db.email_ok.c.user_id))}
@@ -773,7 +773,7 @@ def clippers_admin() -> list:
         out.append({"id": r.id, "email": r.email, "name": r.display_name or r.name or "", "joined_site": r.created_at,
                     "last_seen": r.last_seen or 0,
                     "email_confirmed": (not config.VERIFY_EMAIL) or r.id in verified,
-                    "whatsapp": r.whatsapp or "", "upi": r.upi or "", "city": r.city or "", "handles": handles,
+                    "whatsapp": r.whatsapp or "", "upi": r.upi or "", "city": r.city or "", "region": r.region or "", "handles": handles,
                     "profile_complete": bool(r.whatsapp and r.upi and any(handles.values())),
                     "campaigns": joined.get(r.id, []), **{k: round(v, 2) if isinstance(v, float) else v for k, v in st.items()}})
     return out
@@ -831,6 +831,7 @@ def profile(uid: str) -> dict:
     with db.engine.connect() as c:
         r = c.execute(sa.select(db.earn_profiles).where(db.earn_profiles.c.user_id == uid)).first()
     d = {k: (getattr(r, k) if r else "") for k in _PROFILE}
+    d["region"] = (r.region if r else "") or ""
     d["complete"] = bool(r and r.upi and r.whatsapp and any(getattr(r, p) for p in PLATFORMS))
     return d
 
@@ -842,6 +843,11 @@ def save_profile(uid: str, data: dict) -> dict:
     if w and not re.fullmatch(r"\+?\d{10,15}", w):
         raise EarnError("Write your WhatsApp number with the country code, like +91 98765 43210.")
     if re.fullmatch(r"\d{10}", w):
+        # ten digits without a country code is an Indian mobile number, unless the clipper is on the global version
+        with db.engine.connect() as c:
+            region = c.execute(sa.select(db.earn_profiles.c.region).where(db.earn_profiles.c.user_id == uid)).scalar() or ""
+        if region == "global":
+            raise EarnError("Write your WhatsApp number with the country code, like +1 555 123 4567.")
         w = "+91" + w
     v["whatsapp"] = w
     upi = str(data.get("upi", "")).strip().lower()
@@ -857,6 +863,22 @@ def save_profile(uid: str, data: dict) -> dict:
             c.execute(db.earn_profiles.update().where(db.earn_profiles.c.user_id == uid).values(**v))
         else:
             c.execute(db.earn_profiles.insert().values(user_id=uid, **v))
+    return profile(uid)
+
+
+REGIONS = ("in", "global")
+
+
+def set_region(uid: str, region: str) -> dict:
+    """Which version of the site the clipper picked: India (rupees, UPI) or Global (the waitlist for USD campaigns)."""
+    region = str(region or "").strip().lower()
+    if region not in REGIONS:
+        raise EarnError("Pick India or Global.")
+    with db.engine.begin() as c:
+        if c.execute(sa.select(db.earn_profiles.c.user_id).where(db.earn_profiles.c.user_id == uid)).first():
+            c.execute(db.earn_profiles.update().where(db.earn_profiles.c.user_id == uid).values(region=region))
+        else:
+            c.execute(db.earn_profiles.insert().values(user_id=uid, region=region, updated_at=_now()))
     return profile(uid)
 
 

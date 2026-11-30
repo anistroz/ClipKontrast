@@ -2698,6 +2698,11 @@ def earn_profile(request: Request, body: dict = Body(...)):
     return _earn(earn.save_profile, _me(request).id, body)
 
 
+@app.put("/api/earn/region")
+def earn_region(request: Request, body: dict = Body(...)):
+    return _earn(earn.set_region, _me(request).id, body.get("region", ""))
+
+
 @app.post("/api/earn/campaigns/{key}/join")
 def earn_join(request: Request, key: str):
     _need_verified()

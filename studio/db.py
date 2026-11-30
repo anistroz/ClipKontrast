@@ -102,8 +102,9 @@ earn_requests = sa.Table(                                                     # 
     sa.Column("whatsapp", sa.String(30), nullable=False, server_default=""),
     sa.Column("org", sa.String(120), nullable=False, server_default=""),     # the channel or brand
     sa.Column("links", sa.Text, nullable=False, server_default=""),          # channel links, one per line
-    sa.Column("budget", sa.Float, nullable=False),                            # what they want to spend, in rupees
-    sa.Column("rate", sa.Float),                                              # rupees per 1,000 views they'd like, if said
+    sa.Column("budget", sa.Float, nullable=False),                            # what they want to spend, in `currency`
+    sa.Column("rate", sa.Float),                                              # per 1,000 views they'd like, if said
+    sa.Column("currency", sa.String(3), nullable=False, server_default="INR"),  # INR (India) or USD (the global page)
     sa.Column("platforms", sa.String(80), nullable=False, server_default=""),
     sa.Column("start", sa.String(40), nullable=False, server_default=""),
     sa.Column("duration", sa.String(40), nullable=False, server_default=""),
@@ -226,6 +227,8 @@ earn_profiles = sa.Table(                                                     # 
     sa.Column("tiktok", sa.String(80), nullable=False, server_default=""),
     sa.Column("city", sa.String(60), nullable=False, server_default=""),
     sa.Column("updated_at", sa.Float, nullable=False),
+    # "in" or "global": which version of the site the clipper uses ("global" = on the waitlist for USD campaigns)
+    sa.Column("region", sa.String(8), nullable=False, server_default=""),
 )
 earn_members = sa.Table(                                                      # who joined which campaign
     "earn_members", meta,
