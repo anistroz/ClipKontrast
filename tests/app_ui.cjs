@@ -30,7 +30,9 @@ const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ?
   check("...and the job options read them", await p.evaluate(() => { const o = jobOptions(); return o.style === "bounce" && o.layout === "gameplay"; }));
   await p.click('[data-act="moreopts"]');
   check("Ready to edit shows the made clips with an Edit button", (await p.$$("#readyRow .rc .go")).length >= 1);
-  check("the cards: Hype Edit, Your library and live clipping", (await p.$$("#homeCards .hcard")).length === 3);
+  // the redesign: Hype Edit sits in the Recent clips header, the Library and Live clipping in the sidebar
+  check("Hype Edit, your library and live clipping are one click from Home",
+    !!(await p.$('#readyRow [data-act="hypeall"]')) && !!(await p.$('#nav [data-v="assets"]')) && !!(await p.$('#nav [data-act="golivehome"]')));
   await p.click('[data-act="addmode"][data-m="live"]');
   check("the Live stream tab swaps in the channel box with Start live clipping", !!(await p.$("#liveurl")) && !!(await p.$(".composer-input #liveGo")));
   await p.click('[data-act="addmode"][data-m="video"]');
@@ -77,14 +79,14 @@ const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ?
   await p.click("#stGrid .rc-th");
   await p.waitForSelector("#clipdlg[open] .dlg-edit", { timeout: 10000 });
   check("clicking a clip opens its window (watch it, title, description), with Open in the editor", !(await p.$("#ed")) && !!(await p.$("#clipdlg[open] video")));
-  await p.click("#clipdlg .dlg-edit");
+  check("...whose first choice is Edit in ClipKontrast Studio, with this clip",
+    /^\/studio\/#\/new\?.*ck=[^&]+\/clip01/.test(await p.$eval("#clipdlg a.dlg-edit", e => e.getAttribute("href"))));
+  await p.click('#clipdlg button.dlg-edit[data-act="editclip"]');
   await p.waitForFunction(() => window.CKEditor && CKEditor.state() && CKEditor.state().ready, null, { timeout: 90000 });
-  check("...which opens the full editor", !!(await p.$("#ed")) && !(await p.$("#clipdlg[open]")));
+  check("...and Quick edit opens the full editor, as before", !!(await p.$("#ed")) && !(await p.$("#clipdlg[open]")));
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);
-  await p.click("#stGrid .rc .go");
-  await p.waitForFunction(() => window.CKEditor && CKEditor.state() && CKEditor.state().ready, null, { timeout: 90000 });
-  check("Edit on a clip opens it in the editor", !!(await p.$("#ed")));
-  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  check("Edit on a clip card opens it in ClipKontrast Studio",
+    /^\/studio\/#\/new\?/.test(await p.$eval("#stGrid .rc .go", e => e.getAttribute("href"))));
 
   // Hype Edit all
   const todo = await p.evaluate(() => notEdited().length);

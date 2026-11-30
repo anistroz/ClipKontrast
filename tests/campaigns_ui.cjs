@@ -18,13 +18,16 @@ const JPG = require("fs").readFileSync(THUMB);
       r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ title: "Video " + u.slice(-11), uploader: "Mizo Plays", duration: 36000,
         is_live: false, thumb: "", post_live: false, handle: "mizoplays", platform: u.includes("kick") ? "kick" : "youtube" }) }); });
     await pg.goto(APP + "/app", { waitUntil: "networkidle" });
-    await pg.waitForSelector("#camps-home .pc-hero", { timeout: 20000 });
+    // Home (redesign): one line about the live campaign, which opens its page; it can be hidden
+    await pg.waitForSelector("#camps-home .campline", { timeout: 20000 });
     const home = await pg.innerText("#camps-home");
-    out("Home: Clip & get paid, the campaign, its pool in rupees", ["Clip & get paid", "GTA 6 Launch × Mizo Plays", "₹1,10,000", "per 1,000 views"].every(x => home.includes(x)), true);
-    out("...the streams to clip, with their pictures (4 on Home)", [await pg.locator("#camps-home .pcs").count(), await pg.locator("#camps-home .pcs img.lt").count()], [4, 4]);
-    out("...and our previous campaigns, money first", ["Our previous campaigns", "₹75,000", "₹1,50,000 across 3 completed campaigns"].every(x => home.includes(x)), true);
-    out("Home shows the campaign once: the card next to the link is the editor's, not the campaign again", await pg.innerText("#homeCamp").then(t => /editor/i.test(t) && !/paid campaign live/i.test(t)), true);
+    out("Home: one line for the live campaign, its pay and its update", ["GTA 6 Launch × Mizo Plays", "per 1,000 views", "See the campaign"].every(x => home.includes(x)), true);
+    out("...and nothing else about campaigns on Home (the rest is on their page)", await pg.locator("#camps-home .pc, #camps-home .pcs").count(), 0);
     await pg.screenshot({ path: path.join(SHOTS, "home.png") });
+    await pg.click('#camps-home [data-act="campline_hide"]');
+    out("...the line can be hidden, and stays hidden", await pg.locator("#camps-home .campline").count(), 0);
+    await pg.reload({ waitUntil: "networkidle" }); await pg.waitForTimeout(800);
+    out("...after the app is opened again too", await pg.locator("#camps-home .campline").count(), 0);
     out("the sidebar says a paid campaign is live", await pg.locator('.nav-item[data-v="campaigns"] .livec').count(), 1);
     await pg.click('.nav-item[data-v="campaigns"]');
     await pg.waitForSelector("#camps-page .pc-camp", { timeout: 10000 });
