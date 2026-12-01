@@ -16,8 +16,10 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=
 env = {**os.environ, "CLIPKONTRAST_DATA": data, "DATABASE_URL": "", "CLIPKONTRAST_ACCOUNTS": "0", "CLIPKONTRAST_FETCH_MODEL": "0",
        "CLIPKONTRAST_WHISPER": "0", "CLIPKONTRAST_UPDATE_CHECK": "0", "CLIPKONTRAST_AUTO_RELOAD": "0", "CLIPKONTRAST_OPEN_BROWSER": "0"}
 subprocess.run([sys.executable, "tests/editor_seed.py", str(src)], cwd=ROOT, check=True, env=env)
-srv = subprocess.Popen([sys.executable, "-m", "studio.server"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       env={**env, "CLIPKONTRAST_PORT": str(PORT)})
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from as_pro import DEAD_SITE, pro_app  # noqa: E402  (these features are Pro: the app is signed in to Pro)
+srv = subprocess.Popen(pro_app(data), cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env={**env, "CLIPKONTRAST_PORT": str(PORT), "CLIPKONTRAST_EARN_URL": DEAD_SITE})
 try:
     for _ in range(60):
         try:

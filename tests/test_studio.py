@@ -20,7 +20,12 @@ def serve(port, extra, root):
     env = {**os.environ, "DATABASE_URL": "", "CLIPKONTRAST_FETCH_MODEL": "0", "CLIPKONTRAST_UPDATE_CHECK": "0", "CLIPKONTRAST_AUTO_RELOAD": "0",
            "CLIPKONTRAST_WHISPER": "0", "CLIPKONTRAST_DATA": data, "CLIPKONTRAST_PORT": str(port),
            "CLIPKONTRAST_PUBLIC_URL": f"http://127.0.0.1:{port}", **extra}
-    p = subprocess.Popen([sys.executable, "-m", "studio.server"], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    # Studio is Pro: the app here is signed in to Pro (a website, accounts on, has no Pro locks)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from as_pro import DEAD_SITE, pro_app
+    cmd = [sys.executable, "-m", "studio.server"] if env.get("CLIPKONTRAST_ACCOUNTS") == "1" else pro_app(data)
+    env.setdefault("CLIPKONTRAST_EARN_URL", DEAD_SITE)
+    p = subprocess.Popen(cmd, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
     for _ in range(60):
         try:
             urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=2); break

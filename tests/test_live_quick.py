@@ -8,8 +8,9 @@ os.environ.update(CLIPKONTRAST_DATA=tempfile.mkdtemp(prefix="pc-quick-"), DATABA
                   CLIPKONTRAST_PUBLIC_URL="http://127.0.0.1:8765")
 sys.path.insert(0, ".")
 from fastapi.testclient import TestClient  # noqa: E402
-from studio import db, jobs, live, media, profiles, server  # noqa: E402
+from studio import db, jobs, live, media, pro, profiles, server  # noqa: E402
 db.init()
+pro.has = lambda feature: True          # live clipping is Pro: this checks how it works for someone who has it
 fails = []
 
 

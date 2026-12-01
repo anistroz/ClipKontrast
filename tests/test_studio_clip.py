@@ -26,8 +26,10 @@ env = {**os.environ, "CLIPKONTRAST_DATA": data, "DATABASE_URL": "", "CLIPKONTRAS
        "CLIPKONTRAST_WHISPER": "0", "CLIPKONTRAST_UPDATE_CHECK": "0", "CLIPKONTRAST_AUTO_RELOAD": "0", "CLIPKONTRAST_OPEN_BROWSER": "0"}
 seeded = subprocess.run([sys.executable, "tests/editor_seed.py", str(src)], cwd=ROOT, check=True, env=env, capture_output=True, text=True)
 jid, cid = seeded.stdout.split()[:2]
-srv = subprocess.Popen([sys.executable, "-m", "studio.server"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       env={**env, "CLIPKONTRAST_PORT": str(PORT)})
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from as_pro import DEAD_SITE, pro_app  # noqa: E402  (Studio is Pro: the app is signed in to Pro)
+srv = subprocess.Popen(pro_app(data), cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       env={**env, "CLIPKONTRAST_PORT": str(PORT), "CLIPKONTRAST_EARN_URL": DEAD_SITE})
 code = 1
 try:
     for _ in range(60):
