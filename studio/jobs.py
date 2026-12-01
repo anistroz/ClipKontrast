@@ -16,7 +16,7 @@ import uuid
 import numpy as np
 from pathlib import Path
 
-from . import brain, config, creators, ctx, edit, facecam, library, sounds, games, load, media, quality, render, roman, safe, transcribe, usage, whisper
+from . import brain, config, creators, ctx, edit, facecam, library, sounds, games, load, media, plans, pro, quality, render, roman, safe, transcribe, usage, whisper
 from . import tag as tagmod
 
 class _FairQueue:
@@ -781,6 +781,12 @@ def _render_one(job, clip, words):
             except Exception as e:  # noqa: BLE001
                 clip["listen_error"] = str(e)[:200] or type(e).__name__
         local = dict(clip, start=clip["start"] - off, end=clip["end"] - off, hook=roman.to_roman(clip.get("hook") or ""))
+        # what this person's plan allows: a Pro style, layout or effect is made the free way on the free plan
+        local, left_out = plans.clip_for_plan(local, pro.has)
+        if left_out:
+            clip["plan_note"] = "Made with the free plan's options: " + ", ".join(plans.FEATURES[f].split(":")[0] for f in left_out) + " need Pro."
+        else:
+            clip.pop("plan_note", None)
         local["tag"] = tagmod.spec(_with_channel(job), clip)          # the streamer's handle on it, if asked for
         if clip.get("edit") and off:
             # The editor's cuts, transitions and sounds are in the video's own seconds, like the clip's start and end:
@@ -1694,6 +1700,7 @@ def _run_job(job):
     from concurrent.futures import ThreadPoolExecutor
     d = Path(job["dir"])
     o = job["options"]
+    o["max_clips"] = plans.max_clips(o.get("max_clips", DEFAULTS["max_clips"]), pro.has)    # the free plan: up to 5 clips a video
     src = job["source"]
     tmark = [time.time()]
     job["timings"] = {}

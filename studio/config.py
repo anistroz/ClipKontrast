@@ -319,6 +319,8 @@ DODO_PRODUCT_MONTHLY = (env("CLIPKONTRAST_DODO_PRODUCT_MONTHLY") or "").strip() 
 DODO_PRODUCT_YEARLY = (env("CLIPKONTRAST_DODO_PRODUCT_YEARLY") or "").strip()     # (otherwise this code makes them once)
 PRO_PRICE_MONTHLY = int(env("CLIPKONTRAST_PRO_MONTHLY_INR") or 499)          # rupees
 PRO_PRICE_YEARLY = int(env("CLIPKONTRAST_PRO_YEARLY_INR") or 3999)
+PRO_PRICE_MONTHLY_USD = int(env("CLIPKONTRAST_PRO_MONTHLY_USD") or 9)      # dollars, for everyone outside India
+PRO_PRICE_YEARLY_USD = int(env("CLIPKONTRAST_PRO_YEARLY_USD") or 79)
 
 
 def dodo_api_key() -> str:
@@ -329,6 +331,22 @@ def dodo_api_key() -> str:
 def dodo_webhook_secret() -> str:
     """The signing secret of the webhook added in Dodo's dashboard (starts with whsec_); every webhook is signed with it."""
     return _secret("CLIPKONTRAST_DODO_WEBHOOK_SECRET", "CLIPKONTRAST_DODO_WEBHOOK_SECRET_FILE", r"whsec_\S+")
+
+
+# ---------------------------------------------------------------- Pro licences (studio/license.py, studio/pro.py)
+# The website signs each app's licence with its private key; the app checks it with the public key built in here.
+# Only the key(s) in this list are trusted: there is deliberately no setting to add one, so nobody can point their
+# app at a key of their own. (python -m studio.license keygen makes a pair.)
+LICENSE_PUBLIC_KEYS: list = []
+# Pro's locks are on only from the release that turns this on (with the public key above). Until then every feature
+# stays open for everyone, as before. A constant, not a setting: a setting could be turned off by anyone.
+PRO_ON = False
+PRO_LAUNCH = 1796256000.0          # 3 Dec 2026: an app with videos from before this was in use before Pro (3 days of Pro once)
+
+
+def license_private_key() -> str:
+    """The website's licence-signing key (base64, or a PEM file), given directly or as a file. Never in an app."""
+    return _secret("CLIPKONTRAST_LICENSE_KEY", "CLIPKONTRAST_LICENSE_KEY_FILE", r"\S{40,}")
 
 
 def smtp_password() -> str:

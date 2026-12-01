@@ -56,8 +56,19 @@ def ready() -> bool:
     return bool(config.dodo_api_key())
 
 
-def price(period: str) -> int:
+CURRENCIES = ("INR", "USD")
+
+
+def price(period: str, currency: str = "INR") -> int:
+    """Pro's price in whole rupees (India) or dollars (everyone else)."""
+    if currency == "USD":
+        return config.PRO_PRICE_YEARLY_USD if period == "yearly" else config.PRO_PRICE_MONTHLY_USD
     return config.PRO_PRICE_YEARLY if period == "yearly" else config.PRO_PRICE_MONTHLY
+
+
+def prices() -> dict:
+    return {"INR": {"monthly": config.PRO_PRICE_MONTHLY, "yearly": config.PRO_PRICE_YEARLY},
+            "USD": {"monthly": config.PRO_PRICE_MONTHLY_USD, "yearly": config.PRO_PRICE_YEARLY_USD}}
 
 
 # ---------------------------------------------------------------- talking to Dodo
@@ -83,13 +94,14 @@ def _plans_file():
     return config.DATA_DIR / "billing.json"
 
 
-def _product_id(period: str) -> str:
-    """The Dodo product for this period and price: named in the settings, or made once and remembered (a new price
-    makes a new product)."""
-    named = config.DODO_PRODUCT_YEARLY if period == "yearly" else config.DODO_PRODUCT_MONTHLY
+def _product_id(period: str, currency: str = "INR") -> str:
+    """The Dodo product for this period, currency and price: named in the settings (rupee products), or made once and
+    remembered (a new price makes a new product)."""
+    named = (config.DODO_PRODUCT_YEARLY if period == "yearly" else config.DODO_PRODUCT_MONTHLY) if currency == "INR" else ""
     if named:
         return named
-    key = f"dodo:{config.DODO_MODE}:{period}:{price(period)}"
+    amount = price(period, currency)
+    key = f"dodo:{config.DODO_MODE}:{period}:{currency}:{amount}"
     with _lock:
         try:
             saved = json.loads(_plans_file().read_text(encoding="utf-8"))
@@ -100,7 +112,7 @@ def _product_id(period: str) -> str:
         prod = _dodo("POST", "/products", {
             "name": f"ClipKontrast Pro ({period})", "tax_category": "saas",
             "description": "ClipKontrast Pro: the AI clip studio, every feature, no watermark",
-            "price": {"type": "recurring_price", "currency": "INR", "price": price(period) * 100,     # in paise
+            "price": {"type": "recurring_price", "currency": currency, "price": amount * 100,         # in paise or cents
                       "payment_frequency_count": 1, "payment_frequency_interval": PERIODS[period],
                       "subscription_period_count": 20, "subscription_period_interval": "Year",       # renews until cancelled
                       "discount": 0, "purchasing_power_parity": False, "tax_inclusive": True}})
@@ -142,7 +154,8 @@ def status(uid: str) -> dict:
             "paid_until": paid or None, "granted_until": granted if granted > now else None,
             "renews": bool(r and r.status in RENEWING and not r.cancel_at_end and paid > now),
             "cancel_at_end": bool(r and r.cancel_at_end),
-            "prices": {"monthly": config.PRO_PRICE_MONTHLY, "yearly": config.PRO_PRICE_YEARLY}, "ready": ready()}
+            "prices": {"monthly": config.PRO_PRICE_MONTHLY, "yearly": config.PRO_PRICE_YEARLY}, "all_prices": prices(),
+            "currency": (r.currency if r and r.currency in CURRENCIES else "INR"), "portal": bool(r and r.customer_id), "ready": ready()}
 
 
 def is_pro(uid: str) -> bool:
@@ -159,17 +172,24 @@ def _save(uid: str, **values):
 
 
 # ---------------------------------------------------------------- starting and checking a payment
-def subscribe(uid: str, period: str, email: str = "", name: str = "") -> dict:
-    """A Dodo checkout page for this person: the browser goes there to pay."""
+def subscribe(uid: str, period: str, email: str = "", name: str = "", currency: str = "INR") -> dict:
+    """A Dodo checkout page for this person: the browser goes there to pay, and comes back to /pro/return."""
     if period not in PERIODS:
         raise BillingError("Pick monthly or yearly.")
+    currency = currency if currency in CURRENCIES else "INR"
     if status(uid)["renews"]:
         raise BillingError("You already have ClipKontrast Pro. It renews by itself.")
-    body = {"product_cart": [{"product_id": _product_id(period), "quantity": 1}],
-            "return_url": config.PUBLIC_URL + "/app/settings?pro=done",
+    with db.engine.connect() as c:
+        r = _row(c, uid)
+    body = {"product_cart": [{"product_id": _product_id(period, currency), "quantity": 1}],
+            "return_url": config.PUBLIC_URL + "/pro/return",
+            "cancel_url": config.PUBLIC_URL + "/pro",
             "metadata": {"user_id": uid, "period": period},
-            "customization": {"theme": "dark"}}
-    if email:
+            "customization": {"theme": "dark"},
+            "feature_flags": {"allow_discount_code": True}}          # launch offers: codes made in Dodo's dashboard
+    if r and r.customer_id:
+        body["customer"] = {"customer_id": r.customer_id}           # the same Dodo customer as last time
+    elif email:
         body["customer"] = {"email": email, "name": name or email.split("@")[0]}
     s = _dodo("POST", "/checkouts", body)
     if not s.get("checkout_url"):
@@ -177,9 +197,9 @@ def subscribe(uid: str, period: str, email: str = "", name: str = "") -> dict:
     with db.engine.connect() as c:
         r = _row(c, uid)
     if not r or r.status not in LIVE:          # an older, still-live plan keeps its record until it ends
-        _save(uid, period=period, status="created", cancel_at_end=False)
+        _save(uid, period=period, status="created", cancel_at_end=False, currency=currency)
     return {"checkout_url": s["checkout_url"], "session_id": s.get("session_id"), "period": period,
-            "amount": price(period), "currency": "INR", "name": "ClipKontrast Pro"}
+            "amount": price(period, currency), "currency": currency, "name": "ClipKontrast Pro"}
 
 
 PAID_EVENTS = ("subscription.active", "subscription.renewed")
@@ -193,6 +213,10 @@ def _owner(sub: dict) -> str:
         r = c.execute(sa.select(db.subscriptions.c.user_id).where(db.subscriptions.c.sub_id == sid)).first() if sid else None
         if r:
             return r.user_id
+        cust = str((sub.get("customer") or {}).get("customer_id") or "")
+        r = c.execute(sa.select(db.subscriptions.c.user_id).where(db.subscriptions.c.customer_id == cust)).first() if cust else None
+        if r:
+            return r.user_id                       # the same Dodo customer as before
         uid = str((sub.get("metadata") or {}).get("user_id") or "")
         if uid and c.execute(sa.select(db.users.c.id).where(db.users.c.id == uid)).first():
             return uid
@@ -220,6 +244,11 @@ def _apply(uid: str, sub: dict, paid: bool):
     period = (sub.get("metadata") or {}).get("period") or {"Year": "yearly", "Month": "monthly"}.get(sub.get("payment_frequency_interval"))
     if period in PERIODS:
         values["period"] = period
+    cust = str((sub.get("customer") or {}).get("customer_id") or "")[:40]
+    if cust:
+        values["customer_id"] = cust
+    if sub.get("currency") in CURRENCIES:
+        values["currency"] = sub["currency"]
     _save(uid, **values)
 
 
@@ -247,6 +276,20 @@ def cancel(uid: str) -> dict:
     if sub.get("subscription_id"):
         _apply(uid, sub, paid=False)
     return status(uid)
+
+
+def portal(uid: str, return_url: str = "") -> dict:
+    """A link to Dodo's billing portal for this person: invoices, the card or UPI on file, cancelling."""
+    with db.engine.connect() as c:
+        r = _row(c, uid)
+    if not r or not r.customer_id:
+        raise BillingError("There's no ClipKontrast Pro plan on this account yet.")
+    from urllib.parse import urlencode
+    q = urlencode({"return_url": return_url or config.PUBLIC_URL + "/pro", "send_email": "false"})
+    out = _dodo("POST", f"/customers/{r.customer_id}/customer-portal/session?{q}")
+    if not out.get("link"):
+        raise BillingError("The payment service didn't open the billing page. Try again in a minute.")
+    return {"link": out["link"]}
 
 
 def end_for_deleted_account(uid: str):

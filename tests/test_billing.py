@@ -60,7 +60,7 @@ def new_sub(uid, period, email, status="active", days=30):
                        "next_billing_date": iso(NOW + days * 86400), "previous_billing_date": iso(NOW),
                        "payment_frequency_interval": "Year" if period == "yearly" else "Month",
                        "metadata": {"user_id": uid, "period": period} if uid else {},
-                       "customer": {"customer_id": "cus_1", "email": email, "name": "x"}}
+                       "customer": {"customer_id": "cus_" + email.lower().split("@")[0], "email": email, "name": "x"}}
     return sid
 
 
@@ -80,6 +80,8 @@ def fake(method, url, json=None, headers=None, timeout=None):
     if method == "GET" and path.startswith("/subscriptions/"):
         sid = path.split("/")[2]
         return R(200, dd["subs"][sid]) if sid in dd["subs"] else R(404, {"code": "NOT_FOUND", "message": "Subscription not found"})
+    if method == "POST" and path.startswith("/customers/") and "/customer-portal/session" in path:
+        return R(200, {"link": "https://test.customer.dodopayments.com/portal/" + path.split("/")[2]})
     if method == "PATCH" and path.startswith("/subscriptions/"):
         sid = path.split("/")[2]
         dd["subs"][sid].update(json)
@@ -115,9 +117,9 @@ check("the monthly product is made in Dodo for ₹499 (in paise), in rupees, bil
        prod["price"]["subscription_period_count"], prod["price"]["subscription_period_interval"], prod["tax_category"]),
       ("recurring_price", 49900, "INR", "Month", 20, "Year", "saas"))
 co = next(c[2] for c in dd["calls"] if c[1].endswith("/checkouts"))
-check("...and the checkout carries the account it's for, the person's email, and comes back to the app",
+check("...and the checkout carries the account it's for, the person's email, and comes back to the Pro page",
       (co["product_cart"], co["metadata"]["user_id"], co["customer"]["email"], co["return_url"]),
-      ([{"product_id": "pdt_1", "quantity": 1}], user.id, "user@example.com", BASE + "/app/settings?pro=done"))
+      ([{"product_id": "pdt_1", "quantity": 1}], user.id, "user@example.com", BASE + "/pro/return"))
 check("still free until it's paid", b.get("/api/billing").json()["pro"], False)
 
 # ---- back from the checkout: Dodo asked directly
@@ -181,6 +183,35 @@ hook("subscription.active", dd["subs"][sid_e], "msg_6")
 st = e.get("/api/billing").json()
 check("a subscription without the account id is matched to the account with the buyer's email", (st["pro"], st["period"], round((st["paid_until"] - NOW) / 86400)), (True, "yearly", 365))
 
+# ---- back from the checkout, in the browser: Pro is on as the page loads
+gu, g = person("global@example.com")
+from studio import earn  # noqa: E402
+earn.set_region(gu.id, "global")
+r = g.post("/api/billing/subscribe", json={"period": "monthly"}, headers=ORIGIN)
+co = [c for c in dd["calls"] if c[1].endswith("/checkouts")][-1][2]
+usd = [p for p in dd["products"] if p["price"]["currency"] == "USD"]
+check("someone on the global version pays in dollars: a $9 product (in cents)", (r.json()["currency"], r.json()["amount"], usd[0]["price"]["price"]), ("USD", 9, 900))
+check("...and the checkout has a place for a discount code, and a way back", (co["feature_flags"]["allow_discount_code"], co["cancel_url"]), (True, BASE + "/pro"))
+sid_g = new_sub(gu.id, "monthly", "global@example.com")
+dd["subs"][sid_g]["currency"] = "USD"
+r = g.get(f"/pro/return?subscription_id={sid_g}&status=active")
+check("coming back from the checkout turns Pro on as the page loads", (r.status_code, r.headers.get("location"), g.get("/api/billing").json()["pro"]), (303, "/pro?paid=1", True))
+r = TestClient(server.app, base_url=BASE, follow_redirects=False).get(f"/pro/return?subscription_id={sid_g}")
+check("...someone signed out is asked to sign in first, then comes back here", (r.status_code, "/login?next=" in r.headers.get("location", "")), (303, True))
+r = o.get(f"/pro/return?subscription_id={sid_g}&status=active")
+check("...and someone else coming back with that id gets nothing", (r.headers.get("location"), o.get("/api/billing").json()["pro"]), ("/pro?pending=1", False))
+check("a failed payment comes back to the Pro page saying so", g.get("/pro/return?subscription_id=&status=failed").headers.get("location"), "/pro?failed=1")
+r = g.post("/api/billing/portal", headers=ORIGIN)
+check("a Pro member gets a link to Dodo's billing page (invoices, card, cancelling)", (r.status_code, r.json()["link"].endswith("/cus_global")), (200, True))
+check("...someone who never paid doesn't", o.post("/api/billing/portal", headers=ORIGIN).status_code, 400)
+st = g.get("/api/billing").json()
+check("the plan says its currency, both price lists, and that the billing page is there", (st["currency"], st["all_prices"]["USD"]["yearly"], st["portal"]), ("USD", 79, True))
+dd["subs"][sid_g]["status"] = "cancelled"
+hook("subscription.cancelled", dd["subs"][sid_g], "msg_g1")
+g.post("/api/billing/subscribe", json={"period": "yearly"}, headers=ORIGIN)
+co = [c for c in dd["calls"] if c[1].endswith("/checkouts")][-1][2]
+check("subscribing again uses the same Dodo customer, so there's no second one", co["customer"], {"customer_id": "cus_global"})
+
 # ---- Pro given by an admin
 check("a normal account can't give Pro", b.post("/api/admin/billing/grant", json={"uid": other.id, "days": 30}, headers=ORIGIN).status_code, 404)
 r = a.post("/api/admin/billing/grant", json={"uid": other.id, "days": 30, "note": "Approved clipper"}, headers=ORIGIN)
@@ -195,12 +226,13 @@ check("the admin can check payments: key set and working, webhook secret set, te
 check("...and nobody else can", b.get("/api/admin/billing/check").status_code, 404)
 txt = a.get("/api/admin/billing/check").text
 check("...and it never shows the secrets", KEY not in txt and "whsec_" not in txt)
+check("...and says whether licences can be signed, and whether the app has the key", set(ch["licences"]), {"ready", "public_key", "app_has_key", "locks_on"})
 check("test mode talks to Dodo's test server", billing.api(), "https://test.dodopayments.com")
 
 # ---- the product is made once
 b2u, b2 = person("second@example.com")
 b2.post("/api/billing/subscribe", json={"period": "monthly"}, headers=ORIGIN)
-check("the Dodo product is made once and then reused", len(dd["products"]), 1)
+check("the Dodo product is made once and then reused (one per price: Rs monthly, $ monthly, $ yearly)", len([p for p in dd["products"] if p["price"]["currency"] == "INR" and p["price"]["payment_frequency_interval"] == "Month"]), 1)
 # ---- deleting an account with a renewing plan cancels it at Dodo right away
 from studio import account  # noqa: E402
 sid2 = new_sub(b2u.id, "monthly", "second@example.com")

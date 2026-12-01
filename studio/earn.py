@@ -298,6 +298,8 @@ def save_campaign(data: dict, cid: str = "") -> dict:
         vals["free_views"] = _num(data["free_views"], "Views not paid on each clip", 0, 1e7, integer=True)
     if "premium" in data:
         vals["premium"] = bool(data["premium"]) and str(data["premium"]).lower() not in ("0", "false", "no")
+    if "pro_only" in data:
+        vals["pro_only"] = bool(data["pro_only"]) and str(data["pro_only"]).lower() not in ("0", "false", "no")
     if "tier_rates" in data:
         raw = data["tier_rates"] if isinstance(data["tier_rates"], list) else str(data["tier_rates"] or "").split(",")
         tr = [_num(x, "Level rates", 0, 100000) for x in raw if str(x).strip()]
@@ -634,7 +636,7 @@ def _camp_dict(r, st: dict, admin=False, member=False, detail=True) -> dict:
          "used_pct": round(min(100.0, committed / r.budget * 100), 1) if r.budget else 0,
          "clips": st["clips"], "views": st["views"], "clippers": st["clippers"],
          "open": _is_open(r, committed), "state": _state(r, committed), "member": member, "sort_order": r.sort_order,
-         "premium": bool(r.premium), "free_views": r.free_views or 0,
+         "premium": bool(r.premium), "pro_only": bool(getattr(r, "pro_only", False)), "free_views": r.free_views or 0,
          "tier_rates": dict(zip(levels.LEVELS, levels.parse_rates(r.tier_rates))) if r.premium else None}
     if d["state"] == "ended":
         d["showcase"] = _showcase(r, st)            # an ended campaign is shown for what it achieved
@@ -898,6 +900,11 @@ def _camp_row(c, cid: str):
 def _need_level(c, camp, uid: str):
     if camp.premium and levels.level_of(c.execute(sa.select(db.earn_levels).where(db.earn_levels.c.user_id == uid)).first()) == "starter":
         raise EarnError("This campaign is for approved clippers. Apply once with your page and your best edit; most answers come in 2 days.")
+    if getattr(camp, "pro_only", False):
+        from . import billing
+        admin = c.execute(sa.select(db.users.c.is_admin).where(db.users.c.id == uid)).scalar()
+        if not admin and not billing.is_pro(uid):
+            raise EarnError("This campaign is for ClipKontrast Pro members: it pays more per view. Get Pro, then join.")
 
 
 def join(uid: str, cid: str) -> dict:

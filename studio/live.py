@@ -955,6 +955,9 @@ def recover(job):
 
 
 def start_session(creator: dict, url=None) -> dict:
+    from . import plans, pro
+    if not pro.has("live"):            # automatic recording too, not just the button
+        raise ValueError(plans.FEATURES["live"].split(":")[0] + " is part of ClipKontrast Pro.")
     url = normalize(url or creator.get("channel") or "")
     if not re.match(r"^https?://[^/]+\.[^/]+/", url + "/"):
         raise ValueError("Add this creator's channel link first.")

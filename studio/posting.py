@@ -65,6 +65,9 @@ def _next_slot(account_id, gap_min, cap):
 
 
 def enqueue(job, clip, account_ids, now=False) -> list:
+    from . import pro
+    if not pro.has("autopost"):        # posting from the app is Pro (automatic posting after a clip is made too)
+        return []
     c = creators.get(job["creator"]) or creators.DEFAULTS
     made = []
     with _lock:

@@ -21,7 +21,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import admin as admins
-from . import account, billing, load
+from . import account, billing, license, load, plans, pro
 from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, earn, jobs, levels, library, live, media, posting,
                profiles, render, safe, transcribe, usage, whisper)
 
@@ -38,10 +38,11 @@ def _quiet(fn):
 
 app = FastAPI(title="ClipKontrast", docs_url=None, redoc_url=None, openapi_url=None)
 WEB = config.ROOT / "web"
-OPEN = ("/api/auth/", "/pub/", "/download/", "/api/public", "/api/earn/public/", "/earn/cover/", "/auth/google/", "/auth/verify", "/brand/", "/assets/", "/healthz", "/favicon.ico", "/robots.txt", "/sitemap.xml")
+OPEN = ("/api/auth/", "/pub/", "/download/", "/api/public", "/api/earn/public/", "/earn/cover/", "/auth/google/", "/auth/verify", "/brand/", "/assets/", "/healthz", "/favicon.ico", "/robots.txt", "/sitemap.xml", "/pro")
 # On an Earn-only website these are the only addresses people other than admins may change things through.
 EARN_ONLY_WRITES = ("/api/auth/", "/api/earn/", "/api/account/delete", "/api/notifications/", "/api/feedback", "/api/public/bug-report",
-                    "/api/public/campaign-request", "/api/billing/", "/api/public/billing/webhook")
+                    "/api/public/campaign-request", "/api/billing/", "/api/public/billing/webhook",
+                    "/api/public/device/", "/api/public/license", "/api/device/", "/api/devices")
 PAGES = {"/": "landing.html", "/login": "auth.html", "/signup": "auth.html", "/reset": "reset.html",
          "/privacy": "legal.html", "/terms": "legal.html", "/acceptable-use": "legal.html", "/refunds": "legal.html", "/contact": "legal.html", "/earn": "earn.html",
          "/clip-maker": "landing.html", "/download": "download.html", "/report": "report.html", "/launch": "launch.html"}
@@ -89,6 +90,7 @@ def _startup():
         except OSError:
             pass
     render.install_fonts()
+    pro.start_refresher()                                 # the app keeps its Pro licence fresh while it's online
     if _tools.missing():
         print("\n  " + _tools.HELP + "\n", flush=True)
     if not transcribe.REMOTE and config.env("CLIPKONTRAST_FETCH_MODEL", "1") != "0":     # the speech model: fetched now, in the background, if it was never downloaded
@@ -522,6 +524,13 @@ def studio_page(request: Request, rest: str = ""):
     u = getattr(request.state, "user", None)
     if config.EARN_ONLY and not (u and u.is_admin):
         return RedirectResponse("/earn#me", 303)
+    if not pro.has("studio"):
+        if "." in rest.rsplit("/", 1)[-1]:
+            raise HTTPException(402)
+        return HTMLResponse("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>ClipKontrast Studio</title>"
+                            "<body style='font:16px system-ui;background:#0E0D0C;color:#EDE9E5;padding:48px;max-width:560px;margin:auto'>"
+                            "<h2>ClipKontrast Studio is part of Pro</h2><p style='color:#9A928B'>Tracks, keyframes, colour and your own footage. "
+                            "Quick edit on every clip stays free.</p><p><a href='/app' style='color:#C6F432'>Back to ClipKontrast</a></p>", 402)
     index = STUDIO / "index.html"
     if not index.is_file():
         return HTMLResponse("<!doctype html><meta charset=utf-8><title>ClipKontrast Studio</title><body style='font:16px system-ui;background:#0F0D0B;color:#F4EEEA;padding:40px'>"
@@ -880,6 +889,13 @@ def _quota():
         got = _disk[uid] = (time.time(), total)
     if got[1] > config.MAX_USER_GB * 1e9:
         raise HTTPException(507, "Your storage is full. Delete some older videos to make room.")
+
+
+def _pro(feature: str):
+    """A Pro feature: refused with 402 (Payment Required) and a plain sentence when this person's plan doesn't have it.
+    The page shows the upgrade card on a 402."""
+    if not pro.has(feature):
+        raise HTTPException(402, f"{plans.FEATURES[feature].split(':')[0]} is part of ClipKontrast Pro.")
 
 
 def _throttle(key, limit, window, msg="Too many requests at once. Wait a moment."):
@@ -1329,6 +1345,7 @@ def clip_editor(jid: str, cid: str):
 def clip_studio(jid: str, cid: str):
     """Open a clip in ClipKontrast Studio: its picture without captions or big text (made the first time), and its
     words, big text and loudest moments, for Studio to lay out as layers."""
+    _pro("studio")
     job = _job_or_404(jid)
     if not any(c["id"] == cid for c in job["clips"]):
         raise HTTPException(404, "No such clip")
@@ -1341,6 +1358,7 @@ def clip_studio(jid: str, cid: str):
 @app.get("/api/jobs/{jid}/clips/{cid}/studio.mp4")
 def clip_studio_file(jid: str, cid: str):
     """The clip's picture for Studio (made by /studio above)."""
+    _pro("studio")
     job = _job_or_404(jid)
     if not re.fullmatch(r"[\w\-]{1,40}", cid):
         raise HTTPException(404)
@@ -1392,6 +1410,7 @@ def library_list():
 @app.post("/api/library")
 async def library_add(kind: str = Form(...), file: UploadFile = File(...)):
     """Add a font, sound, picture or video to the person's library. It's checked and made into a safe format first."""
+    _pro("library")
     _throttle("library:" + ctx.uid(), 60, 3600, "That's a lot of uploads in a short time. Wait a little.")
     tmp = config.TMP_DIR / f"lib-{os.urandom(6).hex()}{Path(file.filename or '').suffix.lower()[:8]}"
     size = 0
@@ -1915,6 +1934,7 @@ def edit_creator(cid: str, body: dict = Body(...)):
 
 @app.post("/api/creators/{cid}/live")
 def go_live(cid: str, body: dict = Body(default={})):
+    _pro("live")
     _need_verified()
     try:
         c = creators.get(cid)
@@ -1949,6 +1969,7 @@ def quick_live(body: dict = Body(...)):
     """Live clipping in one step, from the home screen: paste a channel (or a stream that is live right now) and
     press Start. The creator's workspace is made by itself (or the one already there is used), auto-record is
     turned on, and the recording starts at once if they are live, or by itself when they next go live."""
+    _pro("live")
     _need_verified()
     _throttle("quicklive:" + ctx.uid(), 20, 600, "That's a lot of channels in a short time. Wait a few minutes.")
     raw = str(body.get("url", "")).strip()[:300]
@@ -2021,6 +2042,7 @@ def stop_live(jid: str):
 
 @app.post("/api/live/{jid}/clip")
 def clip_now(jid: str, body: dict = Body(...)):
+    _pro("live")
     s = live.mine(jid)
     if not s or s.ended:
         raise HTTPException(404, "This recording has already ended")
@@ -2248,6 +2270,7 @@ def apps_put(request: Request, body: dict = Body(...)):
 
 @app.post("/api/posts")
 def add_posts(body: dict = Body(...)):
+    _pro("autopost")
     job = jobs.get(str(body.get("job")))
     clip = next((c for c in job["clips"] if c["id"] == body.get("clip")), None) if job else None
     if not clip or clip.get("status") != "done":
@@ -2849,7 +2872,52 @@ def billing_subscribe(request: Request, body: dict = Body(...)):
         auth.throttle("billing:" + me_.id, 10, 3600)
     except auth.AuthError:
         raise HTTPException(429, "Too many tries. Wait a bit, then try again.")
-    return _bill(billing.subscribe, me_.id, str(body.get("period", "")), me_.email, me_.name)
+    return _bill(billing.subscribe, me_.id, str(body.get("period", "")), me_.email, me_.name, _pro_currency(me_.id, body.get("currency")))
+
+
+def _pro_currency(uid: str, asked=None) -> str:
+    """Rupees for India, dollars for everyone else: what the page asked for, else the version of the site the person
+    picked (their Earn region), else rupees."""
+    if asked in billing.CURRENCIES:
+        return asked
+    with db.engine.connect() as c:
+        region = c.execute(sa.select(db.earn_profiles.c.region).where(db.earn_profiles.c.user_id == uid)).scalar() or ""
+    return "USD" if region == "global" else "INR"
+
+
+@app.get("/pro/return")
+def billing_return(request: Request, subscription_id: str = "", status: str = ""):
+    """Where Dodo's checkout sends the person back (?subscription_id=...&status=...). Dodo is asked about the
+    subscription right here, so Pro is on the moment the page loads; the webhook does the same a moment later."""
+    if not config.ACCOUNTS:
+        raise HTTPException(404)
+    u = getattr(request.state, "user", None)
+    if not u:
+        return RedirectResponse("/login?next=" + quote("/pro/return?subscription_id=" + quote(subscription_id[:60])), 303)
+    if subscription_id:
+        try:
+            st = billing.confirm(u.id, subscription_id[:60])
+            if st["pro"]:
+                return RedirectResponse("/pro?paid=1", 303)
+        except billing.BillingError:
+            pass
+    return RedirectResponse("/pro?" + ("failed=1" if status in ("failed", "cancelled") else "pending=1"), 303)
+
+
+@app.post("/api/billing/portal")
+def billing_portal(request: Request):
+    """Dodo's billing page for this person: invoices, the card or UPI on file, cancelling."""
+    return _bill(billing.portal, _me(request).id)
+
+
+@app.get("/pro")
+def pro_page():
+    """ClipKontrast Pro's page. Until its page is built (web/pro.html), Earn."""
+    if not config.ACCOUNTS:
+        return RedirectResponse(config.EARN_URL + "/pro", 303)
+    if (WEB / "pro.html").is_file():
+        return _page("pro.html", shared=True)
+    return RedirectResponse("/earn", 303)
 
 
 @app.post("/api/billing/confirm")
@@ -2876,11 +2944,123 @@ async def billing_webhook(request: Request):
     return {"ok": True}
 
 
+# ---------------------------------------------------------------- Pro licences for the app (studio/license.py), on the website
+def _lic(fn, *a, **k):
+    if not config.ACCOUNTS:
+        raise HTTPException(404)                 # licences are given out by the website, not by an app
+    try:
+        return fn(*a, **k)
+    except license.LicenseError as e:
+        raise HTTPException(e.code, str(e))
+
+
+@app.post("/api/public/device/start")
+def device_start(request: Request, body: dict = Body(...)):
+    """An app asking to be signed in: it gets a short code to show, and a secret code to ask with."""
+    _throttle("devstart:" + _ip(request), 20, 3600, "Too many sign-in tries from here. Wait a bit, then try again.")
+    return _lic(license.start, str(body.get("device_hash", ""))[:64], str(body.get("name", ""))[:80], bool(body.get("existing")))
+
+
+@app.post("/api/public/device/poll")
+def device_poll(request: Request, body: dict = Body(...)):
+    _throttle("devpoll:" + _ip(request), 400, 3600, "Too many tries. Wait a bit.")
+    return _lic(license.poll, str(body.get("device_code", ""))[:80], str(body.get("device_hash", ""))[:64])
+
+
+@app.post("/api/public/license")
+def device_license(request: Request, body: dict = Body(...)):
+    """A signed-in app asking for a fresh licence for this computer."""
+    _throttle("lic:" + _ip(request), 120, 3600, "Too many tries. Wait a bit.")
+    return _lic(license.issue, str(body.get("token", ""))[:100], str(body.get("device_hash", ""))[:64], _ip(request))
+
+
+@app.post("/api/public/device/sign-out")
+def device_sign_out(request: Request, body: dict = Body(...)):
+    _throttle("devout:" + _ip(request), 60, 3600, "Too many tries. Wait a bit.")
+    _lic(license.sign_out, str(body.get("token", ""))[:100], str(body.get("device_hash", ""))[:64])
+    return {"ok": True}
+
+
+@app.get("/api/device/pending")
+def device_pending(request: Request, code: str = ""):
+    """What the sign-in page shows before approving: the computer the code came from."""
+    _me(request)
+    r = _lic(license.pending, code)
+    if not r:
+        raise HTTPException(404, "That code isn't right or has run out. Press Sign in again in the app for a new one.")
+    return r
+
+
+@app.post("/api/device/approve")
+def device_approve(request: Request, body: dict = Body(...)):
+    me_ = _me(request)
+    _throttle("devok:" + me_.id, 30, 3600, "Too many tries. Wait a bit.")
+    return _lic(license.approve, me_.id, str(body.get("code", ""))[:20])
+
+
+@app.get("/api/devices")
+def devices_list(request: Request):
+    return {"devices": _lic(license.devices, _me(request).id), "max": license.MAX_DEVICES}
+
+
+@app.post("/api/devices/{did}/remove")
+def devices_remove(request: Request, did: str):
+    return {"devices": _lic(license.remove_device, _me(request).id, did), "max": license.MAX_DEVICES}
+
+
+# ---------------------------------------------------------------- Pro in the app (studio/pro.py)
+@app.get("/api/pro")
+def pro_status(request: Request):
+    _me(request)
+    st = pro.status()
+    return {**st, "on": config.PRO_ON, "features": st["features"], "all": plans.FEATURES,
+            "free": {"styles": plans.FREE_STYLES, "layouts": plans.FREE_LAYOUTS, "max_clips": plans.FREE_MAX_CLIPS},
+            "upgrade_url": config.EARN_URL + "/pro"}
+
+
+def _pro_call(fn):
+    if config.ACCOUNTS:
+        raise HTTPException(404)                 # on the website the account itself is signed in
+    try:
+        return fn()
+    except ConnectionError as e:
+        raise HTTPException(503, str(e))
+    except PermissionError as e:
+        raise HTTPException(400, str(e.args[0]))
+
+
+@app.post("/api/pro/link")
+def pro_link(request: Request):
+    _me(request)
+    return _pro_call(pro.link_start)
+
+
+@app.get("/api/pro/link")
+def pro_link_poll(request: Request):
+    _me(request)
+    return _pro_call(pro.link_poll)
+
+
+@app.post("/api/pro/refresh")
+def pro_refresh(request: Request):
+    _me(request)
+    return _pro_call(pro.refresh)
+
+
+@app.post("/api/pro/sign-out")
+def pro_sign_out(request: Request):
+    _me(request)
+    return _pro_call(pro.sign_out)
+
+
 @app.get("/api/admin/billing/check")
 def billing_check(request: Request):
     """For the admin, in the browser: is Dodo's API key set, does it work, is the webhook secret there?"""
     _admin(request)
-    return _bill(billing.check)
+    out = _bill(billing.check)
+    out["licences"] = {"ready": license.ready(), "public_key": license.public_key_of(license._private_key()) if license.ready() else "",
+                       "app_has_key": bool(config.LICENSE_PUBLIC_KEYS), "locks_on": config.PRO_ON}
+    return out
 
 
 @app.post("/api/admin/billing/grant")

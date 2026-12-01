@@ -173,6 +173,8 @@ earn_campaigns = sa.Table(                                                    # 
     sa.Column("ends_at", sa.Float),
     sa.Column("has_cover", sa.Boolean, nullable=False, server_default=sa.false()),
     sa.Column("accent", sa.String(9), nullable=False, server_default="#C6F432"),
+    # pro_only: only ClipKontrast Pro members can join and send clips (checked on the server), usually at a higher rate
+    sa.Column("pro_only", sa.Boolean, nullable=False, server_default=sa.false()),
     # premium: only approved clippers can join, and each is paid at their level's rate (tier_rates: Silver,Gold,Elite)
     sa.Column("premium", sa.Boolean, nullable=False, server_default=sa.false()),
     sa.Column("tier_rates", sa.String(40), nullable=False, server_default=""),
@@ -192,6 +194,38 @@ subscriptions = sa.Table(                                                     # 
     sa.Column("grant_note", sa.String(200), nullable=False, server_default=""),
     sa.Column("created_at", sa.Float, nullable=False),
     sa.Column("updated_at", sa.Float, nullable=False),
+    sa.Column("customer_id", sa.String(40), nullable=False, server_default=""),   # Dodo's customer (cus_...): reused, and for the billing portal
+    sa.Column("currency", sa.String(3), nullable=False, server_default="INR"),    # INR (India) or USD (everyone else)
+)
+devices = sa.Table(                                                           # the ClipKontrast apps signed in to an account (Pro is checked per device)
+    "devices", meta,
+    sa.Column("id", sa.String(24), primary_key=True),
+    sa.Column("user_id", sa.String(40), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+    sa.Column("device_hash", sa.String(64), nullable=False, index=True),      # sha256 of the app's own id for this computer
+    sa.Column("name", sa.String(80), nullable=False, server_default=""),      # the computer's name, for the account page
+    sa.Column("token_hash", sa.String(64), nullable=False, unique=True),      # sha256 of the app's sign-in token; the token is never stored
+    sa.Column("created_at", sa.Float, nullable=False),
+    sa.Column("last_seen", sa.Float),
+    sa.Column("last_ip", sa.String(64), nullable=False, server_default=""),   # a hash, for spotting one account used from many places
+    sa.Column("revoked_at", sa.Float),
+)
+device_links = sa.Table(                                                      # an app asking to be signed in: a short code the person approves on the website
+    "device_links", meta,
+    sa.Column("code_hash", sa.String(64), primary_key=True),                  # sha256 of the app's secret polling code
+    sa.Column("user_code", sa.String(12), nullable=False, unique=True),       # what the person sees and checks: ABCD-2345
+    sa.Column("device_hash", sa.String(64), nullable=False),
+    sa.Column("name", sa.String(80), nullable=False, server_default=""),
+    sa.Column("existing", sa.Boolean, nullable=False, server_default=sa.false()),   # the app was already in use before Pro (3 days of Pro as a thank-you)
+    sa.Column("created_at", sa.Float, nullable=False),
+    sa.Column("expires_at", sa.Float, nullable=False),
+    sa.Column("user_id", sa.String(40)),                                      # set once approved
+    sa.Column("done_at", sa.Float),                                           # set once the app has collected its token
+)
+trials = sa.Table(                                                            # the 3-day Pro trial: once per account and once per computer
+    "trials", meta,
+    sa.Column("key", sa.String(80), primary_key=True),                        # "u:<user id>" or "d:<device hash>"
+    sa.Column("user_id", sa.String(40), nullable=False),
+    sa.Column("started_at", sa.Float, nullable=False),
 )
 billing_events = sa.Table(                                                    # Dodo webhooks already handled, by webhook-id
     "billing_events", meta,

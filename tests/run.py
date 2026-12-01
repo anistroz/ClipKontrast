@@ -51,6 +51,7 @@ def main() -> int:
                 ("Earn: campaigns, links, cross-checks, budget and payouts", ["tests/test_earn.py", BASE, str(ROOT), sys.executable]),
                 ("Earn: a clipper's own handles on every platform count as theirs", ["tests/test_earn_handles.py"]),
                 ("ClipKontrast Pro through Dodo Payments: checkout, return check, signed webhooks, cancel, grants", ["tests/test_billing.py"]),
+                ("ClipKontrast Pro licences: app sign-in, signed licences, devices, trial, every lock, Pro-only campaigns", ["tests/test_pro.py"]),
                 ("Earn-only website: clip-making off, Earn on", ["tests/test_earn_only.py", str(ROOT)]),
                 ("confirming the email with a six-digit code", ["tests/test_otp.py", str(ROOT)]),
                 ("mail through Brevo's web API", ["tests/test_mail_api.py"]),
