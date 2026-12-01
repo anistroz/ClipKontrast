@@ -125,7 +125,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap}footer a{color:var(--dim);text
       <div class="top"><b>Pro</b><span class="pill" style="margin-left:auto">Best value</span></div>
       <p class="sub" style="margin-top:6px">Pick how you'd like to pay:</p>
       <div class="pick" id="pick" role="radiogroup" aria-label="How you'd like to pay">
-        <button class="opt" data-v="yearly" role="radio"><span class="rd"></span><span class="ol"><b>Yearly</b><em>Save 33%</em><small id="ySub"></small></span><span class="oa" id="yAmt"></span></button>
+        <button class="opt" data-v="yearly" role="radio"><span class="rd"></span><span class="ol"><b>Yearly</b><em id="ySave">Save 33%</em><small id="ySub"></small></span><span class="oa" id="yAmt"></span></button>
         <button class="opt" data-v="monthly" role="radio"><span class="rd"></span><span class="ol"><b>Monthly</b><small>Cancel anytime</small></span><span class="oa" id="mAmt"></span></button>
       </div>
       <div id="proList" style="margin-top:18px"></div>
@@ -203,6 +203,7 @@ function draw() {
     const m = S.cur === "USD" ? "$" + (P.yearly / 12).toFixed(2).replace(/\.00$/, "") : money(Math.round(P.yearly / 12), S.cur);
     $("#yAmt").innerHTML = `<b><s>${money(P.monthly * 12, S.cur)}</s>${money(P.yearly, S.cur)}</b><small>per year</small>`;
     $("#ySub").textContent = `${m}/month, billed once a year`;
+    $("#ySave").textContent = `Save ${Math.round((1 - P.yearly / (P.monthly * 12)) * 100)}%`;
     $("#mAmt").innerHTML = `<b>${money(P.monthly, S.cur)}</b><small>per month</small>`;
   }
   const b = S.bill;

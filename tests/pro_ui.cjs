@@ -37,11 +37,20 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     app.on("pageerror", e => errs.push("app: " + e.message));
     await app.goto(APP + "/app", { waitUntil: "networkidle" });
     await app.evaluate(() => fetch("/api/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tour_done: true }) }));
-    await app.goto(APP + "/app", { waitUntil: "networkidle" }); await app.waitForTimeout(800);
+    await app.goto(APP + "/app", { waitUntil: "networkidle" });
+    // once, on the free plan: "ClipKontrast Pro is here"
+    await app.waitForSelector("#formdlg[open] .pl-launch", { timeout: 10000 }).catch(() => {});
+    const launch = await app.evaluate(() => document.querySelector("#formdlg[open] .pl-launch")?.innerText || "");
+    check("the free plan opens \"ClipKontrast Pro is here\" once, with every Pro feature and the price", launch.includes("Pro is here") && launch.includes("Live clipping") && launch.includes("₹333/month, billed yearly") && launch.includes("See Pro plans"), launch.slice(0, 300));
+    await app.waitForTimeout(500); await app.screenshot({ path: path.join(SHOTS, "app-launch.png") });
+    await app.keyboard.press("Escape"); await app.waitForTimeout(300);
+    await app.goto(APP + "/app", { waitUntil: "networkidle" }); await app.waitForTimeout(3500);
+    check("...and only once", !(await app.evaluate(() => !!document.querySelector("#formdlg[open] .pl-launch"))));
+    check("Home has the Pro banner, the sidebar the Go Pro card", (await app.innerText("#proHero")).includes("ClipKontrast Pro is here") && (await app.innerText("#foot")).includes("Go Pro"));
     check("on the free plan the app marks Pro things", await app.evaluate(() => document.body.classList.contains("pro-free")) && (await app.locator('#nav [data-pro="studio"]').count()) === 1);
     check("...a free caption style isn't marked, a Pro one is", (await app.locator('#quick [data-v="bounce"][data-pro]').count()) === 0
       && (await app.evaluate(() => [...document.querySelectorAll('[data-seg="o_style"][data-pro]')].length)) >= 5);
-    check("...and the sidebar has the free plan's card", (await app.innerText("#foot")).includes("Free plan"));
+    check("...and no PRO badge by the logo", await app.evaluate(() => document.querySelector("#sidePro").hidden));
     await app.screenshot({ path: path.join(SHOTS, "app-free.png") });
     await app.click('#nav [data-pro="studio"]');
     await app.waitForSelector("#formdlg[open] .pro-up", { timeout: 5000 });
@@ -77,7 +86,13 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     check("an admin gives the account Pro", grant.ok(), grant.status());
     await app.evaluate(async () => { await fetch("/api/pro/refresh", { method: "POST" }); await loadPro(); drawShell(); });
     await app.waitForTimeout(300);
-    check("after a refresh the app is on Pro: nothing marked, no free card", !(await app.evaluate(() => document.body.classList.contains("pro-free"))) && !(await app.innerText("#foot")).includes("Free plan"));
+    check("after a refresh the app is on Pro: nothing marked, no free card", !(await app.evaluate(() => document.body.classList.contains("pro-free"))) && !(await app.innerText("#foot")).includes("Go Pro"));
+    await app.waitForSelector("#formdlg[open] .pl-welcome", { timeout: 5000 }).catch(() => {});
+    const wel = await app.evaluate(() => document.querySelector("#formdlg[open] .pl-welcome")?.innerText || "");
+    check("Pro starting opens \"Welcome to Pro\": everything it unlocked", wel.includes("Welcome to Pro") && wel.includes("UNLOCKED") && wel.includes("Live clipping"), wel.slice(0, 200));
+    check("...the PRO badge shows by the logo, and the Home banner is gone", !(await app.evaluate(() => document.querySelector("#sidePro").hidden)) && !(await app.$("#proHero")));
+    await app.waitForTimeout(500); await app.screenshot({ path: path.join(SHOTS, "app-welcome.png") });
+    await app.keyboard.press("Escape"); await app.waitForTimeout(300);
     check("...and live clipping isn't refused for being Pro any more", (await app.evaluate(async () => (await fetch("/api/live/quick", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).status)) !== 402);
     await app.screenshot({ path: path.join(SHOTS, "app-pro.png") });
     await site.goto(SITE + "/pro", { waitUntil: "networkidle" });

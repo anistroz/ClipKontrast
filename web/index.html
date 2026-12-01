@@ -1445,13 +1445,69 @@ body.pro-free #ed :is([data-e="hype"],[data-addtr],[data-addsfx],[data-libadd],[
 .trial-bn>svg{color:var(--brand);width:22px;height:22px}.trial-bn b{display:block;font-weight:600}.trial-bn span{display:block;color:var(--dim);font-size:12.5px;margin-top:2px}
 .trial-bn .btn{margin-left:auto}
 @media (max-width:760px){.trial-bn{margin:16px 16px 0;flex-wrap:wrap}.trial-bn .btn{margin-left:0}.pro-up .pu-feats,.pro-up .pu-prices{grid-template-columns:1fr}}
+/* Pro launch: the "Pro is here" screen, the Home banner, the sidebar plan, the PRO badge and "Welcome to Pro" */
+.pl-badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;background:var(--brand);color:var(--on-brand);font-size:11px;font-weight:800;letter-spacing:.6px;flex:none}
+.side-head .side-pro{margin-right:auto;margin-left:-2px}.app.mini .side-head .side-pro{display:none}
+.pl-glow{position:relative;overflow:hidden;background:radial-gradient(600px 260px at 50% -40px,rgba(198,244,50,.20),transparent 70%),var(--frame)}
+.pl-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:32px 32px;pointer-events:none;-webkit-mask-image:linear-gradient(#000,transparent 85%);mask-image:linear-gradient(#000,transparent 85%)}
+.pl-ring{border:1px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,rgba(198,244,50,.75),rgba(198,244,50,.08) 45%,rgba(198,244,50,.45)) border-box}
+.pl-launch{width:min(860px,94vw);padding:0!important;border-radius:20px;overflow:hidden;background:var(--card)}
+.pl-launch .pl-top{padding:44px 40px 34px;text-align:center}
+.pl-launch .pl-brand{position:relative;display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px}.pl-launch .pl-brand img{width:30px;height:30px}
+.pl-launch h2{position:relative;font-size:46px;line-height:1.05;letter-spacing:-1.6px;margin:22px 0 0;font-weight:700}.pl-launch h2 em{font-style:normal;color:var(--brand)}
+.pl-launch .pl-sub{position:relative;color:var(--dim);font-size:16px;margin:14px auto 0;max-width:520px}
+.pl-launch .pl-x{position:absolute;right:16px;top:16px;z-index:2}
+.pl-feats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:6px 28px 24px}
+.pl-feat{border:1px solid var(--line);background:var(--muted);border-radius:14px;padding:16px}
+.pl-feat .fi{width:34px;height:34px;border-radius:10px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center}.pl-feat .fi svg{width:18px;height:18px}
+.pl-feat b{display:block;font-weight:600;margin-top:12px}.pl-feat small{display:block;color:var(--dim);font-size:12.5px;margin-top:3px;line-height:1.45}
+.pl-bottom{display:flex;align-items:center;gap:16px;padding:18px 28px;border-top:1px solid var(--line);background:linear-gradient(90deg,rgba(198,244,50,.10),transparent 60%)}
+.pl-bottom .pl-gift{width:42px;height:42px;border-radius:12px;background:var(--brand);color:var(--on-brand);display:flex;align-items:center;justify-content:center;flex:none}.pl-bottom .pl-gift svg{width:22px;height:22px}
+.pl-bottom b{display:block;font-weight:600;font-size:15px}.pl-bottom span{color:var(--dim);font-size:13px}.pl-bottom .btn.primary{height:44px;padding:0 20px;font-size:15px}
+.pl-hero{position:relative;overflow:hidden;max-width:1108px;width:calc(100% - 72px);margin:30px auto 0;border-radius:18px;padding:28px 30px;display:flex;align-items:center;gap:28px;background:radial-gradient(520px 240px at 85% 50%,rgba(198,244,50,.16),transparent 70%),var(--card)}
+.pl-hero.pl-ring{background:radial-gradient(520px 240px at 85% 50%,rgba(198,244,50,.16),transparent 70%) padding-box,linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,rgba(198,244,50,.75),rgba(198,244,50,.08) 45%,rgba(198,244,50,.45)) border-box}
+.pl-hero .ph-l{position:relative;flex:1;min-width:0}
+.pl-hero .ph-k{display:flex;align-items:center;gap:8px;color:var(--brand);font-size:12px;font-weight:700;letter-spacing:1px}
+.pl-hero h3{font-size:30px;letter-spacing:-.8px;line-height:1.1;margin:10px 0 0;font-weight:700}
+.pl-hero p{color:var(--dim);font-size:14.5px;margin-top:8px;max-width:560px}
+.pl-hero .ph-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pl-hero .ph-chips span{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:9px;background:var(--muted);border:1px solid var(--line-2);font-size:12.5px;font-weight:500}.pl-hero .ph-chips svg{width:14px;height:14px;color:var(--brand)}
+.pl-hero .ph-cta{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}.pl-hero .ph-cta .btn.primary{height:42px;padding:0 18px;font-size:14.5px}.pl-hero .ph-cta small{color:var(--faint);font-size:12.5px}
+.pl-hero .ph-x{position:absolute;right:12px;top:12px;z-index:2}
+.pl-ticket{position:relative;display:flex;width:300px;flex:none;border-radius:16px;overflow:hidden;color:var(--on-brand)}
+.pl-ticket .t1{flex:1;background:var(--brand);padding:18px}.pl-ticket .t2{width:92px;background:var(--brand);border-left:2px dashed var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.pl-ticket small{font-size:10.5px;font-weight:800;letter-spacing:2px}.pl-ticket b{display:block;font-size:22px;line-height:1.1;letter-spacing:-.5px;margin-top:8px;font-weight:800}
+.pl-ticket .n{font-size:44px;font-weight:800;line-height:1}.pl-ticket .d{font-size:9.5px;font-weight:800;letter-spacing:1.5px}
+@media (max-width:980px){.pl-ticket{display:none}.pl-feats{grid-template-columns:1fr 1fr}.pl-launch h2{font-size:34px}}
+@media (max-width:760px){.pl-hero{width:auto;margin:16px 16px 0;padding:22px}.pl-hero h3{font-size:24px}.pl-feats{grid-template-columns:1fr}.pl-bottom{flex-wrap:wrap}}
+.pl-plan{border-radius:14px;padding:14px;margin-bottom:10px}
+.pl-plan .pp-h{display:flex;align-items:center;gap:9px}
+.pl-plan .pp-c{width:28px;height:28px;border-radius:8px;background:var(--brand);color:var(--on-brand);display:flex;align-items:center;justify-content:center;flex:none}.pl-plan .pp-c svg{width:15px;height:15px}
+.pl-plan b{font-weight:700}.pl-plan small{display:block;color:var(--dim);font-size:12px;margin-top:8px;line-height:1.45}
+.pl-plan .btn{width:100%;justify-content:center;margin-top:12px}
+.pl-plan .pp-bar{height:5px;border-radius:3px;background:var(--line-2);margin-top:12px;overflow:hidden}.pl-plan .pp-bar i{display:block;height:100%;background:var(--brand)}
+.pl-plan .pp-left{margin-left:auto;font-size:11px;font-weight:700;color:var(--brand)}
+.pl-plan .pc-link{display:block;width:100%;margin-top:8px;background:none;border:0;color:var(--dim);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}.pl-plan .pc-link:hover{color:var(--text)}
+.app.mini .pl-plan{display:none}
+.pl-welcome{width:min(560px,94vw);padding:0!important;border-radius:20px;overflow:hidden;background:var(--card);text-align:center}
+.pl-welcome .pw-top{padding:40px 36px 26px}
+.pl-welcome .pw-crown{position:relative;width:72px;height:72px;border-radius:22px;background:var(--brand);color:var(--on-brand);display:inline-flex;align-items:center;justify-content:center}.pl-welcome .pw-crown svg{width:36px;height:36px}
+.pl-welcome h2{position:relative;font-size:32px;letter-spacing:-1px;margin-top:20px;font-weight:700}
+.pl-welcome .pw-sub{position:relative;color:var(--dim);font-size:15px;margin-top:8px}
+.pl-welcome .pw-list{text-align:left;padding:4px 36px 6px}
+.pl-welcome .pw-list div{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.pl-welcome .pw-list div:last-child{border-bottom:0}
+.pl-welcome .pw-list .ck{width:22px;height:22px;border-radius:7px;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;flex:none}.pl-welcome .pw-list .ck svg{width:14px;height:14px}
+.pl-welcome .pw-list b{font-weight:600;flex:1}.pl-welcome .pw-list em{font-style:normal;font-size:11px;font-weight:700;color:var(--brand);letter-spacing:.5px}
+.pl-welcome .pw-foot{padding:20px 36px 28px}.pl-welcome .pw-foot .btn.primary{width:100%;justify-content:center;height:46px;font-size:15px}
+.pl-welcome .pw-foot small{display:block;color:var(--faint);font-size:12.5px;margin-top:12px}
+.pro-up .pu-top{background:radial-gradient(520px 200px at 30% -40px,rgba(198,244,50,.18),transparent 70%)}
 .pc-camp-pro{position:absolute;left:12px;top:12px;z-index:2;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;background:var(--brand);color:var(--on-brand);font-size:11px;font-weight:700;letter-spacing:.3px}
 </style>
 </head>
 <body>
 <div class="app" id="app">
   <aside class="side" aria-label="Sidebar">
-    <div class="side-head"><img class="logo" src="/brand/logo-light.svg" alt="ClipKontrast"><img class="mark" src="/brand/favicon.svg" alt="ClipKontrast">
+    <div class="side-head"><img class="logo" src="/brand/logo-light.svg" alt="ClipKontrast"><img class="mark" src="/brand/favicon.svg" alt="ClipKontrast"><span class="pl-badge side-pro" id="sidePro" hidden>PRO</span>
       <button class="icon-btn collapse" data-act="collapse" id="collapseBtn" aria-label="Collapse sidebar"></button></div>
     <nav class="nav" id="nav" aria-label="Main"></nav>
     <div class="side-foot" id="foot"></div>
@@ -1585,23 +1641,71 @@ const proAttr = (seg, v) => seg === "o_style" && !FREE_STYLES.includes(v) ? ' da
 async function loadPro() {
   try { S.pro = await api("/api/pro"); } catch { return; }
   document.body.classList.toggle("pro-free", proFree());
+  const sp = $("#sidePro"); if (sp) sp.hidden = !(S.pro.on && S.pro.pro);
+  const tb = $("#trialbn"); if (tb) tb.innerHTML = trialBanner();
+  // "Welcome to Pro" when Pro starts on this computer (signed in for the trial, or bought), never on the first run
+  const state = !S.pro.on ? "" : S.pro.pro ? (S.pro.trial ? "trial" : "pro") : "free", was = lsGet("ck_pro_state");
+  if (state) lsSet("ck_pro_state", state);
+  if (state && was && was !== state && state !== "free" && !(was === "pro" && state === "trial")) { S.proWelcomed = true; setTimeout(proWelcome, 300); }
   if (S.pro.pro && S.pro.trial) lsSet("ck_trial_seen", "1");
   else if (S.pro.on && !S.pro.pro && lsGet("ck_trial_seen") === "1" && lsGet("ck_trial_end_told") !== "1" && nudgeToday()) {
     lsSet("ck_trial_end_told", "1");
     setTimeout(() => upgrade("", "Your Pro trial ended", `Your clips stay. Keep Studio, Hype Edit and every style with Pro, from ${proPrice().perMonth}/month billed yearly.`), 1200);
   }
 }
-// People who used the app before Pro: once, the 3 days of Pro that are theirs when they sign in
-function proGift() {
-  const p = S.pro; if (!p || !p.on || p.signed_in || !p.existing || lsGet("ck_gift_told") === "1" || $("#formdlg").open) return;
-  lsSet("ck_gift_told", "1"); lsSet("ck_nudge_day", new Date().toDateString());
-  const d = $("#formdlg");
-  d.innerHTML = `<form method="dialog" class="dlg pro-in"><div class="pi-head">${ic("sparkle")}<h2>Thanks for being early</h2><button class="icon-btn" value="no" aria-label="Close">${ic("x")}</button></div>
-    <p class="help">ClipKontrast Pro is here. You used ClipKontrast before it, so <b>3 days of Pro are yours, free</b>: Studio, Hype Edit, every caption style, facecam layouts, live clipping and auto-post.</p>
-    <p class="help">Sign in to your ClipKontrast account to claim them. No card needed.</p>
-    <div class="pi-foot"><button class="btn primary" value="claim">Claim 3 days of Pro ${ic("arrowr")}</button><button class="btn" value="no">Later</button></div></form>`;
-  d.onclose = () => { if (d.returnValue === "claim") proSignIn(); };
-  d.returnValue = "no"; d.showModal();
+const PL_FEATS = [["film", "Studio", "The full editor: tracks, keyframes, colour"], ["bolt", "Hype Edit", "Punch-ins, transitions and sounds in one click"],
+  ["radio", "Live clipping", "Clips while the stream is still on"], ["send", "Auto-post", "YouTube, Instagram and TikTok from the app"],
+  ["sparkle", "Every style and layout", "11 caption styles, facecam and split screen"], ["money", "Pro-only campaigns", "Higher pay per 1,000 views"]];
+const proGiftOpen = () => { const p = S.pro; return !!(p && p.on && !p.pro && !p.signed_in && p.existing); };   // used the app before Pro: 3 days are theirs
+// Once, on the free plan: "ClipKontrast Pro is here" (with the 3 free days for people who used the app before Pro)
+let proLaunchTries = 0;
+function proLaunch() {
+  const p = S.pro; if (!p || !p.on || p.pro || lsGet("ck_pro_launch_seen") === "1") return;
+  if ($("#formdlg").open || $("#tour") || $("#clipdlg").open) { if (++proLaunchTries < 20) setTimeout(proLaunch, 15000); return; }
+  lsSet("ck_pro_launch_seen", "1"); lsSet("ck_nudge_day", new Date().toDateString());
+  const gift = proGiftOpen(), pp = proPrice(), d = $("#formdlg");
+  d.innerHTML = `<form method="dialog" class="dlg pl-launch"><div class="pl-top pl-glow"><div class="pl-grid"></div><button class="icon-btn pl-x" value="no" aria-label="Close">${ic("x")}</button>
+    <div class="pl-brand"><img src="/brand/favicon.svg" alt="">ClipKontrast <span class="pl-badge">PRO</span></div>
+    <h2>ClipKontrast <em>Pro</em> is here</h2><p class="pl-sub">The full studio for clippers. Edit, catch and post clips like a pro, all in one app.</p></div>
+    <div class="pl-feats">${PL_FEATS.map(([i, t, s]) => `<div class="pl-feat"><span class="fi">${ic(i)}</span><b>${esc(t)}</b><small>${esc(s)}</small></div>`).join("")}</div>
+    <div class="pl-bottom">${gift
+      ? `<span class="pl-gift">${ic("sparkle")}</span><div style="flex:1;min-width:220px"><b>You were here first. 3 days of Pro are yours, free.</b><span>No card needed. Sign in and it switches on.</span></div>
+         <button class="btn ghost" value="no">Later</button><button class="btn primary" value="claim">Claim my 3 days ${ic("arrowr")}</button>`
+      : `<span class="pl-gift">${ic("crown")}</span><div style="flex:1;min-width:220px"><b>From ${pp.perMonth}/month, billed yearly.</b><span>Everything you have now stays free. Cancel anytime.</span></div>
+         <button class="btn ghost" value="no">Not now</button><button class="btn primary" value="see">See Pro plans ${ic("arrowr")}</button>`}</div></form>`;
+  d.onclose = () => { if (d.returnValue === "claim") proSignIn(); else if (d.returnValue === "see") upgrade(""); };
+  d.returnValue = "no"; d.showModal(); document.activeElement?.blur?.();
+}
+// The moment Pro starts on this computer: everything it unlocked, and one thing to try right away
+function proWelcome() {
+  const p = S.pro; if (!p || !p.pro) return;
+  const d = $("#formdlg"); if (d.open) d.close();
+  S.proWelcomed = true;
+  const clips = typeof readyClips === "function" ? readyClips().filter(([, c]) => c.status === "done").length : 0;
+  const ends = p.trial ? new Date(p.pro_until * 1000).toLocaleString(proPrice().cur === "USD" ? "en-US" : "en-IN", {weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit"}) : "";
+  const L = ["Studio, the full editor", "Hype Edit and effects", "Every caption style and layout", "Live clipping", "Auto-post to YouTube, Instagram, TikTok", "Pro-only campaigns on Earn"];
+  d.innerHTML = `<form method="dialog" class="dlg pl-welcome"><div class="pw-top pl-glow"><div class="pl-grid"></div><span class="pw-crown">${ic("crown")}</span>
+    <h2>Welcome to Pro</h2><p class="pw-sub">${p.trial ? "Your 3-day Pro trial is on. Everything is unlocked." : "Every Pro feature is unlocked. Thanks for backing ClipKontrast."}</p></div>
+    <div class="pw-list">${L.map(t => `<div><span class="ck">${ic("check")}</span><b>${esc(t)}</b><em>UNLOCKED</em></div>`).join("")}</div>
+    <div class="pw-foot"><button class="btn primary" value="go">${clips ? "Try Hype Edit on a clip" : "Make your first Pro clip"} ${ic("arrowr")}</button>
+      <small>${p.trial ? `Trial ends ${esc(ends)}. Your clips always stay yours.` : "Manage your plan any time on clipkontrast.com/pro."}</small></div></form>`;
+  d.onclose = () => { if (d.returnValue === "go") go(clips ? "studio" : "overview"); };
+  d.returnValue = "no"; d.showModal(); document.activeElement?.blur?.();
+}
+// Home, on the free plan: Pro is here (the 3 free days, for people who used the app before Pro). Hidden for a week when closed.
+function homeProBanner() {
+  const p = S.pro; if (!p || !p.on || p.pro) return "";
+  if (Date.now() < Number(lsGet("ck_pro_bn_hide") || 0)) return "";
+  const gift = proGiftOpen(), pp = proPrice();
+  return `<section class="pl-hero pl-ring" id="proHero"><button class="icon-btn ph-x" data-act="pro-bn-hide" aria-label="Hide">${ic("x")}</button>
+    <div class="ph-l"><div class="ph-k"><span class="pl-badge">NEW</span>CLIPKONTRAST PRO</div>
+    <h3>${gift ? "Pro is here. Your first 3 days are on us." : "ClipKontrast Pro is here."}</h3>
+    <p>${gift ? "Studio, Hype Edit, live clipping and auto-post, unlocked. Because you were clipping with us before Pro existed." : "Studio, Hype Edit, live clipping, auto-post and Pro-only campaigns. Everything you have now stays free."}</p>
+    <div class="ph-chips">${PL_FEATS.slice(0, 5).map(([i, t]) => `<span>${ic(i)}${esc(t)}</span>`).join("")}</div>
+    <div class="ph-cta">${gift ? `<button class="btn primary" data-act="pro-signin">Claim my 3 days ${ic("arrowr")}</button><small>No card. Then from ${pp.perMonth}/month, or stay free.</small>`
+      : `<button class="btn primary" data-act="pro-up">See Pro plans ${ic("arrowr")}</button><small>From ${pp.perMonth}/month, billed yearly. Cancel anytime.</small>`}</div></div>
+    ${gift ? `<div class="pl-ticket"><div class="t1"><small>A GIFT FOR YOU</small><b>ClipKontrast Pro, on us</b></div><div class="t2"><span class="n">3</span><span class="d">DAYS FREE</span></div></div>`
+      : `<div class="pl-ticket"><div class="t1"><small>CLIPKONTRAST</small><b>The full studio for clippers</b></div><div class="t2"><span class="n" style="font-size:30px">PRO</span></div></div>`}</section>`;
 }
 // A card nobody asked for (the trial's end, a milestone) at most once a day. Cards from clicking something Pro aren't counted.
 function nudgeToday() { const d = new Date().toDateString(); if (lsGet("ck_nudge_day") === d) return false; lsSet("ck_nudge_day", d); return true; }
@@ -1619,7 +1723,7 @@ function proPrice() {
   const m = n => usd ? "$" + n : "₹" + Number(n).toLocaleString("en-IN");
   const c = P[usd ? "USD" : "INR"];
   return {cur: usd ? "USD" : "INR", monthly: m(c.monthly), yearly: m(c.yearly), yearAsMonths: m(c.monthly * 12),
-          perMonth: usd ? "$" + (c.yearly / 12).toFixed(2) : "₹" + Math.round(c.yearly / 12),
+          perMonth: usd ? "$" + (c.yearly / 12).toFixed(2) : "₹" + Math.round(c.yearly / 12), save: Math.round((1 - c.yearly / (c.monthly * 12)) * 100),
           };
 }
 const PRO_FEATS = [["film", "ClipKontrast Studio", "Tracks, keyframes, colour, your own footage"], ["bolt", "Hype Edit and effects", "Punch-ins, transitions, sounds, looks in one click"],
@@ -1646,10 +1750,10 @@ function upgrade(feature, title, sub) {
   const off = S.pro && S.pro.offer;
   d.innerHTML = `<form method="dialog" class="dlg pro-up"><div class="pu-top"><span class="pu-pill">${ic("crown")}ClipKontrast Pro</span>
       <button class="icon-btn pu-x" value="no" aria-label="Close">${ic("x")}</button>
-      <h2>${esc(head)}</h2><p class="help">${esc(sub || "Clip faster, look better, earn more. Everything you have now stays free.")}</p></div>
+      <h2>${esc(head)}</h2><p class="help">${esc(sub || "Studio, Hype Edit, live clipping, auto-post and Pro-only campaigns. Everything you have now stays free.")}</p></div>
     <div class="pu-feats">${PRO_FEATS.map(([i, t, s]) => `<div><span>${ic(i)}</span><div><b>${esc(t)}</b><small>${esc(s)}</small></div></div>`).join("")}</div>
     ${off ? `<div class="pu-offer">${ic("sparkle")}<span><b>${esc(off.text)}</b> · until ${esc(new Date(off.ends * 1000).toLocaleDateString(pp.cur === "USD" ? "en-US" : "en-IN", {day: "numeric", month: "long"}))}. Applied at checkout.</span></div>` : ""}
-    <div class="pu-prices"><div><small>Monthly</small><b>${pp.monthly}<i> / month</i></b><small>Cancel anytime</small></div><div class="best"><em>Save 33%</em><small>Yearly</small><b><s>${pp.yearAsMonths}</s> ${pp.yearly}<i> / year</i></b><small>${pp.perMonth}/month, billed yearly</small></div></div>
+    <div class="pu-prices"><div><small>Monthly</small><b>${pp.monthly}<i> / month</i></b><small>Cancel anytime</small></div><div class="best"><em>Save ${pp.save}%</em><small>Yearly</small><b><s>${pp.yearAsMonths}</s> ${pp.yearly}<i> / year</i></b><small>${pp.perMonth}/month, billed yearly</small></div></div>
     ${made >= 3 ? `<div class="pu-pays">${ic("scissors")}<span>You've made <b>${made.toLocaleString()} clips</b> with ClipKontrast. Pro makes the next ones look better and go out faster.</span></div>`
       : pp.cur === "INR" ? `<div class="pu-pays">${ic("money")}<span>Pays for itself: about <b>17,000 views</b> on a ₹30-per-1,000 campaign covers a month.</span></div>` : ""}
     <div class="pu-foot"><button class="btn primary" value="buy">Get Pro on clipkontrast.com ${ic("arrowr")}</button>
@@ -1680,7 +1784,8 @@ async function proSignIn() {
     let s; try { s = await api("/api/pro/link"); } catch { return; }
     if (s.status === "waiting") return;
     clearInterval(proPoll); proPoll = null;
-    if (s.status === "approved") { d.close(); await loadPro(); drawShell(); if (S.view === "overview") drawOverview?.();
+    if (s.status === "approved") { d.close(); S.proWelcomed = false; await loadPro(); drawShell(); if (S.view === "overview") drawOverview?.();
+      if (S.pro.pro) { if (!S.proWelcomed) proWelcome(); return; }
       toast(S.pro.pro ? (S.pro.trial ? "Signed in. Pro is yours free for 3 days. 🎉" : "Signed in. ClipKontrast Pro is on. 🎉") : "Signed in. You're on the free plan.", "ok"); }
     else { const w = $("#piWait"); if (w) w.textContent = s.message || "This code ran out. Close this and press Sign in again."; }
   }, (r.interval || 3) * 1000);
@@ -1693,20 +1798,25 @@ async function proSignOut() {
 /* the plan, at the bottom of the sidebar (only once Pro is on) */
 function planCard() {
   const p = S.pro; if (!p || !p.on) return "";
+  const crown = `<span class="pp-c">${ic("crown")}</span>`;
   if (p.pro && p.trial) {
     const left = Math.max(0, p.pro_until - Date.now() / 1000), days = Math.floor(left / 86400), hrs = Math.floor(left % 86400 / 3600);
-    return `<div class="plan-card"><div class="pc-h">${ic("crown")}<b>Pro trial</b><span class="pc-left">${days ? `${days} day${days > 1 ? "s" : ""}` : `${hrs} h`} left</span></div>
-      <div class="pc-bar"><i style="width:${Math.max(4, Math.min(100, left / (3 * 86400) * 100))}%"></i></div>
-      <small>Keep Studio and every style after it ends.</small><button class="btn sm" data-act="pro-up">Keep Pro</button></div>`;
+    return `<div class="pl-plan pl-ring"><div class="pp-h">${crown}<b>Pro trial</b><span class="pp-left">${days ? `${days} day${days > 1 ? "s" : ""}` : `${hrs} h`} left</span></div>
+      <div class="pp-bar"><i style="width:${Math.max(4, Math.min(100, left / (3 * 86400) * 100))}%"></i></div>
+      <small>Everything is unlocked. Keep it when the trial ends.</small><button class="btn sm primary" data-act="pro-up">Keep Pro</button></div>`;
   }
   if (p.pro) return "";
-  return `<div class="plan-card"><div class="pc-h">${ic("crown")}<b>Free plan</b></div><small>Studio, Hype Edit, all styles, live clipping and auto-post with Pro.</small>
-    <button class="btn sm primary" data-act="pro-up">Get Pro</button>${!p.signed_in && S.status.accounts === false ? `<button class="pc-link" data-act="pro-signin">I have Pro: sign in</button>` : ""}</div>`;
+  if (proGiftOpen()) return `<div class="pl-plan pl-ring"><div class="pp-h">${crown}<b>3 days of Pro, free</b></div>
+    <small>You were here first. Sign in and Pro switches on, no card needed.</small><button class="btn sm primary" data-act="pro-signin">Claim my 3 days</button></div>`;
+  return `<div class="pl-plan pl-ring"><div class="pp-h">${crown}<b>Go Pro</b>${Date.now() < 1798848000000 ? `<span class="pl-badge" style="margin-left:auto">NEW</span>` : ""}</div>
+    <small>Studio, Hype Edit, live clipping, auto-post and Pro-only campaigns.</small><button class="btn sm primary" data-act="pro-up">Upgrade to Pro</button>
+    ${!p.signed_in && S.status.accounts === false ? `<button class="pc-link" data-act="pro-signin">I have Pro: sign in</button>` : ""}</div>`;
 }
 /* Home: the 3-day thank-you, while it lasts */
 function trialUsed() { try { return JSON.parse(lsGet("ck_trial_used") || "{}"); } catch { return {}; } }
 function trialBanner() {
-  const p = S.pro; if (!p || !p.on || !p.pro || !p.trial || lsGet("ck_trial_hide") === String(new Date().toDateString())) return "";
+  const p = S.pro; if (p && p.on && !p.pro) return homeProBanner();
+  if (!p || !p.on || !p.pro || !p.trial || lsGet("ck_trial_hide") === String(new Date().toDateString())) return "";
   const left = Math.max(0, p.pro_until - Date.now() / 1000), d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600);
   if (left < 86400) {             // the last day: what goes away, and what they actually used
     const u = trialUsed(), used = Object.entries(u).filter(([k, n]) => n > 0 && PRO_NAMES[k]).sort((a, b) => b[1] - a[1]).slice(0, 3)
@@ -1743,6 +1853,7 @@ document.addEventListener("click", e => {
   else if (a.dataset.act === "pro-signin") { e.preventDefault(); proSignIn(); }
   else if (a.dataset.act === "pro-signout") { e.preventDefault(); proSignOut(); }
   else if (a.dataset.act === "trial-hide") { lsSet("ck_trial_hide", String(new Date().toDateString())); a.closest(".trial-bn")?.remove(); }
+  else if (a.dataset.act === "pro-bn-hide") { lsSet("ck_pro_bn_hide", String(Date.now() + 7 * 86400000)); a.closest(".pl-hero")?.remove(); }
 });
 
 /* ============================================================ guided tour */
@@ -4621,7 +4732,7 @@ $("#main").addEventListener("scroll", () => $(".topbar").classList.toggle("stuck
   checkNew(true);
   setInterval(async () => { try { S.status = await api("/api/status"); drawShell(); if (S.view === "overview") drawOverview(); checkNew(); } catch {} }, 15000);
   setInterval(async () => { await loadPro(); drawShell(); }, 5 * 60000);       // a plan bought or ended on the website shows up here
-  setTimeout(proGift, 2500);
+  setTimeout(proLaunch, 2500);
   setTimeout(proMilestone, 20000); setInterval(proMilestone, 10 * 60000);
 })();
 </script>
