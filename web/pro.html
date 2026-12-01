@@ -194,9 +194,8 @@ function draw() {
   if (P) {
     if (S.period === "yearly") {
       const m = S.cur === "USD" ? (P.yearly / 12).toFixed(2).replace(/\.00$/, "") : Math.round(P.yearly / 12);
-      const day = S.cur === "USD" ? "$" + (P.yearly / 365).toFixed(2) : "₹" + Math.round(P.yearly / 365);
-      $("#proPrice").innerHTML = `<s>${money(P.monthly * 12, S.cur)}</s> ${money(P.yearly, S.cur)} <small>/ year · ${S.cur === "USD" ? "$" + m : money(m, S.cur)} a month</small>`;
-      $("#proSub").textContent = `That's ${day} a day. Or ${money(P.monthly, S.cur)} monthly. Cancel anytime.`;
+      $("#proPrice").innerHTML = `<s>${money(P.monthly * 12, S.cur)}</s> ${money(P.yearly, S.cur)} <small>/ year · ${S.cur === "USD" ? "$" + m : money(m, S.cur)}/month</small>`;
+      $("#proSub").textContent = `Billed yearly. Or ${money(P.monthly, S.cur)} monthly. Cancel anytime.`;
     } else {
       $("#proPrice").innerHTML = `${money(P.monthly, S.cur)} <small>/ month</small>`;
       $("#proSub").textContent = `Or ${money(P.yearly, S.cur)} a year and save 33%. Cancel anytime.`;

@@ -13,7 +13,7 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     anon.on("pageerror", e => errs.push("site: " + e.message));
     await anon.goto(SITE + "/pro", { waitUntil: "networkidle" });
     check("the Pro page shows the yearly price in rupees to someone in India", (await anon.innerText("#proPrice")).includes("₹3,999"), await anon.innerText("#proPrice"));
-    check("...next to twelve months of monthly, and per day", (await anon.innerText("#proPrice")).includes("₹5,988") && (await anon.innerText("#proSub")).includes("₹11 a day"));
+    check("...next to twelve months of monthly, billed yearly (no per-day pricing)", (await anon.innerText("#proPrice")).includes("₹5,988") && (await anon.innerText("#proSub")).includes("Billed yearly") && !(await anon.innerText("main")).includes(" a day"));
     check("...and no offer is shown when there isn't a real one", await anon.locator("#offer").isHidden());
     check("...and asks someone signed out to sign up first", (await anon.innerText("#buy")).includes("Sign up"));
     await anon.click('#segCur button[data-v="USD"]');
@@ -49,7 +49,7 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     await app.waitForSelector("#formdlg[open] .pro-up", { timeout: 5000 });
     const card = await app.innerText("#formdlg");
     check("a click on Studio opens the upgrade card instead, about Studio, with the price", card.includes("Edit like a pro with ClipKontrast Studio") && card.includes("₹499"), card.slice(0, 200));
-    check("...the yearly price next to twelve months of monthly (real prices), and per day", card.includes("₹5,988") && card.includes("₹3,999") && card.includes("₹11 a day"), card);
+    check("...the yearly price next to twelve months of monthly (real prices), per month billed yearly", card.includes("₹5,988") && card.includes("₹3,999") && card.includes("₹333/month, billed yearly") && !card.includes(" a day"), card);
     check("...and Studio didn't open", new URL(app.url()).pathname.startsWith("/app"));
     await app.waitForTimeout(500);                       // the card fades in
     await app.screenshot({ path: path.join(SHOTS, "app-upgrade.png") });

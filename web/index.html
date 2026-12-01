@@ -1588,7 +1588,7 @@ async function loadPro() {
   if (S.pro.pro && S.pro.trial) lsSet("ck_trial_seen", "1");
   else if (S.pro.on && !S.pro.pro && lsGet("ck_trial_seen") === "1" && lsGet("ck_trial_end_told") !== "1" && nudgeToday()) {
     lsSet("ck_trial_end_told", "1");
-    setTimeout(() => upgrade("", "Your Pro trial ended", `Your clips stay. Keep Studio, Hype Edit and every style for ${proPrice().perDay} a day.`), 1200);
+    setTimeout(() => upgrade("", "Your Pro trial ended", `Your clips stay. Keep Studio, Hype Edit and every style with Pro, from ${proPrice().perMonth}/month billed yearly.`), 1200);
   }
 }
 // A card nobody asked for (the trial's end, a milestone) at most once a day. Cards from clicking something Pro aren't counted.
@@ -1607,7 +1607,7 @@ function proPrice() {
   const c = P[usd ? "USD" : "INR"];
   return {cur: usd ? "USD" : "INR", monthly: m(c.monthly), yearly: m(c.yearly), yearAsMonths: m(c.monthly * 12),
           perMonth: usd ? "$" + (c.yearly / 12).toFixed(2) : "₹" + Math.round(c.yearly / 12),
-          perDay: usd ? "$" + (c.yearly / 365).toFixed(2) : "₹" + Math.round(c.yearly / 365)};
+          };
 }
 const PRO_FEATS = [["film", "ClipKontrast Studio", "Tracks, keyframes, colour, your own footage"], ["bolt", "Hype Edit and effects", "Punch-ins, transitions, sounds, looks in one click"],
   ["sparkle", "All 11 caption styles", "Neon, Comic, Karaoke, Box, Tall and more"], ["video", "Facecam layouts", "Streamer camera on top, or split screen"],
@@ -1636,7 +1636,7 @@ function upgrade(feature, title, sub) {
       <h2>${esc(head)}</h2><p class="help">${esc(sub || "Clip faster, look better, earn more. Everything you have now stays free.")}</p></div>
     <div class="pu-feats">${PRO_FEATS.map(([i, t, s]) => `<div><span>${ic(i)}</span><div><b>${esc(t)}</b><small>${esc(s)}</small></div></div>`).join("")}</div>
     ${off ? `<div class="pu-offer">${ic("sparkle")}<span><b>${esc(off.text)}</b> · until ${esc(new Date(off.ends * 1000).toLocaleDateString(pp.cur === "USD" ? "en-US" : "en-IN", {day: "numeric", month: "long"}))}. Applied at checkout.</span></div>` : ""}
-    <div class="pu-prices"><div><small>Monthly</small><b>${pp.monthly}<i> / month</i></b><small>Cancel anytime</small></div><div class="best"><em>Save 33%</em><small>Yearly</small><b><s>${pp.yearAsMonths}</s> ${pp.yearly}<i> / year</i></b><small>${pp.perMonth} a month · ${pp.perDay} a day</small></div></div>
+    <div class="pu-prices"><div><small>Monthly</small><b>${pp.monthly}<i> / month</i></b><small>Cancel anytime</small></div><div class="best"><em>Save 33%</em><small>Yearly</small><b><s>${pp.yearAsMonths}</s> ${pp.yearly}<i> / year</i></b><small>${pp.perMonth}/month, billed yearly</small></div></div>
     ${made >= 3 ? `<div class="pu-pays">${ic("scissors")}<span>You've made <b>${made.toLocaleString()} clips</b> with ClipKontrast. Pro makes the next ones look better and go out faster.</span></div>`
       : pp.cur === "INR" ? `<div class="pu-pays">${ic("money")}<span>Pays for itself: about <b>17,000 views</b> on a ₹30-per-1,000 campaign covers a month.</span></div>` : ""}
     <div class="pu-foot"><button class="btn primary" value="buy">Get Pro on clipkontrast.com ${ic("arrowr")}</button>
@@ -1699,7 +1699,7 @@ function trialBanner() {
     const u = trialUsed(), used = Object.entries(u).filter(([k, n]) => n > 0 && PRO_NAMES[k]).sort((a, b) => b[1] - a[1]).slice(0, 3)
       .map(([k, n]) => `${PRO_NAMES[k].replace("This caption style", "Pro caption styles")} ${n} time${n > 1 ? "s" : ""}`);
     return `<section class="trial-bn last">${ic("clock")}<div><b>Your Pro trial ends in ${h ? `${h} hours` : "less than an hour"}.</b><span>Then Studio, Hype Edit, the Pro caption styles, live clipping and auto-post switch off${used.length ? `. You used ${esc(used.join(", "))}` : ""}. Your clips stay.</span></div>
-      <button class="btn sm primary" data-act="pro-up">Keep Pro · ${proPrice().perDay} a day</button></section>`;
+      <button class="btn sm primary" data-act="pro-up">Keep Pro</button></section>`;
   }
   return `<section class="trial-bn">${ic("sparkle")}<div><b>Thanks for being early. Pro is yours free for 3 days.</b><span>Studio, Hype Edit, every caption style, live clipping and auto-post are on. ${d ? `${d} day${d > 1 ? "s" : ""} ` : ""}${h} hours left.</span></div>
     <button class="btn sm" data-act="pro-up">See what's in Pro</button><button class="icon-btn" data-act="trial-hide" aria-label="Hide">${ic("x")}</button></section>`;
