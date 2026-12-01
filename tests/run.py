@@ -52,6 +52,7 @@ def main() -> int:
                 ("Earn: a clipper's own handles on every platform count as theirs", ["tests/test_earn_handles.py"]),
                 ("ClipKontrast Pro through Dodo Payments: checkout, return check, signed webhooks, cancel, grants", ["tests/test_billing.py"]),
                 ("ClipKontrast Pro licences: app sign-in, signed licences, devices, trial, every lock, Pro-only campaigns", ["tests/test_pro.py"]),
+                ("ClipKontrast Pro in a browser: the Pro page, signing the app in on the website, PRO marks, the upgrade card", ["tests/test_pro_ui.py", str(ROOT)]),
                 ("Earn-only website: clip-making off, Earn on", ["tests/test_earn_only.py", str(ROOT)]),
                 ("confirming the email with a six-digit code", ["tests/test_otp.py", str(ROOT)]),
                 ("mail through Brevo's web API", ["tests/test_mail_api.py"]),

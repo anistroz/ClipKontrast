@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipKontrast Pro: clip faster, look better, earn more</title>
+<meta name="description" content="ClipKontrast Pro: ClipKontrast Studio, Hype Edit, every caption style, facecam layouts, live clipping, auto-post and Pro-only paid campaigns. The free plan stays free.">
+<meta name="theme-color" content="#0E0D0C">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ClipKontrast">
+<meta property="og:title" content="ClipKontrast Pro">
+<meta property="og:description" content="Clip faster. Look better. Earn more.">
+<meta property="og:image" content="https://clipkontrast.com/brand/og-earn.jpg">
+<link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0E0D0C;--panel:#141312;--raise:#1A1817;--line:#242120;--line2:#2E2A28;--text:#EDE9E5;--dim:#9A928B;--faint:#6B645E;
+  --lime:#C6F432;--ink:#1A2100;--red:#FF6B5E;--green:#3DDC84;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Geist","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+a{color:inherit}
+svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{padding-top:14px}
+header .bar{display:flex;align-items:center;gap:14px;height:62px;width:calc(100% - 48px);max-width:1112px;margin:0 auto;padding:0 9px 0 20px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.035)}
+header .bar img{height:30px;width:auto;display:block}
+header .bar nav{margin-left:auto;display:flex;gap:2px}
+header .bar nav a{color:#B9ABA2;text-decoration:none;font-size:14.5px;font-weight:500;padding:8px 12px;border-radius:999px;white-space:nowrap}
+header .bar nav a:hover{color:#fff;background:rgba(255,255,255,.07)}
+header .bar nav a.on{color:#fff}
+header .bar .cta{display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:999px;background:var(--lime);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
+header .bar .cta:hover{background:#D4FA5A}
+@media (max-width:700px){header .bar{padding-left:14px;width:calc(100% - 32px)}header .bar img{height:26px}header .bar nav a.hide-s{display:none}}
+@media (max-width:480px){header .bar nav{display:none}header .bar .cta{margin-left:auto}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:12px;border:1px solid var(--line2);background:transparent;color:var(--text);font:inherit;font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
+.btn:hover{background:var(--raise)}
+.btn.p{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+.btn.p:hover{background:#D4FA5A}
+.btn.sm{height:34px;padding:0 12px;font-size:13px;border-radius:9px}
+.btn[disabled]{opacity:.55;cursor:default}
+.pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:rgba(198,244,50,.12);color:var(--lime);font-size:12.5px;font-weight:600}
+.hero{text-align:center;padding:64px 0 10px}
+.hero h1{font-size:clamp(34px,5vw,54px);font-weight:800;letter-spacing:-.03em;line-height:1.05;margin-top:18px}
+.hero p{color:var(--dim);font-size:17px;margin-top:12px}
+.toggles{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:26px}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--dim);font:inherit;font-weight:500;padding:8px 14px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--text)}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:32px}
+.plan{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px;display:flex;flex-direction:column}
+.plan.pro{border-color:var(--lime);background:linear-gradient(180deg,rgba(198,244,50,.07),var(--panel) 42%)}
+.plan .top{display:flex;align-items:center;gap:10px}.plan .top b{font-size:18px}
+.price{font-size:44px;font-weight:800;letter-spacing:-.04em;margin-top:12px;line-height:1.1}.price small{font-size:15px;color:var(--dim);font-weight:500;letter-spacing:0}
+.plan .sub{color:var(--dim);margin:6px 0 16px}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.ck svg{color:var(--lime);margin-top:3px}.ck.no{color:var(--faint)}.ck.no svg{color:var(--faint)}
+.plan .btn{width:100%;margin-top:auto}
+.plan .go{margin-top:22px}
+.trust{display:flex;justify-content:center;gap:24px;flex-wrap:wrap;color:var(--faint);font-size:13px;margin-top:18px}
+.note{max-width:720px;margin:28px auto 0;padding:14px 18px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);display:flex;gap:12px;align-items:flex-start}
+.note.ok{border-color:rgba(61,220,132,.4)}.note.bad{border-color:rgba(255,107,94,.45)}
+.note b{display:block}.note span{color:var(--dim);font-size:14px}
+.sec{margin-top:64px}
+.sec h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.mine{padding:22px;display:flex;align-items:center;gap:18px;margin-top:16px;flex-wrap:wrap}
+.mine .ic{width:48px;height:48px;border-radius:12px;background:rgba(198,244,50,.14);display:grid;place-items:center;color:var(--lime)}
+.mine b{font-size:17px}.mine span{display:block;color:var(--dim);margin-top:3px;font-size:14px}
+.mine .act{margin-left:auto;display:flex;gap:8px}
+.devs .it{display:flex;align-items:center;gap:14px;padding:14px 18px;border-top:1px solid var(--line)}.devs .it:first-child{border-top:0}
+.devs .it .ic{width:36px;height:36px;border-radius:9px;background:var(--raise);display:grid;place-items:center;color:var(--dim)}
+.devs .it b{font-weight:600}.devs .it small{display:block;color:var(--faint);font-size:12.5px;margin-top:2px}
+.devs .empty{padding:18px;color:var(--dim)}
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.faq .card{padding:18px 20px}.faq b{font-weight:600}.faq p{color:var(--dim);font-size:14px;margin-top:6px}
+footer{border-top:1px solid var(--line);margin-top:72px;padding:26px 0 40px;color:var(--faint);font-size:13.5px}
+footer .wrap{display:flex;gap:18px;flex-wrap:wrap}footer a{color:var(--dim);text-decoration:none}footer a:hover{color:var(--text)}
+.err{color:var(--red);font-size:13.5px;margin-top:10px;text-align:center}
+@media (max-width:820px){.plans,.faq{grid-template-columns:1fr}.mine .act{margin-left:0}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a href="/" aria-label="ClipKontrast home"><img src="/brand/logo-light.svg" alt="ClipKontrast"></a>
+  <nav><a class="hide-s" href="/earn#campaigns">Campaigns</a><a class="hide-s" href="/download">Download</a><a class="on" href="/pro">Pro</a><a href="/earn#me" id="navMe">My earnings</a></nav>
+  <a class="cta" href="/download">Get the app</a>
+</div></header>
+
+<main class="wrap">
+  <div id="note" hidden></div>
+
+  <section class="hero">
+    <span class="pill"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>ClipKontrast Pro</span>
+    <h1>Clip faster. Look better. Earn more.</h1>
+    <p>Free forever for making clips. Pro for the editor, the styles and the money campaigns.</p>
+    <div class="toggles">
+      <div class="seg" id="segPeriod"><button data-v="monthly">Monthly</button><button data-v="yearly">Yearly · save 33%</button></div>
+      <div class="seg" id="segCur"><button data-v="INR">₹ India</button><button data-v="USD">$ Global</button></div>
+    </div>
+  </section>
+
+  <div class="plans">
+    <section class="plan">
+      <div class="top"><b>Free</b></div>
+      <div class="price" id="freePrice">₹0 <small>forever</small></div>
+      <p class="sub">Everything you need to start clipping.</p>
+      <div id="freeList"></div>
+      <a class="btn go" href="/download">Download free</a>
+    </section>
+    <section class="plan pro">
+      <div class="top"><b>Pro</b><span class="pill" style="margin-left:auto">Best value</span></div>
+      <div class="price" id="proPrice">…</div>
+      <p class="sub" id="proSub"></p>
+      <div id="proList"></div>
+      <button class="btn p go" id="buy">Get Pro</button>
+      <div class="err" id="buyErr" hidden></div>
+    </section>
+  </div>
+  <div class="trust"><span>Secure checkout by Dodo Payments</span><span>Full refund within 7 days of your first payment</span><span>Cards, UPI and wallets</span><span>Tax included</span></div>
+
+  <section class="sec" id="plan" hidden>
+    <h2>Your plan</h2>
+    <div class="card mine" id="mine"></div>
+  </section>
+
+  <section class="sec" id="computers" hidden>
+    <h2>Your computers <span style="color:var(--faint);font-weight:500" id="devCount"></span></h2>
+    <div class="card devs" id="devs" style="margin-top:16px"></div>
+    <p style="color:var(--faint);font-size:13px;margin-top:10px">Pro works on up to <span id="maxDev">3</span> computers. Sign one out to add another; it stops being Pro within a few hours.</p>
+  </section>
+
+  <section class="sec">
+    <h2>Questions</h2>
+    <div class="faq">
+      <div class="card"><b>Is the free plan really free?</b><p>Yes. Make as many clips as you like with your own AI key or the free AI on your computer. Nothing expires.</p></div>
+      <div class="card"><b>What happens if I cancel?</b><p>Pro stays until the end of what you paid for, then your account moves to Free. Your clips stay.</p></div>
+      <div class="card"><b>How do I use Pro in the app?</b><p>Press Sign in in the ClipKontrast app, approve the code it shows on this website, and Pro is on. Up to 3 computers.</p></div>
+      <div class="card"><b>Refunds?</b><p>A full refund within 7 days of your first payment. See the <a href="/refunds">refund policy</a>.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><span>© ClipKontrast</span><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="/contact">Contact</a></div></footer>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const IC = {
+  check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  crown: '<svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>', monitor: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+};
+const S = {period: "yearly", cur: "INR", prices: null, user: null, bill: null, devs: null, max: 3};
+const q = new URLSearchParams(location.search);
+async function api(url, opt = {}) {
+  const r = await fetch(url, {credentials: "same-origin", headers: {"Content-Type": "application/json"}, ...opt});
+  let d = {}; try { d = await r.json(); } catch {}
+  if (!r.ok) { const e = new Error(d.detail || "Something went wrong. Try again."); e.status = r.status; throw e; }
+  return d;
+}
+const money = (n, cur) => cur === "USD" ? "$" + Number(n).toLocaleString("en-US") : "₹" + Number(n).toLocaleString("en-IN");
+const date = t => new Date(t * 1000).toLocaleDateString(S.cur === "USD" ? "en-US" : "en-IN", {day: "numeric", month: "short", year: "numeric"});
+
+// ₹ for India, $ for everyone else: what the link says, the choice made on Earn, then the time zone
+(function region() {
+  const r = q.get("region"); let saved = ""; try { saved = localStorage.getItem("ck-region") || ""; } catch {}
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  const g = r ? r === "global" : saved ? saved === "global" : !/^Asia\/(Kolkata|Calcutta)$/.test(tz);
+  S.cur = q.get("cur") === "USD" || q.get("cur") === "INR" ? q.get("cur") : g ? "USD" : "INR";
+  if (q.get("buy") === "monthly" || q.get("buy") === "yearly") S.period = q.get("buy");
+})();
+
+const FREE = [["Clips from any YouTube, Twitch or Kick link, or a file", 1], ["Unlimited, with your own AI key or free AI on your PC", 1],
+  ["3 caption styles, English and Hinglish", 1], ["Quick edit: cut words, trim", 1], ["Up to 5 clips per video", 1], ["Earn: open paid campaigns", 1],
+  ["Studio, Hype Edit, live clipping, auto-post", 0]];
+const PRO = [["Everything in Free", 1], ["ClipKontrast Studio, the full editor", 1], ["Hype Edit, transitions, sounds, looks", 1],
+  ["All 11 caption styles and facecam layouts", 1], ["Live clipping while the stream is on", 1], ["Auto-post and schedule to YouTube, Instagram, TikTok", 1],
+  ["As many clips per video as the AI finds", 1], ["Pro-only campaigns on Earn, higher pay", 1]];
+const list = rows => rows.map(([t, ok]) => `<div class="ck ${ok ? "" : "no"}">${ok ? IC.check : IC.x}<span>${esc(t)}</span></div>`).join("");
+
+function draw() {
+  document.querySelectorAll("#segPeriod button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === S.period)));
+  document.querySelectorAll("#segCur button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === S.cur)));
+  $("#freeList").innerHTML = list(FREE); $("#proList").innerHTML = list(PRO);
+  $("#freePrice").innerHTML = `${money(0, S.cur)} <small>forever</small>`;
+  const P = S.prices && S.prices[S.cur];
+  if (P) {
+    if (S.period === "yearly") {
+      const m = S.cur === "USD" ? (P.yearly / 12).toFixed(2).replace(/\.00$/, "") : Math.round(P.yearly / 12);
+      $("#proPrice").innerHTML = `${money(P.yearly, S.cur)} <small>/ year · ${S.cur === "USD" ? "$" + m : money(m, S.cur)} a month</small>`;
+      $("#proSub").textContent = `Or ${money(P.monthly, S.cur)} monthly. Cancel anytime.`;
+    } else {
+      $("#proPrice").innerHTML = `${money(P.monthly, S.cur)} <small>/ month</small>`;
+      $("#proSub").textContent = `Or ${money(P.yearly, S.cur)} a year and save 33%. Cancel anytime.`;
+    }
+  }
+  const b = S.bill;
+  const buy = $("#buy");
+  if (b && b.pro && (b.renews || b.granted_until)) { buy.textContent = "You have Pro"; buy.disabled = true; }
+  else { buy.textContent = S.user ? "Get Pro" : "Sign up and get Pro"; buy.disabled = false; }
+  drawMine(); drawDevs();
+}
+
+function drawMine() {
+  const b = S.bill, box = $("#mine");
+  $("#plan").hidden = !S.user;
+  if (!S.user || !b) return;
+  let title, line, act = "";
+  if (b.pro && b.paid_until) {
+    title = `ClipKontrast Pro · ${b.period === "yearly" ? "Yearly" : "Monthly"}`;
+    line = b.cancel_at_end ? `Cancelled: Pro stays until ${date(b.paid_until)}, then your account moves to Free.`
+      : b.renews ? `Renews on ${date(b.paid_until)}.` : b.status === "on_hold" || b.status === "past_due" ? "Your last renewal didn't go through. Update your payment method to keep Pro." : `Pro until ${date(b.paid_until)}.`;
+  } else if (b.pro && b.granted_until) {
+    title = "ClipKontrast Pro"; line = `Pro, free, until ${date(b.granted_until)}. Get Pro to keep it after that.`;
+  } else { title = "Free plan"; line = "Studio, Hype Edit, every style, live clipping and auto-post come with Pro."; }
+  if (b.portal) act = `<button class="btn sm" data-act="portal">Invoices and payment</button>${b.renews ? `<button class="btn sm" data-act="portal" style="border-color:transparent;color:var(--dim)">Cancel plan</button>` : ""}`;
+  box.innerHTML = `<span class="ic">${IC.crown}</span><div><b>${esc(title)}</b><span>${esc(line)}</span></div><div class="act">${act}</div>`;
+}
+
+function drawDevs() {
+  $("#computers").hidden = !S.user;
+  if (!S.user || !S.devs) return;
+  $("#devCount").textContent = `· ${S.devs.length} of ${S.max}`;
+  $("#maxDev").textContent = S.max;
+  $("#devs").innerHTML = S.devs.length ? S.devs.map(d => `<div class="it"><span class="ic">${IC.monitor}</span><div style="flex:1"><b>${esc(d.name)}</b>
+    <small>Signed in ${date(d.created_at)}${d.last_seen ? ` · last used ${date(d.last_seen)}` : ""}</small></div><button class="btn sm" data-act="signout" data-id="${esc(d.id)}">Sign out</button></div>`).join("")
+    : `<div class="empty">No computers yet. Press <b>Sign in</b> in the ClipKontrast app to use Pro there.</div>`;
+}
+
+function note(kind, title, text) {
+  const n = $("#note"); n.hidden = false; n.className = "note " + kind;
+  n.innerHTML = `<div><b>${esc(title)}</b><span>${esc(text)}</span></div>`;
+}
+
+async function buy() {
+  const err = $("#buyErr"); err.hidden = true;
+  if (!S.user) { location.href = "/signup?next=" + encodeURIComponent(`/pro?buy=${S.period}&cur=${S.cur}`); return; }
+  const btn = $("#buy"); btn.disabled = true; btn.textContent = "Opening checkout…";
+  try {
+    const r = await api("/api/billing/subscribe", {method: "POST", body: JSON.stringify({period: S.period, currency: S.cur})});
+    location.href = r.checkout_url;
+  } catch (e) { err.textContent = e.message; err.hidden = false; btn.disabled = false; btn.textContent = "Get Pro"; }
+}
+
+document.addEventListener("click", async e => {
+  const seg = e.target.closest(".seg button");
+  if (seg) { if (seg.closest("#segPeriod")) S.period = seg.dataset.v; else { S.cur = seg.dataset.v; try { localStorage.setItem("ck-region", S.cur === "USD" ? "global" : "in"); } catch {} } return draw(); }
+  if (e.target.closest("#buy")) return buy();
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  if (a.dataset.act === "portal") {
+    a.disabled = true;
+    try { location.href = (await api("/api/billing/portal", {method: "POST"})).link; } catch (x) { note("bad", "Couldn't open the billing page", x.message); a.disabled = false; }
+  }
+  if (a.dataset.act === "signout") {
+    if (!confirm("Sign this computer out of your account? It stops being Pro within a few hours.")) return;
+    try { const r = await api(`/api/devices/${encodeURIComponent(a.dataset.id)}/remove`, {method: "POST"}); S.devs = r.devices; drawDevs(); }
+    catch (x) { note("bad", "Couldn't sign it out", x.message); }
+  }
+});
+
+(async function start() {
+  if (q.get("paid")) note("ok", "Welcome to ClipKontrast Pro 🎉", "Pro is on. In the app, press Sign in (or Refresh) to use it there. A receipt is on its way to your email.");
+  else if (q.get("failed")) note("bad", "The payment didn't go through", "Nothing was charged. Try again, or use another card or UPI.");
+  else if (q.get("pending")) note("", "Your payment is being confirmed", "This usually takes under a minute. Refresh this page in a moment.");
+  try { S.prices = (await api("/api/public/pro")).prices; } catch { S.prices = {INR: {monthly: 499, yearly: 3999}, USD: {monthly: 9, yearly: 79}}; }
+  try { S.user = (await api("/api/auth/me")).user; } catch { S.user = null; }
+  if (S.user) {
+    try { S.bill = await api("/api/billing"); } catch {}
+    try { const d = await api("/api/devices"); S.devs = d.devices; S.max = d.max; } catch {}
+  }
+  draw();
+  if (S.user && q.get("buy") && !(S.bill && S.bill.renews)) buy();       // back from signing up: straight on to the checkout
+  if (q.get("pending") && S.user) setTimeout(async () => { try { S.bill = await api("/api/billing"); if (S.bill.pro) { note("ok", "Welcome to ClipKontrast Pro 🎉", "Pro is on."); draw(); } } catch {} }, 8000);
+})();
+</script>
+</body>
+</html>

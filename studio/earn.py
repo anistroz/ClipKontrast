@@ -596,7 +596,7 @@ def app_feed() -> dict:
                                                "announce_at", "pays_at", "platforms",
                                                "required_tag", "category", "rate_per_1k", "min_views", "max_per_clip", "budget",
                                                "remaining", "used_pct", "state", "starts_at", "ends_at", "cover", "accent",
-                                               "clippers", "clips", "views", "hold_days")}
+                                               "clippers", "clips", "views", "hold_days", "pro_only")}
                         | {"brief": full["brief"][:1500] if st != "soon" else "", "rules": full["rules"][:8] if st != "soon" else [],
                            "streams": streams[:30]})
         elif st == "ended":

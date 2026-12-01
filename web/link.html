@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in the ClipKontrast app</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E0D0C">
+<link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0E0D0C;--panel:#141312;--raise:#1A1817;--line:#242120;--line2:#2E2A28;--text:#EDE9E5;--dim:#9A928B;--faint:#6B645E;--lime:#C6F432;--ink:#1A2100;--red:#FF6B5E;--green:#3DDC84;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Geist","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}a{color:inherit}
+svg{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+header{padding-top:14px}
+header .bar{display:flex;align-items:center;gap:14px;height:62px;width:calc(100% - 48px);max-width:1112px;margin:0 auto;padding:0 20px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.035)}
+header .bar img{height:30px;width:auto;display:block}
+main{max-width:520px;margin:80px auto 60px;padding:0 20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:32px}
+.ic{width:46px;height:46px;border-radius:12px;background:var(--raise);display:grid;place-items:center;color:var(--lime)}
+h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin-top:18px}
+.sub{color:var(--dim);margin-top:8px}
+.code{font-family:"Geist Mono",ui-monospace,monospace;font-size:34px;letter-spacing:7px;text-align:center;margin:24px 0;padding:18px 0;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
+input.code{width:100%;color:var(--text);text-transform:uppercase;outline:none}
+input.code::placeholder{color:var(--faint)}
+.row{display:flex;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line2);background:transparent;color:var(--text);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--raise)}.btn.p{background:var(--lime);border-color:var(--lime);color:var(--ink);flex:1}.btn.p:hover{background:#D4FA5A}.btn[disabled]{opacity:.55;cursor:default}
+.small{color:var(--faint);font-size:12.5px;margin-top:18px}
+.err{color:var(--red);font-size:14px;margin-top:14px}
+.gift{margin-top:14px;padding:16px 18px;display:flex;gap:12px;align-items:center}
+.gift b{display:block}.gift span{color:var(--dim);font-size:13.5px}
+.done{color:var(--green)}
+</style>
+</head>
+<body>
+<header><div class="bar"><a href="/" aria-label="ClipKontrast home"><img src="/brand/logo-light.svg" alt="ClipKontrast"></a></div></header>
+<main>
+  <div class="card" id="box"><p class="sub">Loading…</p></div>
+  <div class="card gift" id="gift" hidden><span style="color:var(--lime)"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-1.5-3-6-3-6-.5S10 8 12 8zm0 0c1.5-3 6-3 6-.5S14 8 12 8z"/></svg></span>
+    <div><b>Thanks for being early</b><span>You used ClipKontrast before Pro, so Pro is yours free for 3 days.</span></div></div>
+</main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const MON = '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
+const clean = c => { c = String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); return c.length === 8 ? c.slice(0, 4) + "-" + c.slice(4) : ""; };
+let code = clean(new URLSearchParams(location.search).get("code"));
+async function api(url, opt = {}) {
+  const r = await fetch(url, {credentials: "same-origin", headers: {"Content-Type": "application/json"}, ...opt});
+  let d = {}; try { d = await r.json(); } catch {}
+  if (!r.ok) { const e = new Error(d.detail || "Something went wrong. Try again."); e.status = r.status; throw e; }
+  return d;
+}
+function show(html) { $("#box").innerHTML = html; }
+function typeIt(msg = "") {
+  show(`<span class="ic">${MON}</span><h1>Sign in the ClipKontrast app</h1><p class="sub">Type the code the app shows.</p>
+    <input class="code" id="typed" maxlength="9" placeholder="ABCD-2345" autocomplete="off" spellcheck="false">
+    <div class="row"><button class="btn p" id="go">Continue</button></div>${msg ? `<div class="err">${esc(msg)}</div>` : ""}`);
+  $("#typed").focus();
+  $("#go").onclick = () => { const c = clean($("#typed").value); if (!c) return typeIt("A code has 8 letters and numbers, like ABCD-2345."); code = c; history.replaceState(null, "", "/link?code=" + c); start(); };
+  $("#typed").onkeydown = e => { if (e.key === "Enter") $("#go").click(); };
+}
+async function start() {
+  let me = null;
+  try { me = (await api("/api/auth/me")).user; } catch {}
+  if (!me) {
+    const next = "/link" + (code ? "?code=" + code : "");
+    return show(`<span class="ic">${MON}</span><h1>Sign in the ClipKontrast app</h1><p class="sub">First sign in to your ClipKontrast account on this website. Then you'll approve the app with its code.</p>
+      ${code ? `<div class="code">${esc(code)}</div>` : ""}<div class="row"><a class="btn p" href="/login?next=${encodeURIComponent(next)}">Sign in</a><a class="btn" href="/signup?next=${encodeURIComponent(next)}">Create an account</a></div>`);
+  }
+  if (!code) return typeIt();
+  let p;
+  try { p = await api("/api/device/pending?code=" + encodeURIComponent(code)); }
+  catch (e) { return typeIt(e.message); }
+  show(`<span class="ic">${MON}</span><h1>Sign in the ClipKontrast app?</h1>
+    <p class="sub">On <b style="color:var(--text)">${esc(p.name || "this computer")}</b>, as ${esc(me.email)}. Only approve if the app on your computer shows this same code.</p>
+    <div class="code">${esc(code)}</div>
+    <div class="row"><button class="btn p" id="ok">Approve</button><button class="btn" id="no">That's not me</button></div>
+    <div class="err" id="err" hidden></div>
+    <p class="small">You can sign a computer out anytime from <a href="/pro#computers">your Pro page</a>.</p>`);
+  $("#no").onclick = () => show(`<span class="ic">${MON}</span><h1>Nothing was approved</h1><p class="sub">That app isn't signed in to your account. You can close this page.</p>`);
+  $("#ok").onclick = async () => {
+    $("#ok").disabled = true;
+    try {
+      const r = await api("/api/device/approve", {method: "POST", body: JSON.stringify({code})});
+      show(`<span class="ic done">${MON}</span><h1>The app is signed in</h1><p class="sub">Go back to ClipKontrast: it finishes by itself in a few seconds. You can close this page.</p>
+        <div class="row" style="margin-top:22px"><a class="btn" href="/pro">See ClipKontrast Pro</a></div>`);
+      $("#gift").hidden = !r.trial;
+    } catch (e) {
+      const err = $("#err"); err.hidden = false;
+      err.innerHTML = esc(e.message) + (e.status === 409 ? ` <a href="/pro#computers">Your computers</a>` : "");
+      $("#ok").disabled = false;
+    }
+  };
+}
+start();
+</script>
+</body>
+</html>

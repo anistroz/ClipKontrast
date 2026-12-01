@@ -138,6 +138,14 @@ check("someone else's computer can't be removed", (b.post(f"/api/devices/{next(i
 web.post("/api/public/device/sign-out", json={"token": TOKEN, "device_hash": DEV1})
 check("an app that signs out can't get a licence with its old token", web.post("/api/public/license", json={"token": TOKEN, "device_hash": DEV1}).status_code, 401)
 
+# ---------------------------------------------------------------- an admin always has everything
+boss, bc = person("boss@example.com", admin=True)
+ok, tboss = sign_in(bc, "7" * 64)
+cl = lic.verify(web.post("/api/public/license", json={"token": tboss, "device_hash": "7" * 64}).json()["license"], [PUB])
+check("an admin's app gets Pro with every feature, without paying", (cl["plan"], sorted(cl["features"]) == sorted(plans.PRO)), ("pro", True))
+check("...for years, not days", (cl["pro_until"] - time.time()) / 86400 > 3000)
+check("...and on the website an admin is Pro too", bc.get("/api/pro").json()["pro"], True)
+
 # ---------------------------------------------------------------- the app side
 config.ACCOUNTS = False
 config.PRO_ON = True
@@ -274,6 +282,8 @@ except earn.EarnError as e:
     refused = str(e)
 check("a clipper without Pro can't join it (on the website, whatever their app says)", "Pro" in refused)
 check("a Pro member can", earn.join(bob.id, camp["id"])["member"], True)
+earn.save_profile(boss.id, {"display_name": "", "whatsapp": "+919876543210", "upi": "boss@okaxis", "youtube": "@boss"})
+check("an admin can join a Pro-only campaign without a plan", earn.join(boss.id, camp["id"])["member"], True)
 
 print(f"  {len(fails)} failed" if fails else "  ALL PASSED")
 sys.exit(1 if fails else 0)

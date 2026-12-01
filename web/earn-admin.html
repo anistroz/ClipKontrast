@@ -290,6 +290,7 @@ function openForm(c) {
       <div class="g2"><div class="field"><label>Minimum views for a clip to earn</label><input name="min_views" type="number" min="0" value="${c.min_views}"></div>
         <div class="field"><label>Most one clip can earn (₹, 0 = no limit)</label><input name="max_per_clip" type="number" min="0" value="${c.max_per_clip}"></div></div>
       <div class="field" style="margin-top:6px"><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" name="premium" value="1" ${c.premium ? "checked" : ""}> Premium: only approved clippers can join, and each is paid by their level</label></div>
+      <div class="field" style="margin-top:6px"><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" name="pro_only" value="1" ${c.pro_only ? "checked" : ""}> Pro only: only ClipKontrast Pro members can join and send clips (checked on the website)</label></div>
       <div class="g2"><div class="field"><label>Level rates per 1,000 views (Silver, Gold, Elite)</label><input name="tier_rates" value="${esc(c.tier_rates ? Object.values(c.tier_rates).join(", ") : "50, 75, 100")}" placeholder="50, 75, 100"><div class="hint">With Premium on, these replace the rate above; the site shows "up to" the Elite rate.</div></div>
         <div class="field"><label>Views not paid on each clip</label><input name="free_views" type="number" min="0" value="${c.free_views || 0}"><div class="hint">E.g. 2000: a clip earns only for its views after the first 2,000, so buying views up to a line gains nothing.</div></div></div>
       <div class="preview" id="mathPrev"></div>
@@ -834,6 +835,7 @@ document.addEventListener("submit", async e => {
                    platforms: {instagram: all.r_instagram, youtube: all.r_youtube, x: all.r_x, tiktok: all.r_tiktok}};
       d.platforms = $$('input[name="platforms"]:checked', f).map(x => x.value);
       d.premium = !!(f.premium && f.premium.checked);
+      d.pro_only = !!(f.pro_only && f.pro_only.checked);
       d.starts_at = d.starts_at ? new Date(d.starts_at).getTime() / 1000 : null;
       d.ends_at = d.ends_at ? new Date(d.ends_at).getTime() / 1000 : null;
       d.pays_at = d.pays_at ? new Date(d.pays_at).getTime() / 1000 : null;

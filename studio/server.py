@@ -38,7 +38,7 @@ def _quiet(fn):
 
 app = FastAPI(title="ClipKontrast", docs_url=None, redoc_url=None, openapi_url=None)
 WEB = config.ROOT / "web"
-OPEN = ("/api/auth/", "/pub/", "/download/", "/api/public", "/api/earn/public/", "/earn/cover/", "/auth/google/", "/auth/verify", "/brand/", "/assets/", "/healthz", "/favicon.ico", "/robots.txt", "/sitemap.xml", "/pro")
+OPEN = ("/api/auth/", "/pub/", "/download/", "/api/public", "/api/earn/public/", "/earn/cover/", "/auth/google/", "/auth/verify", "/brand/", "/assets/", "/healthz", "/favicon.ico", "/robots.txt", "/sitemap.xml", "/pro", "/link")
 # On an Earn-only website these are the only addresses people other than admins may change things through.
 EARN_ONLY_WRITES = ("/api/auth/", "/api/earn/", "/api/account/delete", "/api/notifications/", "/api/feedback", "/api/public/bug-report",
                     "/api/public/campaign-request", "/api/billing/", "/api/public/billing/webhook",
@@ -438,7 +438,7 @@ def robots():
 def sitemap():
     day = time.strftime("%Y-%m-%d")
     pages = [("/", "1.0", "weekly"), ("/earn", "0.9", "daily"), ("/clip-maker", "0.8", "monthly"), ("/signup", "0.8", "monthly"), ("/login", "0.4", "monthly"), ("/terms", "0.3", "yearly"),
-             ("/privacy", "0.3", "yearly"), ("/acceptable-use", "0.2", "yearly"), ("/refunds", "0.2", "yearly"), ("/contact", "0.3", "yearly")]
+             ("/pro", "0.7", "monthly"), ("/privacy", "0.3", "yearly"), ("/acceptable-use", "0.2", "yearly"), ("/refunds", "0.2", "yearly"), ("/contact", "0.3", "yearly")]
     body = "".join(f"<url><loc>{config.PUBLIC_URL}{u}</loc><lastmod>{day}</lastmod><changefreq>{c}</changefreq>"
                    f"<priority>{p}</priority></url>" for u, p, c in pages)
     return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
@@ -2753,7 +2753,10 @@ def earn_campaign(request: Request, key: str):
 
 @app.get("/api/earn/me")
 def earn_me(request: Request):
-    return earn.mine(_me(request).id)
+    me_ = _me(request)
+    out = earn.mine(me_.id)
+    out["pro"] = bool(me_.is_admin or billing.is_pro(me_.id))     # for Pro-only campaigns: the website checks again on joining
+    return out
 
 
 @app.get("/api/earn/level")
@@ -2910,6 +2913,21 @@ def billing_portal(request: Request):
     return _bill(billing.portal, _me(request).id)
 
 
+@app.get("/api/public/pro")
+def pro_public():
+    """What the Pro page shows anyone, signed in or not: the prices, the features and the free plan's limits."""
+    return {"prices": billing.prices(), "features": plans.FEATURES, "free": {"styles": len(plans.FREE_STYLES), "max_clips": plans.FREE_MAX_CLIPS},
+            "max_devices": license.MAX_DEVICES, "ready": billing.ready()}
+
+
+@app.get("/link")
+def link_page():
+    """Where the app sends someone to approve its sign-in code (web/link.html)."""
+    if not config.ACCOUNTS:
+        return RedirectResponse(config.EARN_URL + "/link", 303)
+    return _page("link.html")
+
+
 @app.get("/pro")
 def pro_page():
     """ClipKontrast Pro's page. Until its page is built (web/pro.html), Earn."""
@@ -3015,7 +3033,7 @@ def pro_status(request: Request):
     st = pro.status()
     return {**st, "on": config.PRO_ON, "features": st["features"], "all": plans.FEATURES,
             "free": {"styles": plans.FREE_STYLES, "layouts": plans.FREE_LAYOUTS, "max_clips": plans.FREE_MAX_CLIPS},
-            "upgrade_url": config.EARN_URL + "/pro"}
+            "upgrade_url": config.EARN_URL + "/pro", "prices": billing.prices(), "launch": config.PRO_LAUNCH}
 
 
 def _pro_call(fn):

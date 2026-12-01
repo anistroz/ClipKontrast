@@ -760,6 +760,7 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
 .rung i{font-style:normal;font-size:20px}.rung b{display:block;font-size:14px;color:var(--ink);margin-top:2px}.rung em{display:block;font-style:normal;font-weight:800;color:var(--deep);font-size:15px}
 .rung span{display:block;font-size:12px;color:var(--dim);margin-top:2px}
 .appst{display:flex;gap:6px;margin:4px 0 16px}.appst div{flex:1;font-size:12px;color:var(--faint);border-top:3px solid var(--line);padding-top:7px}.appst div.on{color:var(--ink);border-color:var(--brand);font-weight:600}
+.camp .prem.pro{background:var(--brand);color:var(--ink)}
 .camp .prem{position:absolute;left:12px;bottom:12px;z-index:2;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:var(--frame);color:var(--brand);padding:4px 10px;border-radius:999px}
 .tiers{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}.tiers span{font-size:12px;font-weight:700;background:var(--muted);border-radius:999px;padding:3px 9px;color:var(--text)}
 .tiers span.me{background:var(--brand);color:var(--ink)}
@@ -1123,7 +1124,7 @@ function cover(c, big = false) {
   const art = c.cover ? `<img src="${esc(c.cover)}" alt="">`
     : (st === "soon" || st === "starts") ? `<div class="gen soon-art" style="background:${esc(c.accent)}"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z"/></svg><span class="gn">${st === "soon" ? "Revealing soon" : "Opens " + esc(date(c.starts_at))}</span></div>`
     : `<div class="gen" style="background:${esc(c.accent)}"><span class="gi">${esc(initials)}</span><span class="gn">${esc(c.creator_name || c.title)}</span></div>`;
-  return `<div class="cover">${art}<div class="tags">${tags.join("")}</div>${c.premium ? '<span class="prem">🔒 Approved clippers only</span>' : ""}</div>`;
+  return `<div class="cover">${art}<div class="tags">${tags.join("")}</div>${c.pro_only ? '<span class="prem pro">👑 Pro only</span>' : c.premium ? '<span class="prem">🔒 Approved clippers only</span>' : ""}</div>`;
 }
 const myLevel = () => (S.me && S.me.level && S.me.level.level) || "starter";
 const tiersRow = c => c.premium && c.tier_rates ? `<div class="tiers">${["silver", "gold", "elite"].map(k => `<span class="${myLevel() === k ? "me" : ""}">${LV[k][0]} ${LV[k][1]} ${inr(c.tier_rates[k])}</span>`).join("")}</div>` : "";
@@ -1335,6 +1336,7 @@ async function openCampaign(slug) {
   else if (stc === "starts") cta = `<button class="btn" disabled>🔒 Opens ${esc(date(c.starts_at))}</button>`;
   else if (!c.open) cta = `<button class="btn" disabled>${stc === "paused" ? "Paused for now" : stc === "full" ? "Budget used up" : "Not taking clips"}</button>`;
   else if (!me) cta = `<a class="btn primary" href="${signupHref("/earn#c=" + c.slug)}">Sign up to join ${ARROW}</a><a class="btn" href="/login?next=${encodeURIComponent("/earn#c=" + c.slug)}">I have an account</a>`;
+  else if (c.pro_only && !S.me?.pro) cta = `<a class="btn primary" href="/pro">👑 Get Pro to join ${ARROW}</a><div style="font-size:13px;color:var(--dim);text-align:center">This campaign is for ClipKontrast Pro members and pays more per view.</div>`;
   else if (c.premium && myLevel() === "starter") {
     const ap = S.me?.level?.application;
     cta = ap && ap.status === "pending" ? `<button class="btn" disabled>⏳ Your application is being reviewed</button><div style="font-size:13px;color:var(--dim);text-align:center">Most answers come within 2 days.</div>`
