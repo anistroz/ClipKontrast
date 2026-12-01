@@ -247,8 +247,7 @@ def _apply(uid: str, sub: dict, paid: bool):
     cust = str((sub.get("customer") or {}).get("customer_id") or "")[:40]
     if cust:
         values["customer_id"] = cust
-    if sub.get("currency") in CURRENCIES:
-        values["currency"] = sub["currency"]
+    # (the currency is the one picked at checkout: Dodo's subscription can report another, e.g. USD for a rupee payment)
     _save(uid, **values)
 
 

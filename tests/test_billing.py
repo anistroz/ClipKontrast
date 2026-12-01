@@ -193,7 +193,7 @@ usd = [p for p in dd["products"] if p["price"]["currency"] == "USD"]
 check("someone on the global version pays in dollars: a $9 product (in cents)", (r.json()["currency"], r.json()["amount"], usd[0]["price"]["price"]), ("USD", 9, 900))
 check("...and the checkout has a place for a discount code, and a way back", (co["feature_flags"]["allow_discount_code"], co["cancel_url"]), (True, BASE + "/pro"))
 sid_g = new_sub(gu.id, "monthly", "global@example.com")
-dd["subs"][sid_g]["currency"] = "USD"
+dd["subs"][sid_g]["currency"] = "EUR"   # what Dodo says the currency is doesn't change the one picked
 r = g.get(f"/pro/return?subscription_id={sid_g}&status=active")
 check("coming back from the checkout turns Pro on as the page loads", (r.status_code, r.headers.get("location"), g.get("/api/billing").json()["pro"]), (303, "/pro?paid=1", True))
 r = TestClient(server.app, base_url=BASE, follow_redirects=False).get(f"/pro/return?subscription_id={sid_g}")
