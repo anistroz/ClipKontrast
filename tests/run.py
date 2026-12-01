@@ -53,6 +53,8 @@ def main() -> int:
                 ("ClipKontrast Pro through Dodo Payments: checkout, return check, signed webhooks, cancel, grants", ["tests/test_billing.py"]),
                 ("ClipKontrast Pro licences: app sign-in, signed licences, devices, trial, every lock, Pro-only campaigns", ["tests/test_pro.py"]),
                 ("ClipKontrast Pro in a browser: the Pro page, signing the app in on the website, PRO marks, the upgrade card", ["tests/test_pro_ui.py", str(ROOT)]),
+                ("Pro's price by where the visitor is: India's address ranges, rupees or dollars decided by the website", ["tests/test_geo.py"]),
+                ("the app's window opens the app after starts and updates, never stuck on the loading screen", ["tests/test_desktop_window.py"]),
                 ("Earn-only website: clip-making off, Earn on", ["tests/test_earn_only.py", str(ROOT)]),
                 ("confirming the email with a six-digit code", ["tests/test_otp.py", str(ROOT)]),
                 ("mail through Brevo's web API", ["tests/test_mail_api.py"]),

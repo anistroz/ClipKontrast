@@ -18,6 +18,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 import webbrowser
@@ -206,33 +207,74 @@ def _run_native():
     ico = INSTALL / "clipkontrast.ico"
     window = webview.create_window("ClipKontrast", html=_page("Starting ClipKontrast…"), width=1380, height=880,
                                    min_size=(960, 640), background_color="#1E1612", text_select=True)
-    state = {"server": None, "closing": False}
+    state = {"server": None, "closing": False, "message": False}
+    ready = threading.Event()
+    try:
+        window.events.loaded += lambda *a: ready.set()          # the window has drawn its first page
+    except Exception:  # noqa: BLE001 - an older pywebview: wait a moment instead
+        threading.Timer(2.0, ready.set).start()
+    base = f"http://127.0.0.1:{PORT}"
+
+    def showing_app() -> bool:
+        try:
+            return str(window.get_current_url() or "").startswith(base)
+        except Exception:  # noqa: BLE001
+            return False
+
+    def message(text):
+        state["message"] = True
+        window.load_html(_page(text))
+
+    def open_app():
+        """Open the app in the window, and make sure it did: a page still loading can win over a new address, so it
+        is checked and asked again (this is what left the window on "Starting ClipKontrast…" after an update)."""
+        ready.wait(15)
+        state["message"] = False
+        for _ in range(8):
+            window.load_url(URL)
+            for _ in range(8):
+                time.sleep(0.25)
+                if showing_app():
+                    return True
+        _note("the window didn't open the app page after several tries")
+        return False
 
     def supervise():
-        first = True
-        while not state["closing"]:
-            _swap()
-            server = state["server"] = _start_server()
-            _wait_for_server(server, lambda text: window.load_html(_page(text)))
-            if server.poll() is not None and server.returncode not in (RESTART_CODE, INSTALLER_CODE):
-                window.load_html(_page("ClipKontrast couldn't start.\n\n" + _tail(8)))
+        try:
+            while not state["closing"]:
+                _swap()
+                server = state["server"] = _start_server()
+                _wait_for_server(server, message)
+                if server.poll() is not None and server.returncode not in (RESTART_CODE, INSTALLER_CODE):
+                    message("ClipKontrast couldn't start.\n\n" + _tail(8))
+                    return
+                if server.poll() is None:
+                    open_app()                    # after every start, an update's restart included
+                while server.poll() is None and not state["closing"]:
+                    time.sleep(3)
+                    # the watchdog: the app is running but the window isn't showing it (and isn't showing a message on
+                    # purpose): open it again, so the window can never stay on the loading screen
+                    if server.poll() is None and not state["message"] and not showing_app() and _up():
+                        _note("the window wasn't showing the app: opening it again")
+                        open_app()
+                if state["closing"]:
+                    return
+                if server.returncode == RESTART_CODE:          # updated: started again with the new code
+                    message("Updating ClipKontrast…\nIt opens again by itself in a moment.")
+                    continue
+                if server.returncode == INSTALLER_CODE:
+                    subprocess.Popen([str(INSTALL / "update" / "ClipKontrast-Setup.exe"), "/SILENT", "/SUPPRESSMSGBOXES",
+                                      "/NORESTART"])
+                    window.destroy()
+                    return
+                message("ClipKontrast stopped unexpectedly. Close this window and open it again.\n\n" + _tail(8))
                 return
-            if first and server.poll() is None:
-                window.load_url(URL)
-                first = False
-            server.wait()
-            if state["closing"]:
-                return
-            if server.returncode == RESTART_CODE:          # updated: started again with the new code
-                continue
-            if server.returncode == INSTALLER_CODE:
-                subprocess.Popen([str(INSTALL / "update" / "ClipKontrast-Setup.exe"), "/SILENT", "/SUPPRESSMSGBOXES",
-                                  "/NORESTART"])
-                window.destroy()
-                return
-            window.load_html(_page("ClipKontrast stopped unexpectedly. Close this window and open it again.\n\n"
-                                   + _tail(8)))
-            return
+        except Exception as e:  # noqa: BLE001 - never leave the window on the loading screen without saying why
+            _note(f"window supervisor failed: {e!r}")
+            try:
+                message(f"Something went wrong while starting ClipKontrast.\nClose this window and open it again.\n\n({e})")
+            except Exception:  # noqa: BLE001
+                pass
 
     _note("window: native")
     webview.start(supervise, private_mode=False, storage_path=str(DATA / "window"),

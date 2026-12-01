@@ -1614,7 +1614,8 @@ function proMilestone() {
 }
 function proPrice() {
   const P = (S.pro && S.pro.prices) || {INR: {monthly: 499, yearly: 3999}, USD: {monthly: 9, yearly: 79}};
-  const usd = !/^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
+  // the website decides by where this computer connects from (a VPN counts); offline, the time zone guesses
+  const usd = S.pro && S.pro.currency ? S.pro.currency === "USD" : !/^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
   const m = n => usd ? "$" + n : "₹" + Number(n).toLocaleString("en-IN");
   const c = P[usd ? "USD" : "INR"];
   return {cur: usd ? "USD" : "INR", monthly: m(c.monthly), yearly: m(c.yearly), yearAsMonths: m(c.monthly * 12),

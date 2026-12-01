@@ -21,7 +21,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import admin as admins
-from . import account, billing, license, load, plans, pro
+from . import account, billing, geo, license, load, plans, pro
 from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, earn, jobs, levels, library, live, media, posting,
                profiles, render, safe, transcribe, usage, whisper)
 
@@ -91,6 +91,8 @@ def _startup():
             pass
     render.install_fonts()
     pro.start_refresher()                                 # the app keeps its Pro licence fresh while it's online
+    if config.ACCOUNTS:
+        geo._keep_fresh()                                 # the website: India's address ranges, for Pro's price by region
     if _tools.missing():
         print("\n  " + _tools.HELP + "\n", flush=True)
     if not transcribe.REMOTE and config.env("CLIPKONTRAST_FETCH_MODEL", "1") != "0":     # the speech model: fetched now, in the background, if it was never downloaded
@@ -2875,12 +2877,15 @@ def billing_subscribe(request: Request, body: dict = Body(...)):
         auth.throttle("billing:" + me_.id, 10, 3600)
     except auth.AuthError:
         raise HTTPException(429, "Too many tries. Wait a bit, then try again.")
-    return _bill(billing.subscribe, me_.id, str(body.get("period", "")), me_.email, me_.name, _pro_currency(me_.id, body.get("currency")))
+    return _bill(billing.subscribe, me_.id, str(body.get("period", "")), me_.email, me_.name, _pro_currency(me_.id, body.get("currency"), _ip(request)))
 
 
-def _pro_currency(uid: str, asked=None) -> str:
-    """Rupees for India, dollars for everyone else: what the page asked for, else the version of the site the person
-    picked (their Earn region), else rupees."""
+def _pro_currency(uid: str, asked=None, ip: str = "") -> str:
+    """Rupees for India, dollars for everyone else, decided here by where the visitor is connecting from (studio/geo.py),
+    never by the page. Only when that can't be told: the page's guess from the time zone, then the person's Earn region."""
+    where = geo.region(ip) if ip else ""
+    if where:
+        return "INR" if where == "in" else "USD"
     if asked in billing.CURRENCIES:
         return asked
     with db.engine.connect() as c:
@@ -2914,9 +2919,11 @@ def billing_portal(request: Request):
 
 
 @app.get("/api/public/pro")
-def pro_public():
-    """What the Pro page shows anyone, signed in or not: the prices, the features and the free plan's limits."""
-    return {"prices": billing.prices(), "features": plans.FEATURES, "free": {"styles": len(plans.FREE_STYLES), "max_clips": plans.FREE_MAX_CLIPS},
+def pro_public(request: Request):
+    """What the Pro page shows anyone, signed in or not: the prices for where they are (rupees in India, dollars
+    elsewhere, from their address; "" when it can't be told), the features and the free plan's limits."""
+    where = geo.region(_ip(request))
+    return {"region": where, "currency": {"in": "INR", "global": "USD"}.get(where, ""), "prices": billing.prices(), "features": plans.FEATURES, "free": {"styles": len(plans.FREE_STYLES), "max_clips": plans.FREE_MAX_CLIPS},
             "max_devices": license.MAX_DEVICES, "ready": billing.ready(),
             "offer": {k: v for k, v in (billing.offer() or {}).items() if k != "code"} or None}
 
@@ -3028,14 +3035,34 @@ def devices_remove(request: Request, did: str):
 
 
 # ---------------------------------------------------------------- Pro in the app (studio/pro.py)
+_SITE_PRO = {"at": 0.0, "v": None}
+
+
+def _site_pro() -> dict:
+    """In the app: the website's Pro prices for where this computer is (the website sees its address), kept an hour."""
+    if config.ACCOUNTS:
+        return {}
+    if _SITE_PRO["v"] is None or time.time() - _SITE_PRO["at"] > 3600:
+        try:
+            import httpx
+            r = httpx.get(config.EARN_URL + "/api/public/pro", timeout=4, headers={"User-Agent": "ClipKontrast"})
+            _SITE_PRO["v"] = r.json() if r.status_code == 200 else {}
+        except Exception:  # noqa: BLE001 - offline: the app guesses from the time zone
+            _SITE_PRO["v"] = {}
+        _SITE_PRO["at"] = time.time()
+    return _SITE_PRO["v"] or {}
+
+
 @app.get("/api/pro")
 def pro_status(request: Request):
     _me(request)
     st = pro.status()
+    site = _site_pro()
     return {**st, "on": config.PRO_ON and not config.ACCOUNTS, "features": st["features"], "all": plans.FEATURES,
             "existing": (not config.ACCOUNTS) and pro._existing_user(),
             "free": {"styles": plans.FREE_STYLES, "layouts": plans.FREE_LAYOUTS, "max_clips": plans.FREE_MAX_CLIPS},
-            "upgrade_url": config.EARN_URL + "/pro", "prices": billing.prices(), "launch": config.PRO_LAUNCH,
+            "upgrade_url": config.EARN_URL + "/pro", "prices": site.get("prices") or billing.prices(), "launch": config.PRO_LAUNCH,
+            "currency": site.get("currency") or "",
             "offer": {k: v for k, v in (billing.offer() or {}).items() if k != "code"} or None}
 
 

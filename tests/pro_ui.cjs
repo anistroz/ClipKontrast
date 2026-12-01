@@ -12,15 +12,13 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     const anon = await b.newPage({ viewport: { width: 1440, height: 1000 }, timezoneId: "Asia/Kolkata" });
     anon.on("pageerror", e => errs.push("site: " + e.message));
     await anon.goto(SITE + "/pro", { waitUntil: "networkidle" });
-    check("the Pro page shows the yearly price in rupees to someone in India", (await anon.innerText("#proPrice")).includes("₹3,999"), await anon.innerText("#proPrice"));
-    check("...next to twelve months of monthly, billed yearly (no per-day pricing)", (await anon.innerText("#proPrice")).includes("₹5,988") && (await anon.innerText("#proSub")).includes("Billed yearly") && !(await anon.innerText("main")).includes(" a day"));
-    check("...and no offer is shown when there isn't a real one", await anon.locator("#offer").isHidden());
-    check("...and asks someone signed out to sign up first", (await anon.innerText("#buy")).includes("Sign up"));
-    await anon.click('#segCur button[data-v="USD"]');
-    check("...the global price is a click away", (await anon.innerText("#proPrice")).includes("$79"));
-    await anon.click('#segPeriod button[data-v="monthly"]');
-    check("...monthly too", (await anon.innerText("#proPrice")).includes("$9"));
-    await anon.click('#segCur button[data-v="INR"]'); await anon.click('#segPeriod button[data-v="yearly"]');
+    check("the Pro page shows both plans, each with its own price: yearly in rupees to someone in India", (await anon.innerText("#yAmt")).includes("₹3,999") && (await anon.innerText("#mAmt")).includes("₹499"), await anon.innerText("#pick"));
+    check("...yearly next to twelve months of monthly, and its monthly figure, billed yearly (no per-day pricing)", (await anon.innerText("#yAmt")).includes("₹5,988") && (await anon.innerText("#ySub")).includes("₹333/month") && !(await anon.innerText("main")).includes(" a day"));
+    check("...yearly is picked first, and the button says which plan and its price", (await anon.getAttribute('#pick .opt[data-v="yearly"]', "aria-checked")) === "true" && (await anon.innerText("#buy")).includes("Pro Yearly · ₹3,999/year"), await anon.innerText("#buy"));
+    check("...there's no India / Global switch: the price follows where the visitor is", (await anon.locator("#segCur").count()) === 0 && (await anon.innerText("#where")).includes("India"));
+    await anon.click('#pick .opt[data-v="monthly"]');
+    check("picking Monthly marks it and the button follows", (await anon.getAttribute('#pick .opt[data-v="monthly"]', "aria-checked")) === "true" && (await anon.innerText("#buy")).includes("Pro Monthly · ₹499/month"), await anon.innerText("#buy"));
+    await anon.click('#pick .opt[data-v="yearly"]');
     await anon.screenshot({ path: path.join(SHOTS, "site-pro.png"), fullPage: true });
     await anon.click("#buy");
     await anon.waitForURL(/\/signup\?next=/);
@@ -85,6 +83,15 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     await site.goto(SITE + "/pro", { waitUntil: "networkidle" });
     check("the website lists the signed-in computer on the Pro page", (await site.locator("#devs .it").count()) === 1 && (await site.innerText("#mine")).includes("ClipKontrast Pro"));
     await site.screenshot({ path: path.join(SHOTS, "site-pro-mine.png"), fullPage: true });
+    // on the 3-day trial: the Pro page says it was claimed, and buying stays open
+    const uid = (await (await ctx.request.get(SITE + "/api/auth/me")).json()).user.id;
+    await (await b.newContext()).request.post(SITE + "/api/admin/billing/grant", {
+      headers: { "Content-Type": "application/json", Origin: SITE, Cookie: `${BN}=${BV}` }, data: { uid, days: 3, note: "3-day thank-you trial" } });
+    await site.goto(SITE + "/pro", { waitUntil: "networkidle" });
+    const mine = await site.innerText("#mine"), btn = await site.innerText("#buy");
+    check("on the trial, the Pro page says it was claimed and when it ends", mine.includes("Pro trial") && mine.includes("claimed") && mine.includes("end"), mine);
+    check("...and lets them upgrade (not \"You have Pro\")", btn.startsWith("Upgrade to Pro") && !(await site.locator("#buy").isDisabled()), btn);
+    await site.screenshot({ path: path.join(SHOTS, "site-pro-trial.png"), fullPage: true });
     check("no errors on any page", errs.length === 0, errs);
   } catch (e) {
     check("the browser checks ran to the end", false, String(e).slice(0, 600));

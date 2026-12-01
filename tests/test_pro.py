@@ -97,6 +97,20 @@ check("someone who used the app before Pro gets 3 days of Pro once, as a thank-y
       (claims["plan"], claims["trial"], round((claims["pro_until"] - time.time()) / 86400)), ("pro", True, 3))
 check("...with every Pro feature, for this computer only", (sorted(claims["features"]) == sorted(plans.PRO), claims["dev"]), (True, DEV1))
 check("...and the licence itself lasts a few days, so it's asked for again", round((claims["exp"] - time.time()) / 86400), lic.LICENSE_DAYS)
+st = a.get("/api/billing").json()
+check("the account knows it's on the trial (so the Pro page offers to upgrade, not \"You have Pro\")", (st["pro"], st["trial"], st["renews"]), (True, True, False))
+check("...and the licence's Pro ends exactly when the 3 days do", abs(claims["pro_until"] - st["granted_until"]) < 2)
+r = a.post("/api/billing/subscribe", json={"period": "yearly"}, headers=ORIGIN)
+check("someone on the trial can buy Pro (it isn't refused as \"already Pro\")", "already have" not in r.text)
+saved_until = st["granted_until"]
+with db.engine.begin() as c:                                    # three days later
+    c.execute(db.subscriptions.update().where(db.subscriptions.c.user_id == ana.id).values(granted_until=time.time() - 1))
+st = a.get("/api/billing").json()
+check("when the 3 days are over, the account is on the free plan, with no grace", (st["pro"], st["plan"], st["trial"]), (False, "free", False))
+cl = lic.verify(web.post("/api/public/license", json={"token": TOKEN, "device_hash": DEV1}).json()["license"], [PUB])
+check("...and its next licence says free", (cl["plan"], cl["features"]), ("free", []))
+with db.engine.begin() as c:
+    c.execute(db.subscriptions.update().where(db.subscriptions.c.user_id == ana.id).values(granted_until=saved_until))
 check("the licence for another computer is refused", web.post("/api/public/license", json={"token": TOKEN, "device_hash": "c" * 64}).status_code, 401)
 check("a made-up token is refused", web.post("/api/public/license", json={"token": "x" * 50, "device_hash": DEV1}).status_code, 401)
 
@@ -217,6 +231,17 @@ saved["seen"] = time.time()
 (config.DATA_DIR / "pro.json").write_text(json.dumps(saved))
 pro.refresh()
 check("asking the website again brings Pro back", pro.status()["plan"], "pro")
+# a licence that's still fresh (not past its own date) but whose Pro has ended: free, even offline, to the second
+d2 = json.loads((config.DATA_DIR / "pro.json").read_text())
+p2, data2, _s2 = d2["license"].split(".")
+c2 = json.loads(base64.urlsafe_b64decode(data2 + "=" * (-len(data2) % 4)))
+c2["pro_until"] = int(time.time() - 1)
+body2 = "ck1." + base64.urlsafe_b64encode(json.dumps(c2).encode()).rstrip(b"=").decode()
+d2["license"] = body2 + "." + base64.urlsafe_b64encode(lic._crypto()[1].from_private_bytes(base64.b64decode(PRIV)).sign(body2.encode())).rstrip(b"=").decode()
+(config.DATA_DIR / "pro.json").write_text(json.dumps(d2))
+pro._cache["at"] = 0.0
+check("when the trial's time is up the app is on the free plan at once, without asking the website (offline too)", (pro.status()["plan"], pro.has("studio")), ("free", False))
+pro.refresh()
 billing.grant(bob.id, 0)
 pro.refresh()
 check("a plan that ends stops being Pro at the next refresh", (pro.status()["plan"], pro.has("styles")), ("free", False))

@@ -57,6 +57,16 @@ header .bar .cta:hover{background:#D4FA5A}
 .plan .top{display:flex;align-items:center;gap:10px}.plan .top b{font-size:18px}
 .offer{display:inline-flex;margin-top:18px;padding:8px 14px;border-radius:999px;border:1px dashed rgba(198,244,50,.55);color:var(--dim);font-size:14px}.offer b{color:var(--lime);margin-right:4px}
 .price s{font-size:20px;color:var(--faint);font-weight:500;letter-spacing:0;margin-right:6px}
+.where{color:var(--faint);font-size:13px;margin-top:14px}
+.pick{display:grid;gap:10px;margin-top:12px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border-radius:14px;border:1.5px solid var(--line2);background:var(--bg);color:var(--text);font:inherit;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.opt:hover{border-color:#4A5A12}
+.opt[aria-checked=true]{border-color:var(--lime);background:rgba(198,244,50,.07)}
+.opt .rd{width:20px;height:20px;border-radius:50%;border:2px solid var(--line2);flex:none;display:grid;place-items:center}
+.opt[aria-checked=true] .rd{border-color:var(--lime)}.opt[aria-checked=true] .rd::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--lime)}
+.opt .ol{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.opt .ol b{font-size:16px}.opt .ol small{flex-basis:100%;color:var(--dim);font-size:13px}
+.opt .ol em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--ink);background:var(--lime);border-radius:999px;padding:2px 8px}
+.opt .oa{text-align:right;white-space:nowrap}.opt .oa b{display:block;font-size:22px;font-weight:800;letter-spacing:-.03em}.opt .oa small{color:var(--dim);font-size:12.5px}.opt .oa s{color:var(--faint);font-size:13px;margin-right:4px}
 .price{font-size:44px;font-weight:800;letter-spacing:-.04em;margin-top:12px;line-height:1.1}.price small{font-size:15px;color:var(--dim);font-weight:500;letter-spacing:0}
 .plan .sub{color:var(--dim);margin:6px 0 16px}
 .ck{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.ck svg{color:var(--lime);margin-top:3px}.ck.no{color:var(--faint)}.ck.no svg{color:var(--faint)}
@@ -100,10 +110,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap}footer a{color:var(--dim);text
     <h1>Clip faster. Look better. Earn more.</h1>
     <p>Free forever for making clips. Pro for the editor, the styles and the money campaigns.</p>
     <div class="offer" id="offer" hidden></div>
-    <div class="toggles">
-      <div class="seg" id="segPeriod"><button data-v="monthly">Monthly</button><button data-v="yearly">Yearly · save 33%</button></div>
-      <div class="seg" id="segCur"><button data-v="INR">₹ India</button><button data-v="USD">$ Global</button></div>
-    </div>
+    <p class="where" id="where"></p>
   </section>
 
   <div class="plans">
@@ -116,9 +123,12 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap}footer a{color:var(--dim);text
     </section>
     <section class="plan pro">
       <div class="top"><b>Pro</b><span class="pill" style="margin-left:auto">Best value</span></div>
-      <div class="price" id="proPrice">…</div>
-      <p class="sub" id="proSub"></p>
-      <div id="proList"></div>
+      <p class="sub" style="margin-top:6px">Pick how you'd like to pay:</p>
+      <div class="pick" id="pick" role="radiogroup" aria-label="How you'd like to pay">
+        <button class="opt" data-v="yearly" role="radio"><span class="rd"></span><span class="ol"><b>Yearly</b><em>Save 33%</em><small id="ySub"></small></span><span class="oa" id="yAmt"></span></button>
+        <button class="opt" data-v="monthly" role="radio"><span class="rd"></span><span class="ol"><b>Monthly</b><small>Cancel anytime</small></span><span class="oa" id="mAmt"></span></button>
+      </div>
+      <div id="proList" style="margin-top:18px"></div>
       <button class="btn p go" id="buy">Get Pro</button>
       <div class="err" id="buyErr" hidden></div>
     </section>
@@ -168,12 +178,10 @@ async function api(url, opt = {}) {
 const money = (n, cur) => cur === "USD" ? "$" + Number(n).toLocaleString("en-US") : "₹" + Number(n).toLocaleString("en-IN");
 const date = t => new Date(t * 1000).toLocaleDateString(S.cur === "USD" ? "en-US" : "en-IN", {day: "numeric", month: "short", year: "numeric"});
 
-// ₹ for India, $ for everyone else: what the link says, the choice made on Earn, then the time zone
+// ₹ for India, $ for everyone else: decided by the website from where the visitor connects (a VPN counts). Until it
+// answers, or if it can't tell, the time zone guesses. The checkout is priced by the website the same way.
 (function region() {
-  const r = q.get("region"); let saved = ""; try { saved = localStorage.getItem("ck-region") || ""; } catch {}
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-  const g = r ? r === "global" : saved ? saved === "global" : !/^Asia\/(Kolkata|Calcutta)$/.test(tz);
-  S.cur = q.get("cur") === "USD" || q.get("cur") === "INR" ? q.get("cur") : g ? "USD" : "INR";
+  S.cur = /^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "") ? "INR" : "USD";
   if (q.get("buy") === "monthly" || q.get("buy") === "yearly") S.period = q.get("buy");
 })();
 
@@ -186,25 +194,27 @@ const PRO = [["Everything in Free", 1], ["ClipKontrast Studio, the full editor",
 const list = rows => rows.map(([t, ok]) => `<div class="ck ${ok ? "" : "no"}">${ok ? IC.check : IC.x}<span>${esc(t)}</span></div>`).join("");
 
 function draw() {
-  document.querySelectorAll("#segPeriod button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === S.period)));
-  document.querySelectorAll("#segCur button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === S.cur)));
+  document.querySelectorAll("#pick .opt").forEach(b => b.setAttribute("aria-checked", String(b.dataset.v === S.period)));
+  $("#where").textContent = S.cur === "USD" ? "Prices in US dollars" : "Prices for India, in rupees";
   $("#freeList").innerHTML = list(FREE); $("#proList").innerHTML = list(PRO);
   $("#freePrice").innerHTML = `${money(0, S.cur)} <small>forever</small>`;
   const P = S.prices && S.prices[S.cur];
   if (P) {
-    if (S.period === "yearly") {
-      const m = S.cur === "USD" ? (P.yearly / 12).toFixed(2).replace(/\.00$/, "") : Math.round(P.yearly / 12);
-      $("#proPrice").innerHTML = `<s>${money(P.monthly * 12, S.cur)}</s> ${money(P.yearly, S.cur)} <small>/ year · ${S.cur === "USD" ? "$" + m : money(m, S.cur)}/month</small>`;
-      $("#proSub").textContent = `Billed yearly. Or ${money(P.monthly, S.cur)} monthly. Cancel anytime.`;
-    } else {
-      $("#proPrice").innerHTML = `${money(P.monthly, S.cur)} <small>/ month</small>`;
-      $("#proSub").textContent = `Or ${money(P.yearly, S.cur)} a year and save 33%. Cancel anytime.`;
-    }
+    const m = S.cur === "USD" ? "$" + (P.yearly / 12).toFixed(2).replace(/\.00$/, "") : money(Math.round(P.yearly / 12), S.cur);
+    $("#yAmt").innerHTML = `<b><s>${money(P.monthly * 12, S.cur)}</s>${money(P.yearly, S.cur)}</b><small>per year</small>`;
+    $("#ySub").textContent = `${m}/month, billed once a year`;
+    $("#mAmt").innerHTML = `<b>${money(P.monthly, S.cur)}</b><small>per month</small>`;
   }
   const b = S.bill;
   const buy = $("#buy");
-  if (b && b.pro && (b.renews || b.granted_until)) { buy.textContent = "You have Pro"; buy.disabled = true; }
-  else { buy.textContent = S.user ? "Get Pro" : "Sign up and get Pro"; buy.disabled = false; }
+  // only a plan that's paid and renews can't be bought again; on the free trial (or free Pro) Pro can be bought any time
+  if (b && b.renews) { buy.textContent = "You have Pro"; buy.disabled = true; }
+  else {
+    const amt = P ? " · " + money(S.period === "yearly" ? P.yearly : P.monthly, S.cur) + (S.period === "yearly" ? "/year" : "/month") : "";
+    const what = S.period === "yearly" ? "Pro Yearly" : "Pro Monthly";
+    buy.textContent = (!S.user ? `Sign up and get ${what}` : b && b.pro && b.granted_until ? `Upgrade to ${what}` : `Get ${what}`) + amt;
+    buy.disabled = false;
+  }
   drawMine(); drawDevs();
 }
 
@@ -217,10 +227,15 @@ function drawMine() {
     title = `ClipKontrast Pro · ${b.period === "yearly" ? "Yearly" : "Monthly"}`;
     line = b.cancel_at_end ? `Cancelled: Pro stays until ${date(b.paid_until)}, then your account moves to Free.`
       : b.renews ? `Renews on ${date(b.paid_until)}.` : b.status === "on_hold" || b.status === "past_due" ? "Your last renewal didn't go through. Update your payment method to keep Pro." : `Pro until ${date(b.paid_until)}.`;
+  } else if (b.pro && b.granted_until && b.trial) {
+    const end = new Date(b.granted_until * 1000).toLocaleString(S.cur === "USD" ? "en-US" : "en-IN", {day: "numeric", month: "short", hour: "numeric", minute: "2-digit"});
+    title = "Pro trial · claimed"; line = `You claimed your 3 free days of Pro. They end on ${end}, then your account moves to Free. Upgrade now to keep Pro: monthly or yearly, your choice.`;
+    act = `<button class="btn sm p" data-act="upgrade">Upgrade to Pro</button>`;
   } else if (b.pro && b.granted_until) {
     title = "ClipKontrast Pro"; line = `Pro, free, until ${date(b.granted_until)}. Get Pro to keep it after that.`;
+    act = `<button class="btn sm p" data-act="upgrade">Get Pro</button>`;
   } else { title = "Free plan"; line = "Studio, Hype Edit, every style, live clipping and auto-post come with Pro."; }
-  if (b.portal) act = `<button class="btn sm" data-act="portal">Invoices and payment</button>${b.renews ? `<button class="btn sm" data-act="portal" style="border-color:transparent;color:var(--dim)">Cancel plan</button>` : ""}`;
+  if (b.portal) act += `<button class="btn sm" data-act="portal">Invoices and payment</button>${b.renews ? `<button class="btn sm" data-act="portal" style="border-color:transparent;color:var(--dim)">Cancel plan</button>` : ""}`;
   box.innerHTML = `<span class="ic">${IC.crown}</span><div><b>${esc(title)}</b><span>${esc(line)}</span></div><div class="act">${act}</div>`;
 }
 
@@ -250,10 +265,11 @@ async function buy() {
 }
 
 document.addEventListener("click", async e => {
-  const seg = e.target.closest(".seg button");
-  if (seg) { if (seg.closest("#segPeriod")) S.period = seg.dataset.v; else { S.cur = seg.dataset.v; try { localStorage.setItem("ck-region", S.cur === "USD" ? "global" : "in"); } catch {} } return draw(); }
+  const opt = e.target.closest("#pick .opt");
+  if (opt) { S.period = opt.dataset.v; return draw(); }
   if (e.target.closest("#buy")) return buy();
   const a = e.target.closest("[data-act]"); if (!a) return;
+  if (a.dataset.act === "upgrade") { document.querySelector(".plans").scrollIntoView({behavior: "smooth", block: "center"}); return; }
   if (a.dataset.act === "portal") {
     a.disabled = true;
     try { location.href = (await api("/api/billing/portal", {method: "POST"})).link; } catch (x) { note("bad", "Couldn't open the billing page", x.message); a.disabled = false; }
@@ -269,7 +285,7 @@ document.addEventListener("click", async e => {
   if (q.get("paid")) note("ok", "Welcome to ClipKontrast Pro 🎉", "Pro is on. In the app, press Sign in (or Refresh) to use it there. A receipt is on its way to your email.");
   else if (q.get("failed")) note("bad", "The payment didn't go through", "Nothing was charged. Try again, or use another card or UPI.");
   else if (q.get("pending")) note("", "Your payment is being confirmed", "This usually takes under a minute. Refresh this page in a moment.");
-  try { const pub = await api("/api/public/pro"); S.prices = pub.prices; S.offer = pub.offer; } catch { S.prices = {INR: {monthly: 499, yearly: 3999}, USD: {monthly: 9, yearly: 79}}; }
+  try { const pub = await api("/api/public/pro"); S.prices = pub.prices; S.offer = pub.offer; if (pub.currency) S.cur = pub.currency; } catch { S.prices = {INR: {monthly: 499, yearly: 3999}, USD: {monthly: 9, yearly: 79}}; }
   if (S.offer) { const o = $("#offer"); o.hidden = false;
     o.innerHTML = `<b>${esc(S.offer.text)}</b> · until ${esc(new Date(S.offer.ends * 1000).toLocaleDateString(S.cur === "USD" ? "en-US" : "en-IN", {day: "numeric", month: "long"}))}. Applied at checkout.`; }
   try { S.user = (await api("/api/auth/me")).user; } catch { S.user = null; }
@@ -277,6 +293,7 @@ document.addEventListener("click", async e => {
     try { S.bill = await api("/api/billing"); } catch {}
     try { const d = await api("/api/devices"); S.devs = d.devices; S.max = d.max; } catch {}
   }
+  if (S.bill && S.bill.trial && S.bill.pro && !q.get("paid")) note("", "You're on your 3-day Pro trial", "You can upgrade any time: pick monthly or yearly below. Your trial days stay until they end, and Pro carries on after.");
   draw();
   if (S.user && q.get("buy") && !(S.bill && S.bill.renews)) buy();       // back from signing up: straight on to the checkout
   if (q.get("pending") && S.user) setTimeout(async () => { try { S.bill = await api("/api/billing"); if (S.bill.pro) { note("ok", "Welcome to ClipKontrast Pro 🎉", "Pro is on."); draw(); } } catch {} }, 8000);

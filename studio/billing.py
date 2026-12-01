@@ -165,6 +165,8 @@ def status(uid: str) -> dict:
             "period": r.period if r and paid else None, "status": r.status if r else "none",
             "paid_until": paid or None, "granted_until": granted if granted > now else None,
             "renews": bool(r and r.status in RENEWING and not r.cancel_at_end and paid > now),
+            # the 3-day thank-you trial (or other free Pro an admin gave): Pro now, but nothing paid, so Pro can be bought
+            "trial": bool(granted > now and "trial" in (r.grant_note or "").lower()) if r else False,
             "cancel_at_end": bool(r and r.cancel_at_end),
             "prices": {"monthly": config.PRO_PRICE_MONTHLY, "yearly": config.PRO_PRICE_YEARLY}, "all_prices": prices(),
             "currency": (r.currency if r and r.currency in CURRENCIES else "INR"), "portal": bool(r and r.customer_id), "ready": ready()}
