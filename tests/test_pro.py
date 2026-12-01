@@ -56,8 +56,12 @@ body = "ck1." + base64.urlsafe_b64encode(b'{"plan":"pro"}').rstrip(b"=").decode(
 fake = body + "." + base64.urlsafe_b64encode(forged.sign(body.encode())).rstrip(b"=").decode()
 check("a licence signed with anybody else's key is refused", lic.verify(fake, [PUB]), None)
 check("rubbish is refused", (lic.verify("hello", [PUB]), lic.verify("ck1.a.b", [PUB]), lic.verify("", [PUB])), (None, None, None))
+_cfg = open("studio/config.py").read()
 check("there is no setting that adds a trusted key (only the key built into the app)",
-      not any("PUBKEY" in k or "PUBLIC_KEY" in k for k in os.environ) and "LICENSE_PUBLIC" not in open("studio/config.py").read().split("LICENSE_PUBLIC_KEYS: list = []")[1].split("def license_private_key")[0].replace("LICENSE_PUBLIC_KEYS", ""))
+      _cfg.count("LICENSE_PUBLIC_KEYS") == 1 and "LICENSE_PUBLIC_KEYS: list = [" in _cfg and not any("PUBKEY" in k or "PUBLIC_KEY" in k for k in os.environ))
+import base64 as _b  # noqa: E402
+from importlib import reload as _r  # noqa: E402
+check("the app has clipkontrast.com's public key built in, and it's a real key", [len(_b.b64decode(k)) for k in open("studio/config.py").read().split("LICENSE_PUBLIC_KEYS: list = [")[1].split("]")[0].replace('"', "").split(",")], [32])
 
 # ---------------------------------------------------------------- signing an app in (website side)
 DEV1 = "a" * 64

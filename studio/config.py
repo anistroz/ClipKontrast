@@ -337,7 +337,7 @@ def dodo_webhook_secret() -> str:
 # The website signs each app's licence with its private key; the app checks it with the public key built in here.
 # Only the key(s) in this list are trusted: there is deliberately no setting to add one, so nobody can point their
 # app at a key of their own. (python -m studio.license keygen makes a pair.)
-LICENSE_PUBLIC_KEYS: list = []
+LICENSE_PUBLIC_KEYS: list = ["bjUmntDpcaYTuHDWJZ7FH08ogIrD5T7B1rUwwXNfIRs="]     # clipkontrast.com's licence key (public)
 # Pro's locks are on only from the release that turns this on (with the public key above). Until then every feature
 # stays open for everyone, as before. A constant, not a setting: a setting could be turned off by anyone.
 PRO_ON = False
