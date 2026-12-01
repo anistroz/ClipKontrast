@@ -1323,6 +1323,8 @@ body{font-size:13.5px}
 .nav-item.on .count{background:transparent;color:var(--faint)}
 .nav-item .count{background:transparent;color:var(--faint);font-weight:500}
 .nav-item.faint{color:var(--faint)}
+.nav-gap{height:10px}
+.app.mini .nav-gap{height:6px}
 .nav h4{font-size:11.5px;color:var(--faint);padding:18px 10px 6px}
 .side-foot{border-top:0}
 .topbar{border-bottom:1px solid var(--line);padding:10px 36px}
@@ -1485,7 +1487,9 @@ const I = {
  "signout": "<path d=\"M120,216a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H56V208h56A8,8,0,0,1,120,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L204.69,120H112a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,229.66,122.34Z\"/>",
  "shield": "<path d=\"M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z\"/>",
  "users": "<path d=\"M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z\"/>",
- "lock": "<path d=\"M128,112a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Zm80-72H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z\"/>"
+ "lock": "<path d=\"M128,112a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Zm80-72H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z\"/>",
+ "short": "<rect x=\"64\" y=\"24\" width=\"128\" height=\"208\" rx=\"26\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\"/><path d=\"M112 98v60l50-30Z\" stroke=\"currentColor\" stroke-width=\"10\" stroke-linejoin=\"round\"/>",
+ "short_f": "<path fill-rule=\"evenodd\" d=\"M90 24h76a26 26 0 0 1 26 26v156a26 26 0 0 1-26 26H90a26 26 0 0 1-26-26V50a26 26 0 0 1 26-26ZM112 98v60l50-30Z\"/>"
 };
 const ic = n => `<svg viewBox="0 0 256 256" aria-hidden="true">${I[n]}</svg>`;
 const navIc = (n, v) => ic(S.view === v && I[n + "_f"] ? n + "_f" : n);
@@ -2065,14 +2069,16 @@ function moveInd() {
 function drawShell() {  const nav = (v, icon, label, extra = "") => `<button class="nav-item ${S.view === v ? "on" : ""}" data-act="go" data-v="${esc(v)}" title="${esc(label)}">${icon}<span class="label">${esc(label)}</span>${extra}</button>`;
   const nClips = readyClips().filter(([, c]) => c.status === "done").length;
   put($("#nav"), `<button class="nav-new" data-act="newclips" title="Make clips from a link">${ic("plus")}<span class="label">New clips</span></button>` +
+    // in the order of the work: make clips (Home, Live), what you made (Videos in, Clips out), edit (Studio, Library), earn
     nav("overview", navIc("home", "overview"), "Home") +
-    nav("studio", ic("scissors"), "Clips", nClips ? `<span class="count">${nClips}</span>` : "") +
+    `<button class="nav-item" data-act="golivehome" title="Clip a live stream">${ic("radio")}<span class="label">Live</span></button>` +
     nav("library", navIc("film", "library"), "Videos", (() => { const w = S.jobs.filter(j => ["queued", "running"].includes(j.status)).length;
       return w ? `<span class="working" title="${w} working now"><i></i>${w} working</span>` : S.jobs.length ? `<span class="count">${S.jobs.length}</span>` : ""; })()) +
+    nav("studio", navIc("short", "studio"), "Clips", nClips ? `<span class="count">${nClips}</span>` : "") +
     // ClipKontrast Studio: the full video editor (import your own footage, multi-track timeline), at /studio/
-    `<a class="nav-item" href="/studio/" title="ClipKontrast Studio: the full video editor" style="text-decoration:none">${ic("film")}<span class="label">Studio</span></a>` +
-    `<button class="nav-item" data-act="golivehome" title="Clip a live stream">${ic("radio")}<span class="label">Live</span></button>` +
+    `<a class="nav-item" href="/studio/" title="ClipKontrast Studio: the full video editor" style="text-decoration:none">${ic("scissors")}<span class="label">Studio</span></a>` +
     nav("assets", ic("folder"), "Library", S.lib && S.lib.length ? `<span class="count">${S.lib.length}</span>` : "") +
+    `<div class="nav-gap" aria-hidden="true"></div>` +
     (S.status.accounts === false ? nav("campaigns", ic("money"), "Paid campaigns", campLive().some(c => c.state === "open") ? `<span class="count livec" title="A paid campaign is taking clips"><i></i>Live</span>` : `<span class="count" style="background:var(--brand);color:var(--on-brand)">New</span>`)
       : `<a class="nav-item" href="${esc(S.status.earn_url || "/earn")}" title="Earn: paid clipping campaigns" style="text-decoration:none">${ic("money")}<span class="label">Earn</span><span class="count" style="background:var(--brand);color:var(--on-brand)">New</span></a>`) +
     `<h4><span>Creators</span></h4>` +
