@@ -133,6 +133,15 @@ cu, cc = person("cara@example.com")
 ok, tc = sign_in(cc, "e" * 64, existing=False)
 check("a new user gets the free plan (no trial)", (ok.json()["trial"], lic.verify(web.post("/api/public/license", json={"token": tc, "device_hash": "e" * 64}).json()["license"], [PUB])["plan"]), (False, "free"))
 
+# an app first used after Pro's launch gets no trial, even if it says it was in use before (the website checks the date)
+def first_used_trial(dev, first_used):
+    _, cl = person(f"new{dev[:4]}@example.com")
+    s = web.post("/api/public/device/start", json={"device_hash": dev, "name": "PC", "existing": True, "first_used": first_used}).json()
+    return cl.post("/api/device/approve", json={"code": s["user_code"]}, headers=ORIGIN).json().get("trial")
+check("an app first used after Pro's launch gets no trial, whatever it claims", first_used_trial("7" * 64, config.PRO_LAUNCH + 3600), False)
+check("...one first used before Pro's launch does", first_used_trial("6" * 64, config.PRO_LAUNCH - 86400), True)
+check("...a nonsense date gets none", first_used_trial("5" * 64, "yesterday"), False)
+
 # devices: at most 3, and a removed one stops working
 sign_in(a, "f" * 64)
 ok, _ = sign_in(a, "9" * 64)

@@ -185,17 +185,24 @@ def _site(path: str, body: dict) -> dict:
     return data
 
 
-def _existing_user() -> bool:
-    """Was this app in use before Pro? (Then the account gets 3 days of Pro once, as a thank-you.)"""
+def _first_used() -> float:
+    """When this app made its first video (0 if it never has)."""
     try:
         from . import jobs
-        return any(float(j.get("created") or 9e12) < config.PRO_LAUNCH for j in jobs.all_jobs())
+        return min((t for t in (float(j.get("created") or 0) for j in jobs.all_jobs()) if t > 0), default=0.0)
     except Exception:  # noqa: BLE001
-        return False
+        return 0.0
+
+
+def _existing_user() -> bool:
+    """Was this app in use before Pro? (Then the account gets 3 days of Pro once, as a thank-you.) Brand-new users don't."""
+    first = _first_used()
+    return 0 < first < config.PRO_LAUNCH
 
 
 def link_start() -> dict:
-    out = _site("/api/public/device/start", {"device_hash": device_hash(), "name": platform.node()[:80], "existing": _existing_user()})
+    out = _site("/api/public/device/start", {"device_hash": device_hash(), "name": platform.node()[:80], "existing": _existing_user(),
+                                                     "first_used": _first_used()})
     with _lock:
         d = _load()
         d["pending"] = out["device_code"]

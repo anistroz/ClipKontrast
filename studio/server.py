@@ -2984,7 +2984,13 @@ def _lic(fn, *a, **k):
 def device_start(request: Request, body: dict = Body(...)):
     """An app asking to be signed in: it gets a short code to show, and a secret code to ask with."""
     _throttle("devstart:" + _ip(request), 20, 3600, "Too many sign-in tries from here. Wait a bit, then try again.")
-    return _lic(license.start, str(body.get("device_hash", ""))[:64], str(body.get("name", ""))[:80], bool(body.get("existing")))
+    existing = bool(body.get("existing"))
+    try:                           # apps from 2026.12.1.10 say when they were first used: the website checks it against Pro's launch
+        if body.get("first_used") is not None:
+            existing = existing and 0 < float(body["first_used"]) < config.PRO_LAUNCH
+    except (TypeError, ValueError):
+        existing = False
+    return _lic(license.start, str(body.get("device_hash", ""))[:64], str(body.get("name", ""))[:80], existing)
 
 
 @app.post("/api/public/device/poll")
