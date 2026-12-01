@@ -10,6 +10,7 @@ const JPG = require("fs").readFileSync(THUMB);
   const b = await chromium.launch();
   try {
     const pg = await b.newPage({ viewport: { width: 1366, height: 900 }, timezoneId: "Asia/Kolkata" });
+    await pg.addInitScript(() => { try { localStorage.setItem("ck_pro_launch_seen", "1"); } catch {} });   // "Pro is here" already seen: these checks are about campaigns
     const errs = [];
     pg.on("pageerror", e => errs.push(String(e)));
     await pg.route("**/api/link-thumb?**", r => r.fulfill({ status: 200, contentType: "image/jpeg", body: JPG }));
@@ -55,6 +56,7 @@ const JPG = require("fs").readFileSync(THUMB);
     await pg.waitForFunction(() => document.querySelector("#attIn")?.innerText.includes("Video s/1234-abcd"), null, { timeout: 10000 });
     out("Clip it on the Kick stream: the composer opens with it, the whole stream", await pg.locator("#addform .prerange").count(), 0);
     const m = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: "Asia/Kolkata" });
+    await m.addInitScript(() => { try { localStorage.setItem("ck_pro_launch_seen", "1"); } catch {} });   // "Pro is here" already seen: these checks are about campaigns
     m.on("pageerror", e => errs.push(String(e)));
     await m.route("**/api/link-thumb?**", r => r.fulfill({ status: 200, contentType: "image/jpeg", body: JPG }));
     await m.goto(APP + "/app/campaigns", { waitUntil: "networkidle" }); await m.waitForSelector("#camps-page .pc-camp");
