@@ -2917,7 +2917,8 @@ def billing_portal(request: Request):
 def pro_public():
     """What the Pro page shows anyone, signed in or not: the prices, the features and the free plan's limits."""
     return {"prices": billing.prices(), "features": plans.FEATURES, "free": {"styles": len(plans.FREE_STYLES), "max_clips": plans.FREE_MAX_CLIPS},
-            "max_devices": license.MAX_DEVICES, "ready": billing.ready()}
+            "max_devices": license.MAX_DEVICES, "ready": billing.ready(),
+            "offer": {k: v for k, v in (billing.offer() or {}).items() if k != "code"} or None}
 
 
 @app.get("/link")
@@ -3033,7 +3034,8 @@ def pro_status(request: Request):
     st = pro.status()
     return {**st, "on": config.PRO_ON, "features": st["features"], "all": plans.FEATURES,
             "free": {"styles": plans.FREE_STYLES, "layouts": plans.FREE_LAYOUTS, "max_clips": plans.FREE_MAX_CLIPS},
-            "upgrade_url": config.EARN_URL + "/pro", "prices": billing.prices(), "launch": config.PRO_LAUNCH}
+            "upgrade_url": config.EARN_URL + "/pro", "prices": billing.prices(), "launch": config.PRO_LAUNCH,
+            "offer": {k: v for k, v in (billing.offer() or {}).items() if k != "code"} or None}
 
 
 def _pro_call(fn):

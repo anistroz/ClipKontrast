@@ -67,6 +67,17 @@ def price(period: str, currency: str = "INR") -> int:
     return config.PRO_PRICE_YEARLY if period == "yearly" else config.PRO_PRICE_MONTHLY
 
 
+def offer() -> dict | None:
+    """The launch offer while it lasts: {code, text, ends (seconds)}; None when there isn't one, or it has ended."""
+    if not (config.PRO_OFFER_CODE and config.PRO_OFFER_TEXT and config.PRO_OFFER_ENDS):
+        return None
+    try:
+        ends = datetime.strptime(config.PRO_OFFER_ENDS, "%Y-%m-%d").timestamp() + 86400 - 1     # through the end of that day
+    except ValueError:
+        return None
+    return {"code": config.PRO_OFFER_CODE, "text": config.PRO_OFFER_TEXT, "ends": ends} if ends > time.time() else None
+
+
 def prices() -> dict:
     return {"INR": {"monthly": config.PRO_PRICE_MONTHLY, "yearly": config.PRO_PRICE_YEARLY},
             "USD": {"monthly": config.PRO_PRICE_MONTHLY_USD, "yearly": config.PRO_PRICE_YEARLY_USD}}
@@ -188,6 +199,8 @@ def subscribe(uid: str, period: str, email: str = "", name: str = "", currency: 
             "metadata": {"user_id": uid, "period": period},
             "customization": {"theme": "dark"},
             "feature_flags": {"allow_discount_code": True}}          # launch offers: codes made in Dodo's dashboard
+    if offer():
+        body["discount_codes"] = [offer()["code"]]                  # the launch offer, applied by itself
     if r and r.customer_id:
         body["customer"] = {"customer_id": r.customer_id}           # the same Dodo customer as last time
     elif email:

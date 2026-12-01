@@ -212,6 +212,21 @@ g.post("/api/billing/subscribe", json={"period": "yearly"}, headers=ORIGIN)
 co = [c for c in dd["calls"] if c[1].endswith("/checkouts")][-1][2]
 check("subscribing again uses the same Dodo customer, so there's no second one", co["customer"], {"customer_id": "cus_global"})
 
+# ---- a launch offer: only with a code, a text and a real end date; applied at checkout, gone after
+config.PRO_OFFER_CODE, config.PRO_OFFER_TEXT, config.PRO_OFFER_ENDS = "LAUNCH", "First month Rs 199", time.strftime("%Y-%m-%d", time.localtime(NOW + 5 * 86400))
+o3u, o3 = person("offer@example.com")
+o3.post("/api/billing/subscribe", json={"period": "monthly"}, headers=ORIGIN)
+co = [c for c in dd["calls"] if c[1].endswith("/checkouts")][-1][2]
+pub = TestClient(server.app, base_url=BASE).get("/api/public/pro").json()
+check("a launch offer is applied at checkout by itself", co.get("discount_codes"), ["LAUNCH"])
+check("...and shown with its end date, but never its code", (pub["offer"]["text"], "code" in pub["offer"]), ("First month Rs 199", False))
+config.PRO_OFFER_ENDS = time.strftime("%Y-%m-%d", time.localtime(NOW - 2 * 86400))
+check("an offer past its end date isn't shown or applied", (TestClient(server.app, base_url=BASE).get("/api/public/pro").json()["offer"], billing.offer()), (None, None))
+config.PRO_OFFER_TEXT = ""
+config.PRO_OFFER_ENDS = time.strftime("%Y-%m-%d", time.localtime(NOW + 5 * 86400))
+check("...nor one without a text", billing.offer(), None)
+config.PRO_OFFER_CODE = config.PRO_OFFER_TEXT = config.PRO_OFFER_ENDS = ""
+
 # ---- Pro given by an admin
 check("a normal account can't give Pro", b.post("/api/admin/billing/grant", json={"uid": other.id, "days": 30}, headers=ORIGIN).status_code, 404)
 r = a.post("/api/admin/billing/grant", json={"uid": other.id, "days": 30, "note": "Approved clipper"}, headers=ORIGIN)

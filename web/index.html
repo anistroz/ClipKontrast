@@ -1419,6 +1419,9 @@ body.pro-free #ed :is([data-e="hype"],[data-addtr],[data-addsfx],[data-libadd],[
 .pro-up .pu-prices em{position:absolute;right:10px;top:10px;font-style:normal;font-size:11px;font-weight:600;color:var(--brand);background:rgba(198,244,50,.12);border-radius:999px;padding:2px 8px}
 .pro-up .pu-prices small{display:block;color:var(--dim);font-size:12px}.pro-up .pu-prices b{display:block;font-size:24px;font-weight:700;margin:3px 0 1px}.pro-up .pu-prices i{font-style:normal;font-size:13px;color:var(--dim);font-weight:500}
 .pro-up .pu-pays{margin:14px 28px 0;padding:11px 13px;border-radius:10px;background:var(--muted);display:flex;gap:10px;align-items:center;color:var(--dim);font-size:13px}.pro-up .pu-pays b{color:var(--text)}
+.pro-up .pu-offer{margin:14px 28px 0;padding:10px 13px;border-radius:10px;border:1px dashed rgba(198,244,50,.5);display:flex;gap:10px;align-items:center;color:var(--dim);font-size:13px}.pro-up .pu-offer svg{color:var(--brand)}.pro-up .pu-offer b{color:var(--brand)}
+.pro-up .pu-prices s{font-size:15px;color:var(--faint);font-weight:500;margin-right:4px}
+.trial-bn.last{border-color:rgba(255,184,77,.45);background:linear-gradient(90deg,rgba(255,184,77,.10),var(--card))}.trial-bn.last>svg{color:#FFB84D}
 .pro-up .pu-foot{display:flex;gap:10px;padding:18px 28px 0}.pro-up .pu-foot .btn.primary{flex:1;justify-content:center;height:44px}
 .pro-up .pu-fine{padding:12px 28px 22px;margin:0;color:var(--faint);font-size:11.5px}
 .pro-in{width:min(500px,94vw);background:var(--card)}
@@ -1583,31 +1586,59 @@ async function loadPro() {
   try { S.pro = await api("/api/pro"); } catch { return; }
   document.body.classList.toggle("pro-free", proFree());
   if (S.pro.pro && S.pro.trial) lsSet("ck_trial_seen", "1");
-  else if (S.pro.on && !S.pro.pro && lsGet("ck_trial_seen") === "1" && lsGet("ck_trial_end_told") !== "1") {
+  else if (S.pro.on && !S.pro.pro && lsGet("ck_trial_seen") === "1" && lsGet("ck_trial_end_told") !== "1" && nudgeToday()) {
     lsSet("ck_trial_end_told", "1");
-    setTimeout(() => upgrade("", "Your Pro trial ended", "Your clips stay. Keep Studio, Hype Edit and every style for less than ₹11 a day."), 1200);
+    setTimeout(() => upgrade("", "Your Pro trial ended", `Your clips stay. Keep Studio, Hype Edit and every style for ${proPrice().perDay} a day.`), 1200);
   }
+}
+// A card nobody asked for (the trial's end, a milestone) at most once a day. Cards from clicking something Pro aren't counted.
+function nudgeToday() { const d = new Date().toDateString(); if (lsGet("ck_nudge_day") === d) return false; lsSet("ck_nudge_day", d); return true; }
+function proMilestone() {
+  if (!proFree() || lsGet("ck_pro_ms10") === "1" || $("#formdlg").open || typeof readyClips !== "function") return;
+  const n = readyClips().filter(([, c]) => c.status === "done").length;
+  if (n < 10 || !nudgeToday()) return;
+  lsSet("ck_pro_ms10", "1");
+  upgrade("", `${n} clips made 🎉`, "You're clipping like a pro. Studio, Hype Edit and the Pro caption styles make them stand out, and Pro-only campaigns pay more.");
 }
 function proPrice() {
   const P = (S.pro && S.pro.prices) || {INR: {monthly: 499, yearly: 3999}, USD: {monthly: 9, yearly: 79}};
   const usd = !/^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
   const m = n => usd ? "$" + n : "₹" + Number(n).toLocaleString("en-IN");
-  return {cur: usd ? "USD" : "INR", monthly: m(P[usd ? "USD" : "INR"].monthly), yearly: m(P[usd ? "USD" : "INR"].yearly),
-          perMonth: usd ? "$" + (P.USD.yearly / 12).toFixed(2) : "₹" + Math.round(P.INR.yearly / 12)};
+  const c = P[usd ? "USD" : "INR"];
+  return {cur: usd ? "USD" : "INR", monthly: m(c.monthly), yearly: m(c.yearly), yearAsMonths: m(c.monthly * 12),
+          perMonth: usd ? "$" + (c.yearly / 12).toFixed(2) : "₹" + Math.round(c.yearly / 12),
+          perDay: usd ? "$" + (c.yearly / 365).toFixed(2) : "₹" + Math.round(c.yearly / 365)};
 }
 const PRO_FEATS = [["film", "ClipKontrast Studio", "Tracks, keyframes, colour, your own footage"], ["bolt", "Hype Edit and effects", "Punch-ins, transitions, sounds, looks in one click"],
   ["sparkle", "All 11 caption styles", "Neon, Comic, Karaoke, Box, Tall and more"], ["video", "Facecam layouts", "Streamer camera on top, or split screen"],
   ["radio", "Live clipping", "Clips while the stream is still on"], ["send", "Auto-post and schedule", "YouTube, Instagram and TikTok from the app"],
   ["money", "Pro-only campaigns on Earn", "Higher pay per 1,000 views"], ["folder", "Your library", "Your own fonts, sounds and memes"]];
+// what each Pro thing does for the person, said at the moment they reach for it
+const PRO_PITCH = {
+  studio: ["Edit like a pro with ClipKontrast Studio", "Tracks, keyframes, colour and your own footage, on every clip."],
+  hype_edit: ["One click, and the clip hits harder", "Hype Edit adds punch-ins, transitions, sounds and a look on the loudest moments."],
+  styles: ["Make your clips stand out", "Neon, Comic, Karaoke, Box, Tall: captions people stop scrolling for."],
+  facecam: ["Show the streamer's reaction", "The facecam on top, the game below: the layout that keeps people watching."],
+  live: ["Clip streams while they're live", "The best moments become clips before the stream even ends."],
+  autopost: ["Post everywhere without lifting a finger", "YouTube, Instagram and TikTok, scheduled from the app."],
+  library: ["Make every clip yours", "Your own fonts, sounds and memes, on any clip."],
+  clips: ["Get every good moment, not just 5", "Pro makes as many clips a video as the AI finds."],
+  earn_pro: ["Earn more per view", "Pro-only campaigns pay more for every 1,000 views."]};
 function upgrade(feature, title, sub) {
   const pp = proPrice(), d = $("#formdlg");
-  const head = title || `${PRO_NAMES[feature] || "This"} ${feature === "styles" || feature === "clips" ? "is" : feature === "facecam" ? "are" : "is"} part of Pro`;
+  const pitch = PRO_PITCH[feature];
+  const head = title || (pitch ? pitch[0] : "Clip faster, look better, earn more");
+  sub = sub || (pitch ? pitch[1] + " Everything you have now stays free." : "");
+  const made = (typeof readyClips === "function" ? readyClips().filter(([, c]) => c.status === "done").length : 0);
+  const off = S.pro && S.pro.offer;
   d.innerHTML = `<form method="dialog" class="dlg pro-up"><div class="pu-top"><span class="pu-pill">${ic("crown")}ClipKontrast Pro</span>
       <button class="icon-btn pu-x" value="no" aria-label="Close">${ic("x")}</button>
       <h2>${esc(head)}</h2><p class="help">${esc(sub || "Clip faster, look better, earn more. Everything you have now stays free.")}</p></div>
     <div class="pu-feats">${PRO_FEATS.map(([i, t, s]) => `<div><span>${ic(i)}</span><div><b>${esc(t)}</b><small>${esc(s)}</small></div></div>`).join("")}</div>
-    <div class="pu-prices"><div><small>Monthly</small><b>${pp.monthly}<i> / month</i></b></div><div class="best"><em>Save 33%</em><small>Yearly</small><b>${pp.yearly}<i> / year</i></b><small>${pp.perMonth} a month</small></div></div>
-    ${pp.cur === "INR" ? `<div class="pu-pays">${ic("money")}<span>Pays for itself: about <b>17,000 views</b> on a ₹30-per-1,000 campaign covers a month.</span></div>` : ""}
+    ${off ? `<div class="pu-offer">${ic("sparkle")}<span><b>${esc(off.text)}</b> · until ${esc(new Date(off.ends * 1000).toLocaleDateString(pp.cur === "USD" ? "en-US" : "en-IN", {day: "numeric", month: "long"}))}. Applied at checkout.</span></div>` : ""}
+    <div class="pu-prices"><div><small>Monthly</small><b>${pp.monthly}<i> / month</i></b><small>Cancel anytime</small></div><div class="best"><em>Save 33%</em><small>Yearly</small><b><s>${pp.yearAsMonths}</s> ${pp.yearly}<i> / year</i></b><small>${pp.perMonth} a month · ${pp.perDay} a day</small></div></div>
+    ${made >= 3 ? `<div class="pu-pays">${ic("scissors")}<span>You've made <b>${made.toLocaleString()} clips</b> with ClipKontrast. Pro makes the next ones look better and go out faster.</span></div>`
+      : pp.cur === "INR" ? `<div class="pu-pays">${ic("money")}<span>Pays for itself: about <b>17,000 views</b> on a ₹30-per-1,000 campaign covers a month.</span></div>` : ""}
     <div class="pu-foot"><button class="btn primary" value="buy">Get Pro on clipkontrast.com ${ic("arrowr")}</button>
       ${S.pro && !S.pro.signed_in && S.status.accounts === false ? `<button class="btn" value="signin">I have Pro: sign in</button>` : `<button class="btn ghost" value="no">Not now</button>`}</div>
     <p class="pu-fine">Cancel anytime · Full refund within 7 days of your first payment · Secure checkout by Dodo Payments · Works on up to 3 computers</p></form>`;
@@ -1660,9 +1691,16 @@ function planCard() {
     <button class="btn sm primary" data-act="pro-up">Get Pro</button>${!p.signed_in && S.status.accounts === false ? `<button class="pc-link" data-act="pro-signin">I have Pro: sign in</button>` : ""}</div>`;
 }
 /* Home: the 3-day thank-you, while it lasts */
+function trialUsed() { try { return JSON.parse(lsGet("ck_trial_used") || "{}"); } catch { return {}; } }
 function trialBanner() {
   const p = S.pro; if (!p || !p.on || !p.pro || !p.trial || lsGet("ck_trial_hide") === String(new Date().toDateString())) return "";
   const left = Math.max(0, p.pro_until - Date.now() / 1000), d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600);
+  if (left < 86400) {             // the last day: what goes away, and what they actually used
+    const u = trialUsed(), used = Object.entries(u).filter(([k, n]) => n > 0 && PRO_NAMES[k]).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([k, n]) => `${PRO_NAMES[k].replace("This caption style", "Pro caption styles")} ${n} time${n > 1 ? "s" : ""}`);
+    return `<section class="trial-bn last">${ic("clock")}<div><b>Your Pro trial ends in ${h ? `${h} hours` : "less than an hour"}.</b><span>Then Studio, Hype Edit, the Pro caption styles, live clipping and auto-post switch off${used.length ? `. You used ${esc(used.join(", "))}` : ""}. Your clips stay.</span></div>
+      <button class="btn sm primary" data-act="pro-up">Keep Pro · ${proPrice().perDay} a day</button></section>`;
+  }
   return `<section class="trial-bn">${ic("sparkle")}<div><b>Thanks for being early. Pro is yours free for 3 days.</b><span>Studio, Hype Edit, every caption style, live clipping and auto-post are on. ${d ? `${d} day${d > 1 ? "s" : ""} ` : ""}${h} hours left.</span></div>
     <button class="btn sm" data-act="pro-up">See what's in Pro</button><button class="icon-btn" data-act="trial-hide" aria-label="Hide">${ic("x")}</button></section>`;
 }
@@ -1671,6 +1709,11 @@ const ED_PRO = [['[data-e="hype"]', "hype_edit"], ['[data-e="addpunch"]', "hype_
   ["[data-addsfx]", "hype_edit"], ['[data-look]:not([data-look="natural"])', "hype_edit"], ['[data-hookfx]:not([data-hookfx="box"])', "hype_edit"],
   ["[data-libadd]", "library"], ["[data-font]", "library"]];
 document.addEventListener("click", e => {
+  if (S.pro && S.pro.pro && S.pro.trial) {             // on the trial: remember which Pro things they use, for the last day
+    const el = e.target.closest("[data-pro]");
+    if (el) { const u = trialUsed(); u[el.dataset.pro] = (u[el.dataset.pro] || 0) + 1; lsSet("ck_trial_used", JSON.stringify(u)); }
+    return;
+  }
   if (!proFree()) return;
   let el = e.target.closest("[data-pro]"), f = el && el.dataset.pro;
   if (!el && e.target.closest("#ed")) {
@@ -4565,6 +4608,7 @@ $("#main").addEventListener("scroll", () => $(".topbar").classList.toggle("stuck
   checkNew(true);
   setInterval(async () => { try { S.status = await api("/api/status"); drawShell(); if (S.view === "overview") drawOverview(); checkNew(); } catch {} }, 15000);
   setInterval(async () => { await loadPro(); drawShell(); }, 5 * 60000);       // a plan bought or ended on the website shows up here
+  setTimeout(proMilestone, 20000); setInterval(proMilestone, 10 * 60000);
 })();
 </script>
 <script src="/assets/editor.js?v=4"></script>

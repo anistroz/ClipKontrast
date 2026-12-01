@@ -55,6 +55,8 @@ header .bar .cta:hover{background:#D4FA5A}
 .plan{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px;display:flex;flex-direction:column}
 .plan.pro{border-color:var(--lime);background:linear-gradient(180deg,rgba(198,244,50,.07),var(--panel) 42%)}
 .plan .top{display:flex;align-items:center;gap:10px}.plan .top b{font-size:18px}
+.offer{display:inline-flex;margin-top:18px;padding:8px 14px;border-radius:999px;border:1px dashed rgba(198,244,50,.55);color:var(--dim);font-size:14px}.offer b{color:var(--lime);margin-right:4px}
+.price s{font-size:20px;color:var(--faint);font-weight:500;letter-spacing:0;margin-right:6px}
 .price{font-size:44px;font-weight:800;letter-spacing:-.04em;margin-top:12px;line-height:1.1}.price small{font-size:15px;color:var(--dim);font-weight:500;letter-spacing:0}
 .plan .sub{color:var(--dim);margin:6px 0 16px}
 .ck{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.ck svg{color:var(--lime);margin-top:3px}.ck.no{color:var(--faint)}.ck.no svg{color:var(--faint)}
@@ -97,6 +99,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap}footer a{color:var(--dim);text
     <span class="pill"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>ClipKontrast Pro</span>
     <h1>Clip faster. Look better. Earn more.</h1>
     <p>Free forever for making clips. Pro for the editor, the styles and the money campaigns.</p>
+    <div class="offer" id="offer" hidden></div>
     <div class="toggles">
       <div class="seg" id="segPeriod"><button data-v="monthly">Monthly</button><button data-v="yearly">Yearly · save 33%</button></div>
       <div class="seg" id="segCur"><button data-v="INR">₹ India</button><button data-v="USD">$ Global</button></div>
@@ -191,8 +194,9 @@ function draw() {
   if (P) {
     if (S.period === "yearly") {
       const m = S.cur === "USD" ? (P.yearly / 12).toFixed(2).replace(/\.00$/, "") : Math.round(P.yearly / 12);
-      $("#proPrice").innerHTML = `${money(P.yearly, S.cur)} <small>/ year · ${S.cur === "USD" ? "$" + m : money(m, S.cur)} a month</small>`;
-      $("#proSub").textContent = `Or ${money(P.monthly, S.cur)} monthly. Cancel anytime.`;
+      const day = S.cur === "USD" ? "$" + (P.yearly / 365).toFixed(2) : "₹" + Math.round(P.yearly / 365);
+      $("#proPrice").innerHTML = `<s>${money(P.monthly * 12, S.cur)}</s> ${money(P.yearly, S.cur)} <small>/ year · ${S.cur === "USD" ? "$" + m : money(m, S.cur)} a month</small>`;
+      $("#proSub").textContent = `That's ${day} a day. Or ${money(P.monthly, S.cur)} monthly. Cancel anytime.`;
     } else {
       $("#proPrice").innerHTML = `${money(P.monthly, S.cur)} <small>/ month</small>`;
       $("#proSub").textContent = `Or ${money(P.yearly, S.cur)} a year and save 33%. Cancel anytime.`;
@@ -266,7 +270,9 @@ document.addEventListener("click", async e => {
   if (q.get("paid")) note("ok", "Welcome to ClipKontrast Pro 🎉", "Pro is on. In the app, press Sign in (or Refresh) to use it there. A receipt is on its way to your email.");
   else if (q.get("failed")) note("bad", "The payment didn't go through", "Nothing was charged. Try again, or use another card or UPI.");
   else if (q.get("pending")) note("", "Your payment is being confirmed", "This usually takes under a minute. Refresh this page in a moment.");
-  try { S.prices = (await api("/api/public/pro")).prices; } catch { S.prices = {INR: {monthly: 499, yearly: 3999}, USD: {monthly: 9, yearly: 79}}; }
+  try { const pub = await api("/api/public/pro"); S.prices = pub.prices; S.offer = pub.offer; } catch { S.prices = {INR: {monthly: 499, yearly: 3999}, USD: {monthly: 9, yearly: 79}}; }
+  if (S.offer) { const o = $("#offer"); o.hidden = false;
+    o.innerHTML = `<b>${esc(S.offer.text)}</b> · until ${esc(new Date(S.offer.ends * 1000).toLocaleDateString(S.cur === "USD" ? "en-US" : "en-IN", {day: "numeric", month: "long"}))}. Applied at checkout.`; }
   try { S.user = (await api("/api/auth/me")).user; } catch { S.user = null; }
   if (S.user) {
     try { S.bill = await api("/api/billing"); } catch {}

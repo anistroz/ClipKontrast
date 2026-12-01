@@ -321,6 +321,12 @@ PRO_PRICE_MONTHLY = int(env("CLIPKONTRAST_PRO_MONTHLY_INR") or 499)          # r
 PRO_PRICE_YEARLY = int(env("CLIPKONTRAST_PRO_YEARLY_INR") or 3999)
 PRO_PRICE_MONTHLY_USD = int(env("CLIPKONTRAST_PRO_MONTHLY_USD") or 9)      # dollars, for everyone outside India
 PRO_PRICE_YEARLY_USD = int(env("CLIPKONTRAST_PRO_YEARLY_USD") or 79)
+# A launch offer, only when all three are set: a discount code made in Dodo's dashboard, what it gives in a few words
+# ("First month ₹199"), and the day it really ends (YYYY-MM-DD). The Pro page and the app show it until then, and the
+# checkout applies the code by itself. Nothing is shown without a real end date.
+PRO_OFFER_CODE = (env("CLIPKONTRAST_PRO_OFFER_CODE") or "").strip()
+PRO_OFFER_TEXT = (env("CLIPKONTRAST_PRO_OFFER_TEXT") or "").strip()[:80]
+PRO_OFFER_ENDS = (env("CLIPKONTRAST_PRO_OFFER_ENDS") or "").strip()
 
 
 def dodo_api_key() -> str:
