@@ -346,7 +346,7 @@ def dodo_webhook_secret() -> str:
 LICENSE_PUBLIC_KEYS: list = ["bjUmntDpcaYTuHDWJZ7FH08ogIrD5T7B1rUwwXNfIRs="]     # clipkontrast.com's licence key (public)
 # Pro's locks are on only from the release that turns this on (with the public key above). Until then every feature
 # stays open for everyone, as before. A constant, not a setting: a setting could be turned off by anyone.
-PRO_ON = False
+PRO_ON = True
 PRO_LAUNCH = 1796256000.0          # 3 Dec 2026: an app with videos from before this was in use before Pro (3 days of Pro once)
 
 

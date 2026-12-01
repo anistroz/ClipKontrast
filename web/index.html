@@ -1591,6 +1591,18 @@ async function loadPro() {
     setTimeout(() => upgrade("", "Your Pro trial ended", `Your clips stay. Keep Studio, Hype Edit and every style with Pro, from ${proPrice().perMonth}/month billed yearly.`), 1200);
   }
 }
+// People who used the app before Pro: once, the 3 days of Pro that are theirs when they sign in
+function proGift() {
+  const p = S.pro; if (!p || !p.on || p.signed_in || !p.existing || lsGet("ck_gift_told") === "1" || $("#formdlg").open) return;
+  lsSet("ck_gift_told", "1"); lsSet("ck_nudge_day", new Date().toDateString());
+  const d = $("#formdlg");
+  d.innerHTML = `<form method="dialog" class="dlg pro-in"><div class="pi-head">${ic("sparkle")}<h2>Thanks for being early</h2><button class="icon-btn" value="no" aria-label="Close">${ic("x")}</button></div>
+    <p class="help">ClipKontrast Pro is here. You used ClipKontrast before it, so <b>3 days of Pro are yours, free</b>: Studio, Hype Edit, every caption style, facecam layouts, live clipping and auto-post.</p>
+    <p class="help">Sign in to your ClipKontrast account to claim them. No card needed.</p>
+    <div class="pi-foot"><button class="btn primary" value="claim">Claim 3 days of Pro ${ic("arrowr")}</button><button class="btn" value="no">Later</button></div></form>`;
+  d.onclose = () => { if (d.returnValue === "claim") proSignIn(); };
+  d.returnValue = "no"; d.showModal();
+}
 // A card nobody asked for (the trial's end, a milestone) at most once a day. Cards from clicking something Pro aren't counted.
 function nudgeToday() { const d = new Date().toDateString(); if (lsGet("ck_nudge_day") === d) return false; lsSet("ck_nudge_day", d); return true; }
 function proMilestone() {
@@ -4608,6 +4620,7 @@ $("#main").addEventListener("scroll", () => $(".topbar").classList.toggle("stuck
   checkNew(true);
   setInterval(async () => { try { S.status = await api("/api/status"); drawShell(); if (S.view === "overview") drawOverview(); checkNew(); } catch {} }, 15000);
   setInterval(async () => { await loadPro(); drawShell(); }, 5 * 60000);       // a plan bought or ended on the website shows up here
+  setTimeout(proGift, 2500);
   setTimeout(proMilestone, 20000); setInterval(proMilestone, 10 * 60000);
 })();
 </script>

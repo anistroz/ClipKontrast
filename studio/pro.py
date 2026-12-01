@@ -150,6 +150,10 @@ def status() -> dict:
 def has(feature: str) -> bool:
     if not config.PRO_ON:
         return True                    # before Pro's launch release every feature is open, as it always was
+    if config.ACCOUNTS:
+        return True                    # Pro is for the app on people's computers: a website (clipkontrast.com lets only admins
+                                       # make clips) or a server someone runs stays as it is; Earn's Pro-only campaigns are
+                                       # checked on the website by the account's plan (studio/earn.py)
     st = status()
     return bool(st["pro"]) and feature in st["features"]
 

@@ -3032,7 +3032,8 @@ def devices_remove(request: Request, did: str):
 def pro_status(request: Request):
     _me(request)
     st = pro.status()
-    return {**st, "on": config.PRO_ON, "features": st["features"], "all": plans.FEATURES,
+    return {**st, "on": config.PRO_ON and not config.ACCOUNTS, "features": st["features"], "all": plans.FEATURES,
+            "existing": (not config.ACCOUNTS) and pro._existing_user(),
             "free": {"styles": plans.FREE_STYLES, "layouts": plans.FREE_LAYOUTS, "max_clips": plans.FREE_MAX_CLIPS},
             "upgrade_url": config.EARN_URL + "/pro", "prices": billing.prices(), "launch": config.PRO_LAUNCH,
             "offer": {k: v for k, v in (billing.offer() or {}).items() if k != "code"} or None}
