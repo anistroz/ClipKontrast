@@ -1,3 +1,4 @@
+# Copyright (c) 2026 ClipKontrast. All rights reserved. Not covered by the MIT License: see LICENSE-PRO.
 """ClipKontrast Pro: signing the app in to an account, the signed licence, and every lock.
 
 The website side (studio/license.py) and the app side (studio/pro.py) run in this one process: the app's calls to the

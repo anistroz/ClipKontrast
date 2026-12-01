@@ -82,7 +82,7 @@ Phir start file dobara chalao.
 
 ## Credits aur licence
 
-ClipKontrast PeakCut pe based hai, jo MIT License ke tahat open source hai (LICENSE file dekho).
+ClipKontrast PeakCut pe based hai, jo MIT License ke tahat open source hai (LICENSE file dekho). ClipKontrast Pro ki files (LICENSE-PRO mein list hain) ClipKontrast ki apni hain: unhe copy ya badalna allowed nahi.
 Caption fonts (`studio/fonts/`: Anton, Archivo Black, Poppins) SIL Open Font License ke tahat hain.
 
 Sirf wahi videos clip karo jo tumhari hain ya jinki permission hai, aur jahan post karte ho un sites ke rules follow karo.

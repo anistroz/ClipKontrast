@@ -1,3 +1,4 @@
+# Copyright (c) 2026 ClipKontrast. All rights reserved. Not covered by the MIT License: see LICENSE-PRO.
 """ClipKontrast Pro licences, given out by the website (clipkontrast.com) to the ClipKontrast app on people's computers.
 
 Signing in the app (like a TV signs in to an account):

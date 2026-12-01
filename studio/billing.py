@@ -1,3 +1,4 @@
+# Copyright (c) 2026 ClipKontrast. All rights reserved. Not covered by the MIT License: see LICENSE-PRO.
 """ClipKontrast Pro: paid monthly or yearly through Dodo Payments subscriptions.
 
 Dodo Payments is the merchant of record: it takes the payment (cards, UPI and wallets, from India or anywhere else),

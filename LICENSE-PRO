@@ -1,0 +1,24 @@
+ClipKontrast Pro: proprietary files
+
+Copyright (c) 2026 ClipKontrast. All rights reserved.
+
+The files listed below are ClipKontrast's own work. They are NOT covered by the MIT License in the
+LICENSE file, which applies to the rest of this repository (the original PeakCut work and its
+modifications):
+
+  studio/pro.py        (Pro in the app: the licence check and the features)
+  studio/license.py    (Pro licences: signing in an app, signed licences, devices)
+  studio/plans.py      (what the free plan has and what Pro adds)
+  studio/billing.py    (ClipKontrast Pro payments)
+  tests/test_pro.py
+  design/pro/
+
+You may read these files. You may not copy, modify, merge, publish, distribute, sublicense or
+sell them, or any work based on them, and you may not remove, change, disable or get around
+the checks they make (for example to use Pro features without a ClipKontrast Pro plan), without
+written permission from ClipKontrast.
+
+Running the official ClipKontrast app, downloaded from clipkontrast.com or this repository's
+releases, is allowed under ClipKontrast's Terms (https://clipkontrast.com/terms).
+
+THESE FILES ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

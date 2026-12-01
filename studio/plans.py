@@ -1,3 +1,4 @@
+# Copyright (c) 2026 ClipKontrast. All rights reserved. Not covered by the MIT License: see LICENSE-PRO.
 """What the free plan has and what ClipKontrast Pro adds: the one list every check reads.
 
 Free: clips from any link or upload with the person's own AI (key or Ollama), 3 caption styles, the layouts that

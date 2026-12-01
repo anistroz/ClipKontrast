@@ -1,3 +1,4 @@
+# Copyright (c) 2026 ClipKontrast. All rights reserved. Not covered by the MIT License: see LICENSE-PRO.
 """Is this person on ClipKontrast Pro, and which Pro features do they have?
 
 On the website (accounts on), the answer comes straight from the account's plan (studio/billing.py).
