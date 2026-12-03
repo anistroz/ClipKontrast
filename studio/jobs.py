@@ -783,11 +783,14 @@ def _render_one(job, clip, words):
         local = dict(clip, start=clip["start"] - off, end=clip["end"] - off, hook=roman.to_roman(clip.get("hook") or ""))
         # what this person's plan allows: a Pro style, layout or effect is made the free way on the free plan
         local, left_out = plans.clip_for_plan(local, pro.has)
+        local["tag"] = tagmod.spec(_with_channel(job), clip)          # the streamer's handle on it, if asked for
+        if local["tag"] and not pro.has("tag"):                        # the creator tag is Pro: made without it
+            local["tag"] = None
+            left_out = sorted(set(left_out) | {"tag"})
         if left_out:
             clip["plan_note"] = "Made with the free plan's options: " + ", ".join(plans.FEATURES[f].split(":")[0] for f in left_out) + " need Pro."
         else:
             clip.pop("plan_note", None)
-        local["tag"] = tagmod.spec(_with_channel(job), clip)          # the streamer's handle on it, if asked for
         if clip.get("edit") and off:
             # The editor's cuts, transitions and sounds are in the video's own seconds, like the clip's start and end:
             # moved into the piece's seconds too. Without this, on a long stream or a live clip, a part cut in the
@@ -1700,7 +1703,12 @@ def _run_job(job):
     from concurrent.futures import ThreadPoolExecutor
     d = Path(job["dir"])
     o = job["options"]
-    o["max_clips"] = plans.max_clips(o.get("max_clips", DEFAULTS["max_clips"]), pro.has)    # the free plan: up to 5 clips a video
+    # The free plan makes up to 5 clips a video. The AI still looks for as many as the person asked for: the good
+    # moments past the 5th are kept as "locked" (start, end, score, heading; nothing is made from them), so the app can
+    # say honestly how many more it found, and make them the moment the person has Pro.
+    wanted = int(o.get("max_clips", DEFAULTS["max_clips"]))
+    cap = plans.max_clips(wanted, pro.has)
+    job["cap"] = cap if cap < wanted else None
     src = job["source"]
     tmark = [time.time()]
     job["timings"] = {}
@@ -1729,7 +1737,7 @@ def _run_job(job):
     if resuming:   # after a restart: keep the transcript parts, clips and AI answers already made, and carry on
         _set(job, status="running", stage="Picking up where it stopped", error=None)
     else:
-        _set(job, status="running", stage="Getting the audio", progress=0.03, error=None, clips=[], ai={}, done_blocks=0)
+        _set(job, status="running", stage="Getting the audio", progress=0.03, error=None, clips=[], locked=[], ai={}, done_blocks=0)
     if not transcribe.model_ready() and not transcribe.REMOTE:
         from . import fetch_model
         _set(job, stage="Getting the speech model (one time, about 480 MB)")
@@ -1991,6 +1999,10 @@ def _run_job(job):
                     keep.append(c)
             found = keep
         for c in found:
+            if job.get("cap") and len(job["clips"]) >= job["cap"]:            # past the free plan's 5: kept, not made
+                job.setdefault("locked", []).append({"start": round(c["start"] + shift, 2), "end": round(c["end"] + shift, 2),
+                                                     "score": c.get("score"), "hook": c.get("hook") or "", "title": c.get("title") or ""})
+                continue
             c.update(id=f"clip{len(job['clips']) + 1:02d}", start=round(c["start"] + shift, 2),
                      end=round(c["end"] + shift, 2), style=o["style"], layout=o["layout"],
                      captions=o.get("captions", True), zoom=o.get("zoom", True), watermark=o.get("watermark", ""),
@@ -2033,7 +2045,7 @@ def _run_job(job):
             save(job)
             continue
         _set(job, stage="Finding the best moments" + where, word_count=len(words))
-        left = int(o["max_clips"]) - len(job["clips"])
+        left = int(o["max_clips"]) - len(job["clips"]) - len(job.get("locked") or [])
         if left <= 0 or len(bw) < 8:
             job["done_blocks"] = bi + 1
             save(job)

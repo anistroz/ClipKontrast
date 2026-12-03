@@ -282,14 +282,23 @@ clip = {"style": "neon", "layout": "gameplay", "edit": {"cuts": [[1, 2]], "fx": 
                                                         "hook_y": 400, "media": [{"id": "x"}], "fix": {"1.00": "hi"}}}
 free_clip, left = plans.clip_for_plan(clip, pro.has)
 check("on the free plan a Pro caption style is made with a free one", free_clip["style"], "bounce")
-check("...a facecam layout is made with the blurred fill", free_clip["layout"], "blur")
+check("...a facecam layout stays (every layout is free since 3 Dec)", free_clip["layout"], "gameplay")
 check("...effects, punch-ins, looks and library media are left out; cuts, fixed words and moved text stay",
       sorted(free_clip["edit"]), ["cuts", "fix", "hook_y"])
-check("...and the clip says what needed Pro", left, ["facecam", "hype_edit", "library", "styles"])
+check("...and the clip says what needed Pro", left, ["hype_edit", "library", "styles"])
 check("...the clip given isn't changed", clip["style"], "neon")
 check("free styles stay as they are", plans.clip_for_plan({"style": "hype", "layout": "zoom"}, pro.has)[0], {"style": "hype", "layout": "zoom"})
 check("the free plan makes up to 5 clips a video", (plans.max_clips(8, pro.has), plans.max_clips(3, pro.has)), (5, 3))
+check("the free plan has up to 3 creators", plans.max_creators(pro.has), 3)
 app = TestClient(server.app, base_url="http://127.0.0.1")
+_n = lambda: len(app.get("/api/creators").json())          # noqa: E731
+_had = _n()
+made = [app.post("/api/creators", json={"name": f"Streamer {i}"}).status_code for i in range(4 - _had)] if _had < 4 else []
+check("on the free plan a 4th creator is refused with 402 and says it's Pro",
+      (_n() <= 3, (made or [402])[-1], "Pro" in app.post("/api/creators", json={"name": "One more"}).text), (True, 402, True))
+r = app.get("/oauth/instagram/start", follow_redirects=False)
+check("on the free plan connecting Instagram goes back to Connected apps, saying it's Pro",
+      (r.status_code, "connect_error" in r.headers.get("location", ""), "Pro" in r.headers.get("location", "").replace("+", " ")), (303, True, True))
 for path, kw, what in [("/api/live/quick", {"json": {"url": "https://twitch.tv/x"}}, "live clipping"),
                        ("/api/posts", {"json": {"job": "x", "clip": "y", "accounts": []}}, "posting from the app"),
                        ("/api/jobs/x/clips/y/studio", {}, "opening a clip in Studio")]:

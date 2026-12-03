@@ -115,7 +115,8 @@ def _local_status() -> dict:
     if now + 3600 < float(d.get("seen", 0)):          # the clock was turned back since the app last looked
         return _free("clock", **base)
     pro = claims.get("plan") == "pro" and now < float(claims.get("pro_until", 0))
-    return {"plan": "pro" if pro else "free", "pro": pro, "features": list(claims.get("features") or []) if pro else [],
+    feats = list(claims.get("features") or []) + [f for f in plans.ADDED_LATER if f not in (claims.get("features") or [])]
+    return {"plan": "pro" if pro else "free", "pro": pro, "features": feats if pro else [],
             "pro_until": int(claims.get("pro_until", 0)) if pro else 0, "trial": bool(claims.get("trial")) and pro,
             "reason": "", **base}
 

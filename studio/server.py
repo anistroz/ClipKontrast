@@ -1267,6 +1267,8 @@ def rerender(jid: str, cid: str, body: dict = Body(...)):
     if job["status"] in ("queued", "running"):
         raise HTTPException(409, "Its video is still being made. Re-make this clip when the video has finished, or press Stop on the video.")
     _throttle("render:" + ctx.uid(), 20, 600, "That's a lot of re-makes in a short time. Wait a few minutes.")
+    if "split" in body and body.get("split") != (clip.get("split") or "balanced"):
+        _pro("frame")                    # the facecam size is part of Frame and timing (Pro)
     try:
         jobs.request_render(jid, cid, body)
     except (ValueError, TypeError) as e:
@@ -1476,6 +1478,7 @@ def set_job_facecam(jid: str, body: dict = Body(...)):
     job = _job_or_404(jid)
     if job["status"] in ("queued", "running", "live"):
         raise HTTPException(409, "Wait until the clips are made, then set the webcam.")
+    _pro("frame")                        # drawing the webcam's place is part of Frame and timing (Pro)
     _throttle("camset:" + ctx.uid(), 30, 600, "That's a lot of changes in a short time. Wait a few minutes.")
     cid = body.get("clip") or None
     if cid is not None and not any(c["id"] == cid for c in job["clips"]):
@@ -1903,6 +1906,8 @@ def list_creators():
 @app.post("/api/creators")
 def new_creator(body: dict = Body(...)):
     _channel_ok(body)
+    if len(creators.all_creators()) >= plans.max_creators(pro.has):
+        raise HTTPException(402, f"The free plan has {plans.FREE_MAX_CREATORS} creators. Unlimited creators are part of ClipKontrast Pro.")
     if len(creators.all_creators()) >= config.MAX_CREATORS:
         raise HTTPException(400, f"This server allows {config.MAX_CREATORS} creators per account.")
     try:
@@ -2159,6 +2164,8 @@ def _back(**q):
 def connect_start(platform: str):
     if platform not in accounts.PLATFORM_NAMES:
         raise HTTPException(404)
+    if not pro.has("autopost"):
+        return _back(connect_error="Connecting YouTube, Instagram and TikTok accounts is part of ClipKontrast Pro.")
     try:
         return RedirectResponse(accounts.connect_url(platform), 303)
     except ValueError as e:

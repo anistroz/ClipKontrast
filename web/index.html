@@ -1445,6 +1445,29 @@ body.pro-free #ed :is([data-e="hype"],[data-addtr],[data-addsfx],[data-libadd],[
 .trial-bn>svg{color:var(--brand);width:22px;height:22px}.trial-bn b{display:block;font-weight:600}.trial-bn span{display:block;color:var(--dim);font-size:12.5px;margin-top:2px}
 .trial-bn .btn{margin-left:auto}
 @media (max-width:760px){.trial-bn{margin:16px 16px 0;flex-wrap:wrap}.trial-bn .btn{margin-left:0}.pro-up .pu-feats,.pro-up .pu-prices{grid-template-columns:1fr}}
+/* clips the AI found past the free plan's 5: locked cards in the clip grid */
+.lk-card{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:340px;padding:14px;border-radius:var(--r-lg);border:1px dashed var(--brand-line);
+  background:radial-gradient(240px 200px at 50% 30%,rgba(198,244,50,.10),transparent 70%),var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.lk-card:hover{border-color:var(--brand)}
+.lk-top{display:flex;justify-content:space-between;align-items:center}
+.lk-score{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:7px;background:var(--brand);color:var(--on-brand);font-size:12px;font-weight:700}
+.lk-dur{font-size:12px;color:var(--dim)}
+.lk-mid{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.lk-mid svg{width:30px;height:30px;color:var(--brand)}
+.lk-mid em{font-style:normal;font-weight:700;font-size:14px;line-height:1.35;filter:blur(3px);user-select:none}
+.lk-more .lk-mid em{filter:none;font-weight:500;color:var(--dim)}
+.lk-mid strong{font-size:40px;line-height:1;color:var(--brand)}
+.lk-foot b{display:block;font-size:13px}.lk-foot small{display:block;font-size:12px;color:var(--brand);font-weight:600;margin-top:2px}
+/* the free plan, said quietly where people look (like other apps do): a pill in the top bar, a line under Make clips */
+.fp-pill{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 5px 0 14px;border-radius:999px;border:1px solid var(--line-2);background:var(--card);color:var(--dim);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:border-color .15s ease,color .15s ease}
+.fp-pill b{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-weight:600}
+.fp-pill:hover{border-color:var(--brand-line);color:var(--text)}
+.who .plan-free{color:var(--dim)!important}.who .plan-pro{color:var(--brand)!important;font-weight:600}
+.fp-note{display:flex;align-items:center;gap:8px;margin:14px 2px 0;color:var(--dim);font-size:13px}
+.fp-note svg{width:15px;height:15px;color:var(--brand);flex:none}
+.fp-note button{background:none;border:0;padding:0;font:inherit;color:var(--brand);font-weight:600;cursor:pointer}
+.fp-note button:hover{text-decoration:underline}
+@media (max-width:760px){.fp-pill{font-size:0;gap:0;padding:0 5px}.fp-pill b{font-size:12px}}
 /* Pro launch: the "Pro is here" screen, the Home banner, the sidebar plan, the PRO badge and "Welcome to Pro" */
 .pl-badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;background:var(--brand);color:var(--on-brand);font-size:11px;font-weight:800;letter-spacing:.6px;flex:none}
 .side-head .side-pro{margin-right:auto;margin-left:-2px}.app.mini .side-head .side-pro{display:none}
@@ -1632,9 +1655,10 @@ function ask(title, text, okLabel = "Confirm", danger = false) {
    What's Pro is marked with data-pro="<feature>" wherever it's drawn. On the free plan those show a small PRO mark and a
    click opens the upgrade card instead (the checks that count are in the app's engine: this is only the page).
    Before Pro's launch release (S.pro.on false), and for anyone on Pro or an admin, nothing is marked or stopped. */
-const FREE_STYLES = ["bounce", "hype", "pop"], FREE_LAYOUTS = ["blur", "zoom", "crop"];
+const FREE_STYLES = ["bounce", "hype", "pop"], FREE_LAYOUTS = ["blur", "zoom", "crop", "gameplay", "split"];
 const PRO_NAMES = {studio: "ClipKontrast Studio", hype_edit: "Hype Edit and effects", styles: "This caption style", facecam: "Facecam layouts",
-  live: "Live clipping", autopost: "Posting from the app", library: "Your library", clips: "More than 5 clips a video", earn_pro: "Pro-only campaigns"};
+  live: "Live clipping", autopost: "Connected accounts and posting", library: "Your library", clips: "More than 5 clips a video", earn_pro: "Pro-only campaigns",
+  tag: "The creator tag", frame: "Frame and exact timing", creators: "More than 3 creators"};
 const locked = f => !!(S.pro && S.pro.on && !(S.pro.pro && (S.pro.features || []).includes(f)));
 const proFree = () => !!(S.pro && S.pro.on && !S.pro.pro);
 const proAttr = (seg, v) => seg === "o_style" && !FREE_STYLES.includes(v) ? ' data-pro="styles"' : seg === "o_layout" && !FREE_LAYOUTS.includes(v) ? ' data-pro="facecam"' : "";
@@ -1643,6 +1667,7 @@ async function loadPro() {
   document.body.classList.toggle("pro-free", proFree());
   const sp = $("#sidePro"); if (sp) sp.hidden = !(S.pro.on && S.pro.pro);
   const tb = $("#trialbn"); if (tb) tb.innerHTML = trialBanner();
+  const fn = $("#fpnote"); if (fn) fn.innerHTML = fpNote();
   // "Welcome to Pro" when Pro starts on this computer (signed in for the trial, or bought), never on the first run
   const state = !S.pro.on ? "" : S.pro.pro ? (S.pro.trial ? "trial" : "pro") : "free", was = lsGet("ck_pro_state");
   if (state) lsSet("ck_pro_state", state);
@@ -1655,7 +1680,7 @@ async function loadPro() {
 }
 const PL_FEATS = [["film", "Studio", "The full editor: tracks, keyframes, colour"], ["bolt", "Hype Edit", "Punch-ins, transitions and sounds in one click"],
   ["radio", "Live clipping", "Clips while the stream is still on"], ["send", "Auto-post", "YouTube, Instagram and TikTok from the app"],
-  ["sparkle", "Every style and layout", "11 caption styles, facecam and split screen"], ["money", "Pro-only campaigns", "Higher pay per 1,000 views"]];
+  ["user", "Creator tag", "The streamer's handle and logo on every clip"], ["money", "Pro-only campaigns", "Higher pay per 1,000 views"]];
 const proGiftOpen = () => false;   // the 3-day thank-you trial has ended (3 Dec 2026): nobody is offered free days any more
 // Once, on the free plan: "ClipKontrast Pro is here" (with the 3 free days for people who used the app before Pro)
 let proLaunchTries = 0;
@@ -1692,6 +1717,11 @@ function proWelcome() {
   d.onclose = () => { if (d.returnValue === "go") go(clips ? "studio" : "overview"); };
   d.returnValue = "no"; d.showModal(); document.activeElement?.blur?.();
 }
+// Home, under Make clips, on the free plan: what free has, and what Pro adds, in one quiet line
+function fpNote() {
+  if (!proFree()) return "";
+  return `<p class="fp-note">${ic("crown")}<span>You're on the free plan: up to 5 clips a video and 3 caption styles. <button type="button" data-act="pro-up">Upgrade to Pro</button> for every clip the AI finds, Studio and live clipping.</span></p>`;
+}
 // Home, on the free plan: Pro is here (the 3 free days, for people who used the app before Pro). Hidden for a week when closed.
 function homeProBanner() {
   const p = S.pro; if (!p || !p.on || p.pro) return "";
@@ -1727,9 +1757,9 @@ function proPrice() {
           };
 }
 const PRO_FEATS = [["film", "ClipKontrast Studio", "Tracks, keyframes, colour, your own footage"], ["bolt", "Hype Edit and effects", "Punch-ins, transitions, sounds, looks in one click"],
-  ["sparkle", "All 11 caption styles", "Neon, Comic, Karaoke, Box, Tall and more"], ["video", "Facecam layouts", "Streamer camera on top, or split screen"],
-  ["radio", "Live clipping", "Clips while the stream is still on"], ["send", "Auto-post and schedule", "YouTube, Instagram and TikTok from the app"],
-  ["money", "Pro-only campaigns on Earn", "Higher pay per 1,000 views"], ["folder", "Your library", "Your own fonts, sounds and memes"]];
+  ["sparkle", "All 11 caption styles", "Neon, Comic, Karaoke, Box, Tall and more"], ["user", "Creator tag", "The streamer's handle and logo on every clip"],
+  ["radio", "Live clipping", "Clips while the stream is still on"], ["send", "Connect accounts and auto-post", "Instagram, YouTube and TikTok, posted and scheduled"],
+  ["money", "Pro-only campaigns on Earn", "Higher pay per 1,000 views"], ["folder", "Frame, timing and more", "Exact cuts, facecam size, unlimited creators, your library"]];
 // what each Pro thing does for the person, said at the moment they reach for it
 const PRO_PITCH = {
   studio: ["Edit like a pro with ClipKontrast Studio", "Tracks, keyframes, colour and your own footage, on every clip."],
@@ -1737,10 +1767,13 @@ const PRO_PITCH = {
   styles: ["Make your clips stand out", "Neon, Comic, Karaoke, Box, Tall: captions people stop scrolling for."],
   facecam: ["Show the streamer's reaction", "The facecam on top, the game below: the layout that keeps people watching."],
   live: ["Clip streams while they're live", "The best moments become clips before the stream even ends."],
-  autopost: ["Post everywhere without lifting a finger", "YouTube, Instagram and TikTok, scheduled from the app."],
   library: ["Make every clip yours", "Your own fonts, sounds and memes, on any clip."],
   clips: ["Get every good moment, not just 5", "Pro makes as many clips a video as the AI finds."],
-  earn_pro: ["Earn more per view", "Pro-only campaigns pay more for every 1,000 views."]};
+  earn_pro: ["Earn more per view", "Pro-only campaigns pay more for every 1,000 views."],
+  tag: ["Credit the streamer, like the big pages do", "The creator tag puts the streamer's handle and logo on every clip, so clips look official and get trusted."],
+  frame: ["Frame every clip exactly", "Type exact start and end times, set the facecam size and draw where the webcam and the game are."],
+  creators: ["Clip as many streamers as you like", "The free plan has 3 creators. Pro has no limit, each with their own settings."],
+  autopost: ["Post everywhere without lifting a finger", "Connect Instagram, YouTube and TikTok, then post and schedule clips straight from the app."]};
 function upgrade(feature, title, sub) {
   const pp = proPrice(), d = $("#formdlg");
   const pitch = PRO_PITCH[feature];
@@ -1830,7 +1863,14 @@ function trialBanner() {
 // a click on anything Pro, on the free plan, opens the upgrade card instead (before the page's own handlers)
 const ED_PRO = [['[data-e="hype"]', "hype_edit"], ['[data-e="addpunch"]', "hype_edit"], ["[data-addtr]", "hype_edit"], ["[data-settr]", "hype_edit"],
   ["[data-addsfx]", "hype_edit"], ['[data-look]:not([data-look="natural"])', "hype_edit"], ['[data-hookfx]:not([data-hookfx="box"])', "hype_edit"],
-  ["[data-libadd]", "library"], ["[data-font]", "library"]];
+  ["[data-libadd]", "library"], ["[data-font]", "library"], ["[data-split]", "frame"], ['[data-e="camfix"]', "frame"],
+  ['[data-num="start"]', "frame"], ['[data-num="end"]', "frame"], ['[data-act="camfix"]', "frame"]];
+// typing an exact start or end time is Pro too: the box can't be typed in on the free plan (the lime handles still trim)
+document.addEventListener("focusin", e => {
+  if (!proFree() || !locked("frame")) return;
+  const el = e.target.closest && e.target.closest('#ed [data-num="start"], #ed [data-num="end"]');
+  if (el) { el.blur(); upgrade("frame"); }
+}, true);
 document.addEventListener("click", e => {
   if (S.pro && S.pro.pro && S.pro.trial) {             // on the trial: remember which Pro things they use, for the last day
     const el = e.target.closest("[data-pro]");
@@ -2407,7 +2447,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
   put($("#nav"), `<button class="nav-new" data-act="newclips" title="Make clips from a link">${ic("plus")}<span class="label">New clips</span></button>` +
     // in the order of the work: make clips (Home, Live), what you made (Videos in, Clips out), edit (Studio, Library), earn
     nav("overview", navIc("home", "overview"), "Home") +
-    `<button class="nav-item" data-act="golivehome" data-pro="live" title="Clip a live stream">${ic("radio")}<span class="label">Live</span></button>` +
+    `<button class="nav-item" data-act="golivehome" data-pro="live" title="Clip a stream that's live right now">${ic("radio")}<span class="label">Live</span></button>` +
     nav("library", navIc("film", "library"), "Videos", (() => { const w = S.jobs.filter(j => ["queued", "running"].includes(j.status)).length;
       return w ? `<span class="working" title="${w} working now"><i></i>${w} working</span>` : S.jobs.length ? `<span class="count">${S.jobs.length}</span>` : ""; })()) +
     nav("studio", navIc("short", "studio"), "Clips", nClips ? `<span class="count">${nClips}</span>` : "") +
@@ -2421,14 +2461,16 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
     S.creators.map(c => nav("c:" + c.id, cav(c), c.name,
       c.live_job ? `<span class="sb-tag rec" title="Recording now"><i></i>Rec</span>`
         : liveOn(c).length ? `<span class="sb-tag" title="Live on ${esc(liveOn(c).map(([k]) => PLAT[k].name).join(" and "))}"><i></i>Live</span>` : "")).join("") +
-    `<button class="nav-item faint" data-act="newcreator" title="Add a creator">${ic("plusc")}<span class="label">Add creator</span></button>` +
+    `<button class="nav-item faint" data-act="newcreator" title="Add a creator"${S.creators.length >= 3 && locked("creators") ? ' data-pro="creators"' : ""}>${ic("plusc")}<span class="label">Add creator</span></button>` +
     (S.status.user?.role === "admin" && S.status.accounts !== false ? `<h4><span>Owner</span></h4><a class="nav-item" href="/admin" title="Admin dashboard" style="text-decoration:none">${ic("shield")}<span class="label">Admin dashboard</span></a><a class="nav-item" href="/admin/earn" title="Earn campaigns" style="text-decoration:none">${ic("money")}<span class="label">Earn campaigns</span></a>` : ""));
   const st = S.status;
   const k = S.status.ai;
   put($("#foot"), planCard() + (k ? `<button class="ai-card ${S.view === "usage" ? "on" : ""}" data-act="go" data-v="usage" title="${k.ready ? `AI: ${esc(k.provider || "ready")}, ${k.today_calls || 0} calls today` : "The AI is not set up"}">
       <span class="ai-ic">${ic("bolt")}</span><span class="ai-tx"><small>AI</small><b>${k.ready ? esc(k.provider || "Ready") : "Not set up"}</b></span>${k.ready ? `<span class="ai-n">${(k.today_calls || 0).toLocaleString()} today</span>` : ""}</button>` : "") +
     (S.status.user ? `<div class="me"><button class="me-btn" data-act="acctmenu" aria-haspopup="menu" aria-expanded="false">${meAvatar(S.status.user)}
-      <span class="who">${S.status.accounts === false ? `<b>Settings</b><span>AI key, connected apps</span>` : `<b>${esc(S.status.user.name)}</b><span>${esc(S.status.user.email)}</span>`}</span></button>
+      <span class="who">${S.status.accounts === false ? (S.pro && S.pro.on
+        ? `<b>${esc(S.pro.signed_in && S.pro.email ? S.pro.email.split("@")[0] : "Settings")}</b><span class="${S.pro.pro ? "plan-pro" : "plan-free"}">${S.pro.pro ? "Pro" : "Free plan"}</span>`
+        : `<b>Settings</b><span>AI key, connected apps</span>`) : `<b>${esc(S.status.user.name)}</b><span>${esc(S.status.user.email)}</span>`}</span></button>
       <button class="icon-btn bell" data-act="bell" title="Notifications" aria-label="Notifications${S.status.unread ? `, ${S.status.unread} new` : ""}" aria-haspopup="dialog">${ic("bell")}${S.status.unread ? `<span class="dotn">${S.status.unread > 9 ? "9+" : S.status.unread}</span>` : ""}</button></div>` : ""));
   const c = creator();
   const recording = S.creators.filter(x => x.live_job).length;
@@ -2481,7 +2523,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
   drawNews();
   put($("#tpic"), pic); $("#tpic").classList.toggle("live", !!(c && (c.live_job || liveOn(c).length)));
   put($("#utabs"), tabs); moveInd(); $(".topbar").classList.toggle("tabbed", !!tabs);
-  put($("#title"), `<span>${esc(title)}</span>`); put($("#subtitle"), subHtml ?? esc(sub)); put($("#actions"), act);
+  put($("#title"), `<span>${esc(title)}</span>`); put($("#subtitle"), subHtml ?? esc(sub)); put($("#actions"), (proFree() ? `<button class="fp-pill" data-act="pro-up" title="See what Pro adds">Free plan <b>Upgrade</b></button>` : "") + act);
 }
 
 const ROUTES = {overview: "", library: "videos", settings: "settings", usage: "usage", campaigns: "campaigns", studio: "editor", assets: "library"};
@@ -2514,7 +2556,7 @@ function go(v, tab, fromHistory) {
   const view = $("#view");
   if (window._gaStop) { window._gaStop(); window._gaStop = null; }
   $("#heroSlot").innerHTML = v === "overview" ? `<div id="trialbn">${trialBanner()}</div><section class="home-top one"><div class="mk"><h2>What are we clipping today?</h2>
-      <p>Paste a link. The AI finds the best moments, adds captions and makes them ready to post.</p><div id="add"></div></div></section>
+      <p>Paste a link. The AI finds the best moments, adds captions and makes them ready to post.</p><div id="add"></div><div id="fpnote">${fpNote()}</div></div></section>
       <section class="home-sec" id="workRow" hidden></section><section class="home-sec" id="readyRow"></section>` : "";
   if (v === "overview") { view.innerHTML = `<div id="camps-home"></div><div id="ov"></div>`; loadCampaigns(); drawHomeTop(); loadLib(); }
   else if (v === "studio") { view.innerHTML = `<div id="studio"></div>`; }
@@ -2550,7 +2592,7 @@ function drawAdd(variant) {
   $("#add").innerHTML = `<form class="composer ${variant === "hero" ? "big" : "compact"}${liveMode ? " is-live" : ""}" id="addform">
     ${c ? "" : `<div class="modes" role="tablist" aria-label="What to clip">
       <button type="button" role="tab" data-act="addmode" data-m="video" aria-selected="${!liveMode}">${ic("film")}Clip a video</button>
-      <button type="button" role="tab" data-act="addmode" data-m="live" data-pro="live" aria-selected="${liveMode}"><span class="rdot"></span>Clip a live stream</button>${big ? `
+      <button type="button" role="tab" data-act="addmode" data-m="live" data-pro="live" aria-selected="${liveMode}"><span class="rdot"></span>Clip live</button>${big ? `
       <button type="button" data-act="pickfile">${ic("up")}Upload a file</button>` : ""}</div>`}
     ${liveMode ? `<div class="composer-input">${ic("radio")}<input id="liveurl" placeholder="Paste their channel link: youtube.com/@name, twitch.tv/name or kick.com/name" autocomplete="off" aria-label="Channel link" value="${esc(S.liveDraft || "")}">${big ? `<button class="btn primary live-go" id="liveGo"><span class="rdot"></span>Start live clipping</button>` : ""}</div>
       <div id="livePrev" class="live-prev"></div>
@@ -3030,12 +3072,12 @@ function lookPanel(c) {
    is filled in from the video's channel; type one to use it instead. No logo picked: the site the video is from. */
 function tagPanel(c) {
   const T = S.status.tag || {styles: {}, platforms: {}, positions: {}};
-  const on = c ? !!c.tag : lsGet("ck_tag") === "1";
+  const on = locked("tag") ? false : c ? !!c.tag : lsGet("ck_tag") === "1";
   const style = (c?.tag_style || lsGet("ck_tag_style")) in T.styles ? (c?.tag_style || lsGet("ck_tag_style")) : "clean";
   const pos = (c?.tag_pos || lsGet("ck_tag_pos")) in T.positions ? (c?.tag_pos || lsGet("ck_tag_pos")) : "bottom_left";
   const plats = (c ? (c.tag_platforms || []) : (lsGet("ck_tag_plats") || "").split(",")).filter(p => p in T.platforms);
   return `<div class="tagrow"><div class="look-h"><b>Creator tag</b><span class="sub">The streamer's channel on every clip, like <b>/Mizoplays</b> with the YouTube logo. Credit gets clips trusted.</span><span class="grow"></span>
-      <label class="mini-sw"><input type="checkbox" id="o_tag" ${on ? "checked" : ""}>Show it</label></div>
+      <label class="mini-sw"${locked("tag") ? ' data-pro="tag"' : ""}><input type="checkbox" id="o_tag" ${on ? "checked" : ""}>Show it</label></div>
     <div class="tag-opts" id="tagOpts"${on ? "" : " hidden"}>
       <div class="tag-line"><b>Handle</b><input id="o_tag_handle" maxlength="40" spellcheck="false" value="${esc(c?.tag_handle || "")}" placeholder="From the video's channel">
         <span class="sub" id="tagAuto"></span></div>
@@ -3497,7 +3539,19 @@ function jobHtml(j) {
     ${busy ? `<div class="bar"><i style="width:${Math.round(j.progress * 100)}%"></i></div><p class="sub">${esc(j.stage)} · ${Math.round(j.progress * 100)}%</p>` : ""}
     ${j.status === "done" && !j.clips.length ? `<p class="sub">${esc(j.stage)}</p>` : ""}
     ${j.error && j.stage === "Stopped by you" ? `<p class="sub">${ic("stop")} Stopped by you.</p>` : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Report this</button></div>` : ""}${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}
-    ${j.clips.length ? `<div class="grid">${j.clips.map(c => clipHtml(j, c)).join("")}</div>` : ""}`;
+    ${j.clips.length ? `<div class="grid">${j.clips.map(c => clipHtml(j, c)).join("")}${lockedHtml(j)}</div>` : ""}`;
+}
+// On the free plan: the good moments the AI found past the 5th clip, shown as locked cards (nothing is made from them).
+// The count is real: the engine keeps them in j.locked. A click opens the upgrade card.
+function lockedHtml(j) {
+  const L = (j.locked || []).slice().sort((a, b) => (b.score || 0) - (a.score || 0));
+  if (!L.length || !proFree() || j.status === "running" || j.status === "queued") return "";
+  const show = L.slice(0, 2), more = L.length - show.length;
+  return show.map(m => `<button type="button" class="lk-card" data-act="pro-up" title="Made with Pro">
+      <span class="lk-top">${m.score ? `<b class="lk-score">${esc(String(m.score))}</b>` : ""}<span class="lk-dur">${fmt(Math.max(0, (m.end || 0) - (m.start || 0)))}</span></span>
+      <span class="lk-mid">${ic("crown")}<em>${esc((m.hook || m.title || "Another good moment").slice(0, 60))}</em></span>
+      <span class="lk-foot"><b>Found by the AI</b><small>Made with Pro</small></span></button>`).join("")
+    + (more > 0 ? `<button type="button" class="lk-card lk-more" data-act="pro-up"><span class="lk-top"></span><span class="lk-mid"><strong>+${more}</strong><em>more clip${more > 1 ? "s" : ""} found in this video</em></span><span class="lk-foot"><b>Get every clip</b><small>Upgrade to Pro</small></span></button>` : "");
 }
 /* ---- selecting several videos and clips: delete or download them together */
 const sel = () => (S.sel = S.sel || new Set());
@@ -3981,7 +4035,7 @@ function drawHomeCards() {
       <span>${n || S.hypeRun ? "Punch-ins, a flash and whooshes on every clip, in one click" : S.jobs.length ? "Every clip has an edit. New clips show up here." : "Make some clips first, then edit them all in one click."}</span></div></button>
     <button class="hcard" data-act="go" data-v="assets"><i>${ic("folder")}</i><div><b>Your library</b><span>${L.length ? `${L.length} item${L.length === 1 ? "" : "s"}: ${[k("font") && `${k("font")} font${k("font") > 1 ? "s" : ""}`, k("sound") && `${k("sound")} sound${k("sound") > 1 ? "s" : ""}`, k("media") && `${k("media")} meme${k("media") > 1 ? "s" : ""} and videos`].filter(Boolean).join(", ")}` : "Add your own fonts, sounds and memes"}</span></div></button>
     ${live ? `<button class="hcard" data-act="go" data-v="c:${esc(live.id)}"><i>${ic("radio")}</i><div><b>${esc(live.name)} is ${live.live_job ? "being recorded" : "live"}</b><span>${live.live_job ? "Clips come by themselves while they stream" : "Record the stream and get clips while they play"}</span></div></button>`
-      : `<button class="hcard" data-act="golivehome"><i>${ic("radio")}</i><div><b>Clip a live stream</b><span>Paste a channel. Clips come by themselves while they stream.</span></div></button>`}`);
+      : `<button class="hcard" data-act="golivehome"><i>${ic("radio")}</i><div><b>Clip live</b><span>Paste the channel of a stream that's live now. Clips come by themselves while they stream.</span></div></button>`}`);
 }
 
 /* Hype Edit on every clip that has no edit yet, one after another, without opening them. */
@@ -4242,7 +4296,7 @@ async function drawSettings() {
           "Until TikTok reviews your app, clips are posted as private: only the account owner sees them."]};
       const card = (pf, name, logo, bg, desc) => {
         const accs = mine(pf), st = setup?.[pf], open = S.setupOpen === pf, g = GUIDE[pf];
-        const act = (ok[pf] ? `<a class="btn sm primary" href="/oauth/${pf}/start">${ic("plus")}${accs.length ? "Add another" : "Connect"}</a>`
+        const act = (ok[pf] ? `<a class="btn sm primary" href="/oauth/${pf}/start"${locked("autopost") ? ' data-pro="autopost"' : ""}>${ic("plus")}${accs.length ? "Add another" : "Connect"}</a>`
             : admin ? `<button class="btn sm primary" data-act="appsetup" data-p="${pf}">${ic("cog")}Set up</button>` : `<span class="pill">Not set up on this server</span>`)
           + (ok[pf] && admin ? `<button class="btn sm ghost" data-act="appsetup" data-p="${pf}" title="Change this server's ${name} app">${ic("cog")}</button>` : "");
         const panel = open && st ? `<div class="appsetup">
@@ -4306,7 +4360,7 @@ function drawClipDlg(full) {
         <label class="sw"><input type="checkbox" data-f="tighten" ${c.tighten ? "checked" : ""}>Cut silences and filler words${c.tightened ? ` <small style="font-weight:400;color:var(--dim)">(${c.tightened}s cut)</small>` : ""}</label>
         <div class="two"><label class="sw"><input type="checkbox" data-f="zoom" ${c.zoom ? "checked" : ""}>Auto zoom</label>
           <label class="f">Watermark<input data-f="watermark" maxlength="40" value="${esc(c.watermark || "")}" placeholder="@yourname"></label></div>
-        <label class="sw"><input type="checkbox" data-f="tag" ${c.tag ? "checked" : ""}>Creator tag (the streamer's channel)</label>
+        <label class="sw"${locked("tag") ? ' data-pro="tag"' : ""}><input type="checkbox" data-f="tag" ${c.tag && !locked("tag") ? "checked" : ""}>Creator tag (the streamer's channel)</label>
         <div class="two"><label class="f">Handle<input data-f="tag_handle" maxlength="40" value="${esc(c.tag_handle || "")}" placeholder="From the video's channel"></label>
           <label class="f">Tag style<select data-f="tag_style">${opts(S.status.tag?.styles || {}, c.tag_style || "clean")}</select></label></div>
         <label class="f">Tag place<select data-f="tag_pos">${opts(S.status.tag?.positions || {}, c.tag_pos || "bottom_left")}</select></label>
@@ -4488,7 +4542,7 @@ document.addEventListener("click", async e => {
     if (a === "tab") return setTab(d.t);
     if (a === "pickfile") return $("#file").click();
     if (a === "addmode") return setAddMode(d.m);
-    if (a === "camfix") return openCamFix();
+    if (a === "camfix") return locked("frame") ? upgrade("frame") : openCamFix();
     if (a === "frameset") return openFrame(d.kind, d.id);
     if (a === "moment") return openMoment(d.kind, d.id);
     if (a === "lsclip" || a === "lsmoment") return clipLastStream(d.url, a === "lsmoment");

@@ -51,6 +51,11 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     check("...a free caption style isn't marked, a Pro one is", (await app.locator('#quick [data-v="bounce"][data-pro]').count()) === 0
       && (await app.evaluate(() => [...document.querySelectorAll('[data-seg="o_style"][data-pro]')].length)) >= 5);
     check("...and no PRO badge by the logo", await app.evaluate(() => document.querySelector("#sidePro").hidden));
+    check("the free plan is said where people look: a Free plan · Upgrade pill and a line under Make clips",
+      (await app.locator("#actions .fp-pill").count()) === 1 && (await app.innerText("#fpnote")).includes("You're on the free plan"), await app.innerText("#actions"));
+    check("...the sidebar shows the plan under the name, and the live tab says Clip live",
+      (await app.innerText(".me .who")).includes("Free plan") && (await app.innerText("#add")).includes("Clip live"), await app.innerText(".me .who"));
+    check("...facecam layouts are free now (not marked Pro)", (await app.evaluate(() => [...document.querySelectorAll('[data-seg="o_layout"][data-pro]')].length)) === 0);
     await app.screenshot({ path: path.join(SHOTS, "app-free.png") });
     await app.click('#nav [data-pro="studio"]');
     await app.waitForSelector("#formdlg[open] .pro-up", { timeout: 5000 });
@@ -90,6 +95,8 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     await app.waitForSelector("#formdlg[open] .pl-welcome", { timeout: 5000 }).catch(() => {});
     const wel = await app.evaluate(() => document.querySelector("#formdlg[open] .pl-welcome")?.innerText || "");
     check("Pro starting opens \"Welcome to Pro\": everything it unlocked", wel.includes("Welcome to Pro") && wel.includes("UNLOCKED") && wel.includes("Live clipping"), wel.slice(0, 200));
+    check("on Pro the sidebar says Pro under the name, and the free plan pill and line are gone",
+      (await app.innerText(".me .who")).includes("Pro") && (await app.locator("#actions .fp-pill").count()) === 0 && !(await app.innerText("#fpnote").catch(() => "")).includes("free plan"), await app.innerText(".me .who"));
     check("...the PRO badge shows by the logo, and the Home banner is gone", !(await app.evaluate(() => document.querySelector("#sidePro").hidden)) && !(await app.$("#proHero")));
     await app.waitForTimeout(500); await app.screenshot({ path: path.join(SHOTS, "app-welcome.png") });
     await app.keyboard.press("Escape"); await app.waitForTimeout(300);

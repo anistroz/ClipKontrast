@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClipKontrast Pro: clip faster, look better, earn more</title>
-<meta name="description" content="ClipKontrast Pro: ClipKontrast Studio, Hype Edit, every caption style, facecam layouts, live clipping, auto-post and Pro-only paid campaigns. The free plan stays free.">
+<meta name="description" content="ClipKontrast Pro: ClipKontrast Studio, Hype Edit, every caption style, the creator tag, live clipping, auto-post and Pro-only paid campaigns. The free plan stays free.">
 <meta name="theme-color" content="#0E0D0C">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ClipKontrast">
@@ -186,11 +186,12 @@ const date = t => new Date(t * 1000).toLocaleDateString(S.cur === "USD" ? "en-US
 })();
 
 const FREE = [["Clips from any YouTube, Twitch or Kick link, or a file", 1], ["Unlimited, with your own AI key or free AI on your PC", 1],
-  ["3 caption styles, English and Hinglish", 1], ["Quick edit: cut words, trim", 1], ["Up to 5 clips per video", 1], ["Earn: open paid campaigns", 1],
-  ["Studio, Hype Edit, live clipping, auto-post", 0]];
+  ["3 caption styles, English and Hinglish", 1], ["Every layout, facecam top too", 1], ["Quick edit: cut words, trim", 1], ["Up to 5 clips per video", 1],
+  ["Up to 3 creators", 1], ["Earn: open paid campaigns", 1], ["Studio, Hype Edit, live clipping, creator tag, connected accounts", 0]];
 const PRO = [["Everything in Free", 1], ["ClipKontrast Studio, the full editor", 1], ["Hype Edit, transitions, sounds, looks", 1],
-  ["All 11 caption styles and facecam layouts", 1], ["Live clipping while the stream is on", 1], ["Auto-post and schedule to YouTube, Instagram, TikTok", 1],
-  ["As many clips per video as the AI finds", 1], ["Pro-only campaigns on Earn, higher pay", 1]];
+  ["All 11 caption styles", 1], ["Creator tag: the streamer's handle and logo on every clip", 1], ["Live clipping while the stream is on", 1],
+  ["Connect Instagram, YouTube, TikTok: post and schedule", 1], ["Exact start and end times, facecam size", 1], ["As many clips per video as the AI finds", 1],
+  ["Unlimited creators", 1], ["Pro-only campaigns on Earn, higher pay", 1]];
 const list = rows => rows.map(([t, ok]) => `<div class="ck ${ok ? "" : "no"}">${ok ? IC.check : IC.x}<span>${esc(t)}</span></div>`).join("");
 
 function draw() {
