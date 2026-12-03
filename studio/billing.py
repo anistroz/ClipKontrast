@@ -160,6 +160,8 @@ def status(uid: str) -> dict:
     now = time.time()
     paid = float(r.paid_until or 0) if r else 0.0
     granted = float(r.granted_until or 0) if r else 0.0
+    if not config.PRO_TRIAL and r and "thank-you trial" in (r.grant_note or "").lower():
+        granted = 0.0                            # the thank-you trial has ended for everyone, claimed or not
     pro = paid + GRACE > now or granted > now
     return {"plan": "pro" if pro else "free", "pro": pro,
             "period": r.period if r and paid else None, "status": r.status if r else "none",

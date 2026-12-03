@@ -98,14 +98,14 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     await site.goto(SITE + "/pro", { waitUntil: "networkidle" });
     check("the website lists the signed-in computer on the Pro page", (await site.locator("#devs .it").count()) === 1 && (await site.innerText("#mine")).includes("ClipKontrast Pro"));
     await site.screenshot({ path: path.join(SHOTS, "site-pro-mine.png"), fullPage: true });
-    // on the 3-day trial: the Pro page says it was claimed, and buying stays open
+    // the 3-day thank-you trial is over (3 Dec 2026): an account given it is on the free plan
     const uid = (await (await ctx.request.get(SITE + "/api/auth/me")).json()).user.id;
     await (await b.newContext()).request.post(SITE + "/api/admin/billing/grant", {
       headers: { "Content-Type": "application/json", Origin: SITE, Cookie: `${BN}=${BV}` }, data: { uid, days: 3, note: "3-day thank-you trial" } });
     await site.goto(SITE + "/pro", { waitUntil: "networkidle" });
     const mine = await site.innerText("#mine"), btn = await site.innerText("#buy");
-    check("on the trial, the Pro page says it was claimed and when it ends", mine.includes("Pro trial") && mine.includes("claimed") && mine.includes("end"), mine);
-    check("...and lets them upgrade (not \"You have Pro\")", btn.startsWith("Upgrade to Pro") && !(await site.locator("#buy").isDisabled()), btn);
+    check("the thank-you trial has ended: an account given it is on the free plan, not Pro", mine.includes("Free plan") && !mine.includes("Pro trial"), mine);
+    check("...and can buy Pro", !(await site.locator("#buy").isDisabled()) && btn.includes("Pro"), btn);
     await site.screenshot({ path: path.join(SHOTS, "site-pro-trial.png"), fullPage: true });
     check("no errors on any page", errs.length === 0, errs);
   } catch (e) {

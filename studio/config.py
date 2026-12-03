@@ -347,6 +347,7 @@ LICENSE_PUBLIC_KEYS: list = ["bjUmntDpcaYTuHDWJZ7FH08ogIrD5T7B1rUwwXNfIRs="]    
 # Pro's locks are on only from the release that turns this on (with the public key above). Until then every feature
 # stays open for everyone, as before. A constant, not a setting: a setting could be turned off by anyone.
 PRO_ON = True
+PRO_TRIAL = False                  # the 3-day thank-you trial for people who used the app before Pro: ended on 3 Dec 2026, and any trial still running ends with it
 PRO_LAUNCH = 1796113648.0          # 1 Dec 2026, 08:27 UTC, the release that switched Pro on: an app with videos from before it was in use before Pro (3 days of Pro once)
 
 

@@ -527,6 +527,48 @@ def tightened_words(words, start, keep):
 # silence and a stretch sent twice is dropped, instead of the sound stuttering, repeating or drifting off the picture.
 EVEN = "aresample=async=1:first_pts=0,"
 
+# How loud a clip's sound is made: -14 LUFS, what YouTube, Instagram and TikTok play at, with peaks kept under -1.5 dB.
+# The clip's sound is measured once and turned up or down by ONE amount for the whole clip. (ffmpeg's loudnorm in a
+# single pass keeps changing the volume for its first three seconds, which people heard as the start of every clip
+# glitching or wobbling once it was posted.)
+LOUD_I, LOUD_TP = -14.0, -1.5
+_GAIN: dict = {}
+
+
+def clip_gain(src, start, end) -> float:
+    """By how many dB to turn this stretch of the stream's sound up or down: to -14 LUFS, never pushing a peak past
+    -1.5 dB. 0 (left as it is) when it can't be measured, or when there is nothing to hear."""
+    import json as _json
+    key = (str(src), round(start, 2), round(end, 2))
+    if key in _GAIN:
+        return _GAIN[key]
+    gain = 0.0
+    try:
+        p = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{start:.2f}", "-t", f"{max(0.1, end - start):.2f}",
+                            "-i", str(src), "-vn", "-map", "0:a:0",
+                            "-af", f"{EVEN}loudnorm=I={LOUD_I}:TP={LOUD_TP}:LRA=11:print_format=json", "-f", "null", "-"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, creationflags=NO_WINDOW)
+        m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", p.stderr or "")
+        if m:
+            d = _json.loads(m.group(0))
+            i, tp = float(d["input_i"]), float(d["input_tp"])
+            if i > -70:                                  # not silence (a silent clip measures -inf / -70)
+                gain = LOUD_I - i
+                if tp + gain > LOUD_TP:                  # turning it up that far would clip the loudest moment
+                    gain = LOUD_TP - tp
+                gain = max(-30.0, min(30.0, gain))
+    except (OSError, subprocess.TimeoutExpired, ValueError, KeyError):
+        gain = 0.0
+    if len(_GAIN) > 64:
+        _GAIN.clear()
+    _GAIN[key] = round(gain, 2)
+    return _GAIN[key]
+
+
+def level_filter(src, start, end) -> str:
+    """The filter that sets the clip's loudness: one steady volume for the whole clip."""
+    return f"volume={clip_gain(src, start, end):.2f}dB"
+
 
 def _tighten_filter(keep, layout_fc):
     """Cut the clip down to `keep` (video and sound together, the sound faded at every join), then the layout."""
@@ -825,12 +867,13 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
     if keep:            # silences and filler words cut out first; the sound evened out in the same graph
         fc = _tighten_filter(keep, fc)
     heard = [(i, o) for i, o in enumerate(over or []) if o.get("audio")]
+    level = level_filter(src, start, end)      # one steady loudness for the whole clip, measured first
     vol = f",volume={voice:.2f}" if voice is not None and abs(voice - 1) > 0.001 else ""     # the stream's own sound, as set in the editor
     if sfx or heard:    # sound effects, and the sound of videos laid over the clip, each at its moment, over the voice
         first = 1 + len(over or []) + (1 if tag else 0)
         for f, _at, _vol in sfx or []:
             extra += ["-i", str(f)]
-        mix = [f"{'[ca]' if keep else '[0:a:0]' + EVEN}loudnorm=I=-14:TP=-1.5:LRA=11{vol}[an]"]
+        mix = [f"{'[ca]' if keep else '[0:a:0]' + EVEN}{level}{vol}[an]"]
         for i, (_f, at, vol) in enumerate(sfx or []):
             ms = int(at * 1000)
             mix.append(f"[{first + i}:a]aresample=48000,adelay={ms}|{ms},volume={vol:.2f}[x{i}]")
@@ -843,10 +886,10 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
         fc += ";" + ";".join(mix)
         sound = ["-map", "[a]"]
     elif keep:
-        fc += f";[ca]loudnorm=I=-14:TP=-1.5:LRA=11{vol}[a]"
+        fc += f";[ca]{level}{vol}[a]"
         sound = ["-map", "[a]"]
     else:
-        sound = ["-map", "0:a:0", "-af", f"{EVEN}loudnorm=I=-14:TP=-1.5:LRA=11{vol}"]
+        sound = ["-map", "0:a:0", "-af", f"{EVEN}{level}{vol}"]
     base = ["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.2f}", "-t", f"{end - start:.2f}", "-i", str(src), *extra,
             "-filter_complex", fc, "-map", "[v]", *sound,
             "-c:a", "aac", "-b:a", "160k", "-ar", "48000",

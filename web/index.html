@@ -1656,7 +1656,7 @@ async function loadPro() {
 const PL_FEATS = [["film", "Studio", "The full editor: tracks, keyframes, colour"], ["bolt", "Hype Edit", "Punch-ins, transitions and sounds in one click"],
   ["radio", "Live clipping", "Clips while the stream is still on"], ["send", "Auto-post", "YouTube, Instagram and TikTok from the app"],
   ["sparkle", "Every style and layout", "11 caption styles, facecam and split screen"], ["money", "Pro-only campaigns", "Higher pay per 1,000 views"]];
-const proGiftOpen = () => { const p = S.pro; return !!(p && p.on && !p.pro && !p.signed_in && p.existing); };   // used the app before Pro: 3 days are theirs
+const proGiftOpen = () => false;   // the 3-day thank-you trial has ended (3 Dec 2026): nobody is offered free days any more
 // Once, on the free plan: "ClipKontrast Pro is here" (with the 3 free days for people who used the app before Pro)
 let proLaunchTries = 0;
 function proLaunch() {

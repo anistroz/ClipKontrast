@@ -179,7 +179,7 @@ def approve(uid: str, user_code: str) -> dict:
             raise LicenseError(f"Your account is signed in on {MAX_DEVICES} computers already. Remove one under Devices on "
                                "your account page, then approve again.", 409)
         c.execute(db.device_links.update().where(db.device_links.c.code_hash == r.code_hash).values(user_id=uid))
-    trial = _thank_you_trial(uid, r.device_hash) if r.existing else False
+    trial = _thank_you_trial(uid, r.device_hash) if r.existing and config.PRO_TRIAL else False
     return {"ok": True, "name": r.name, "trial": trial}
 
 

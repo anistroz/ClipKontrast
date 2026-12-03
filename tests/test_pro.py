@@ -15,6 +15,7 @@ sys.path.insert(0, ".")
 from fastapi.testclient import TestClient  # noqa: E402
 from studio import auth, billing, config, db, earn, license as lic, plans, pro, server  # noqa: E402
 db.init()
+config.PRO_TRIAL = True     # these checks make sure the trial still works if it is switched back on (it is off in the product since 3 Dec)
 fails = []
 
 
@@ -141,6 +142,19 @@ def first_used_trial(dev, first_used):
 check("an app first used after Pro's launch gets no trial, whatever it claims", first_used_trial("7" * 64, config.PRO_LAUNCH + 3600), False)
 check("...one first used before Pro's launch does", first_used_trial("6" * 64, config.PRO_LAUNCH - 86400), True)
 check("...a nonsense date gets none", first_used_trial("5" * 64, "yesterday"), False)
+
+# the trial switched off (as it is now): nobody gets one, and a trial that is running ends at once
+dee, dcl = person("dee@example.com")
+s0 = web.post("/api/public/device/start", json={"device_hash": "4" * 64, "name": "PC", "existing": True, "first_used": config.PRO_LAUNCH - 86400}).json()
+dcl.post("/api/device/approve", json={"code": s0["user_code"]}, headers=ORIGIN)
+check("(with the trial on, an early user is on the trial)", (billing.status(dee.id)["pro"], billing.status(dee.id)["trial"]), (True, True))
+billing.grant(ana.id, 30, "approved clipper")
+config.PRO_TRIAL = False
+check("with the trial off, a running trial ends at once: the account is on the free plan", (billing.status(dee.id)["pro"], billing.status(dee.id)["trial"], billing.status(dee.id)["plan"]), (False, False, "free"))
+check("...an early user signing in now gets no trial", first_used_trial("3" * 64, config.PRO_LAUNCH - 86400), False)
+check("...but Pro an admin gave for another reason stays", billing.status(ana.id)["pro"], True)
+billing._save(ana.id, granted_until=0.0)
+config.PRO_TRIAL = True
 
 # devices: at most 3, and a removed one stops working
 sign_in(a, "f" * 64)
