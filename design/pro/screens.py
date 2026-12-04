@@ -176,7 +176,7 @@ earn = f"""<div style="display:flex;align-items:flex-end;justify-content:space-b
 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px">
 {camp("demo-hype.jpg", "Valorant Masters × Snax", "Snax Gaming · Shorts, Reels", "₹60", "₹3,00,000 pool · 9 days left · max ₹6,000 per clip", pro=True)}
 {camp("demo-jonathan.jpg", "GTA 6 Launch × Mizo Plays", "Mizo Plays · Shorts, Reels, X", "₹30", "₹1,09,940 left · 4 days left · max ₹2,000 per clip")}
-{camp("demo-efootball.jpg", "eFootball Finals", "Jonathan Gaming · Shorts", "₹25", "₹75,000 pool · starts in 2 days")}</div>
+{camp("demo-jonathan.jpg", "Football Cup Finals", "Jonathan Gaming · Shorts", "₹25", "₹75,000 pool · starts in 2 days")}</div>
 <p style="color:var(--faint);font-size:12.5px;margin-top:18px">Pro-only campaigns are checked on clipkontrast.com when someone joins or sends a clip, so they can't be opened from a changed app.</p>"""
 app_page("p7-earn-pro", earn, on="Paid campaigns", title="Paid campaigns")
 

@@ -16,7 +16,7 @@ seed = ("import sys, time; sys.path.insert(0, '.')\n"
         "db.init()\n"
         "earn.save_campaign({'title': 'GTA 6 Launch', 'creator_name': 'Mizo Plays', 'platforms': ['youtube', 'instagram'], 'budget': 110000,"
         " 'rate_per_1k': 30, 'max_per_clip': 2000, 'status': 'live', 'ends_at': time.time() + 5 * 86400})\n"
-        "earn.save_campaign({'title': 'eFootball Diwali', 'creator_name': 'Jonathan Gaming', 'status': 'ended', 'rate_per_1k': 20, 'budget': 400000,"
+        "earn.save_campaign({'title': 'Football Diwali', 'creator_name': 'Jonathan Gaming', 'status': 'ended', 'rate_per_1k': 20, 'budget': 400000,"
         " 'platforms': ['youtube'], 'results': {'views': 10_400_000, 'clips': 1050, 'clippers': 310}})\n")
 subprocess.run([sys.executable, "-c", seed], cwd=ROOT, check=True, env={**os.environ, **common})
 srv = subprocess.Popen([sys.executable, "-m", "studio.server"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={

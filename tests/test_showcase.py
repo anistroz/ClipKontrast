@@ -17,11 +17,11 @@ def check(n, got, want=True):
 live = earn.save_campaign({"title": "Mizo stream clips", "status": "live", "rate_per_1k": 30, "budget": 110000, "platforms": ["youtube"],
                            "sources": "Day 1 | https://youtube.com/live/a\nDay 2 | https://youtube.com/live/b"})
 soon = earn.save_campaign({"title": "Next big creator", "status": "soon", "platforms": ["youtube"]})
-done = earn.save_campaign({"title": "eFootball Diwali", "creator_name": "Jonathan & Shreeman", "status": "ended", "rate_per_1k": 20,
+done = earn.save_campaign({"title": "Football Diwali", "creator_name": "Jonathan & Shreeman", "status": "ended", "rate_per_1k": 20,
                            "budget": 150000, "platforms": ["youtube", "instagram", "x"], "sources": "https://youtube.com/@secret",
                            "results": {"views": "8981011", "clips": "669", "clippers": "210", "top_views": "2536248", "tiktok": "",
                                        "platforms": {"instagram": "7144717", "youtube": "610118", "x": "1226176", "tiktok": ""}}})
-check("a new campaign goes on top", [c["title"] for c in earn.campaigns()][0], "eFootball Diwali")
+check("a new campaign goes on top", [c["title"] for c in earn.campaigns()][0], "Football Diwali")
 
 # ---- the showcase
 pub = earn.campaign(done["slug"])
@@ -48,7 +48,7 @@ check("with no results typed, what was counted here is shown", earn.campaign(don
 
 # ---- the order
 earn.set_order([live["id"], soon["id"], done["id"], "cm_unknown"])
-check("campaigns are shown in the order dragged", [c["title"] for c in earn.campaigns()], ["Mizo stream clips", "Next big creator", "eFootball Diwali"])
+check("campaigns are shown in the order dragged", [c["title"] for c in earn.campaigns()], ["Mizo stream clips", "Next big creator", "Football Diwali"])
 earn.set_order([soon["id"], live["id"]])
 check("moving two leaves the rest after them", [c["title"] for c in earn.campaigns()][:2], ["Next big creator", "Mizo stream clips"])
 

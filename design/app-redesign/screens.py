@@ -144,12 +144,12 @@ CL = [("clip-hype", 93, "0:27", "GTA 6 scariest alien encounter", "SlayyPop · 2
       ("clip-bounce", 91, "0:16", "Got attacked by a secret dolphin", "SlayyPop · 2h ago", ""),
       ("clip-clean", 95, "0:42", "Finding secret cash guarded by a talking parrot", "SlayyPop · 2h ago", "yt ig"),
       ("clip-jonathan", 94, "0:40", "He opened the Jonathan box", "Jonathan Gaming · 5h ago", ""),
-      ("clip-efootball", 90, "0:32", "This insane bridge jump totally backfired", "SlayyPop · 5h ago", "ig"),
+      ("clip-football", 90, "0:32", "This insane bridge jump totally backfired", "SlayyPop · 5h ago", "ig"),
       ("clip-hype", 90, "0:29", "This happens every time in India", "Snax Gaming · Yesterday", ""),
       ("clip-clean", 88, "0:35", "Chat lost it when he found the secret door", "IShowSpeed · Yesterday", "yt"),
       ("clip-bounce", 87, "0:21", "The funniest fail of the whole stream", "IShowSpeed · Yesterday", ""),
       ("clip-jonathan", 86, "0:44", "Unboxing went completely wrong", "Jonathan Gaming · 2d ago", "yt ig"),
-      ("clip-efootball", 85, "0:30", "Sunil Chhetri reacts to the final goal", "Jonathan Gaming · 2d ago", ""),
+      ("clip-football", 85, "0:30", "Sunil Chhetri reacts to the final goal", "Jonathan Gaming · 2d ago", ""),
       ("clip-hype", 84, "0:26", "The moment the whole lobby went silent", "Mizo Plays · 3d ago", ""),
       ("clip-clean", 82, "0:38", "Nobody expected this ending", "Mizo Plays · 3d ago", "x")]
 
@@ -168,7 +168,7 @@ create = f"""<div class="card" style="border-radius:16px;padding:8px;margin-top:
 <div style="display:flex;align-items:center;gap:12px;height:56px;padding:0 10px 0 16px">{ic("link")}<span style="font-size:15px;color:var(--faint);flex:1">Paste a YouTube, Twitch or Kick link</span><span class="btn p" style="height:40px">{ic("spark",16)}Make clips</span></div>
 <div style="display:flex;align-items:center;gap:6px;padding:6px 8px 4px;border-top:1px solid var(--line);margin-top:4px"><span class="btn sm g" style="background:var(--raise);color:var(--dim)">{ic("sliders",15)}<b style="color:var(--text);font-weight:500">Bounce</b> captions · <b style="color:var(--text);font-weight:500">Facecam top</b></span><span class="grow"></span>
 <span class="btn sm g">{ic("upload",15)}Upload a file</span><span class="btn sm g">{ic("live",15)}Clip a live stream</span></div></div>"""
-making = f"""<div class="card" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px"><span style="width:64px;height:36px;border-radius:6px;overflow:hidden"><img src="{VZ}clip-efootball.jpg" style="width:100%;height:100%;object-fit:cover"></span>
+making = f"""<div class="card" style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px"><span style="width:64px;height:36px;border-radius:6px;overflow:hidden"><img src="{VZ}clip-football.jpg" style="width:100%;height:100%;object-fit:cover"></span>
 <div><b style="font-weight:500">PMGC 2026 Watchparty · The Gauntlet Day 1</b><small style="display:block;color:var(--faint);font-size:12px;margin-top:2px">Finding the best moments · 4 of 7 clips ready</small></div><span class="bar" style="flex:1;max-width:260px;margin-left:auto"><i style="width:62%"></i></span><span class="mono" style="font-size:12px;color:var(--dim);width:36px;text-align:right">62%</span></div>"""
 earn = f"""<div class="card" style="display:flex;align-items:center;gap:16px;padding:14px 16px;margin-top:36px"><span style="width:48px;height:48px;border-radius:10px;overflow:hidden"><img src="{VZ}camp-card.jpg" style="width:100%;height:100%;object-fit:cover"></span>
 <div><b style="font-size:14px;font-weight:600">GTA 6 Launch × Mizo Plays</b><small style="display:block;font-size:12.5px;color:var(--dim);margin-top:3px"><span style="color:var(--lime)">₹30 per 1,000 views</span> · ₹1.1 L left · 4 days to go</small></div><span class="btn" style="margin-left:auto">Send a clip{ic("arrow",15)}</span><span style="color:var(--faint)">{ic("x",16)}</span></div>"""
@@ -219,7 +219,7 @@ page("04-clip-details", "Clips", "Clips", clips_body, extra=detail)
 
 # ------------------------------------------------------------------ 05 One video (the source and its clips)
 vid_body = f"""<div style="display:grid;grid-template-columns:380px 1fr;gap:28px;align-items:start">
-<div><div style="aspect-ratio:16/9;border-radius:12px;overflow:hidden;position:relative"><img src="{VZ}clip-efootball.jpg" style="width:100%;height:100%;object-fit:cover;object-position:50% 30%"><span class="du">3:42:10</span></div>
+<div><div style="aspect-ratio:16/9;border-radius:12px;overflow:hidden;position:relative"><img src="{VZ}clip-football.jpg" style="width:100%;height:100%;object-fit:cover;object-position:50% 30%"><span class="du">3:42:10</span></div>
 <h2 style="font-size:19px;font-weight:600;letter-spacing:-.3px;margin:16px 0 0;line-height:1.3">PMGC 2026 Watchparty · The Gauntlet Day 1</h2><p class="sub" style="font-size:13px">Snax Gaming · YouTube · added 40 min ago</p>
 <div class="card" style="padding:16px;margin-top:18px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-weight:500">Finding the best moments</b><span class="mono" style="font-size:12px;color:var(--dim)">62%</span></div><div class="bar" style="margin-top:10px"><i style="width:62%"></i></div>
 <div style="margin-top:14px;display:grid;gap:9px;font-size:12.5px">{"".join(f'<div style="display:flex;align-items:center;gap:9px;color:{c}">{ic(i,15)}{t}</div>' for i,t,c in [("check","Downloaded","var(--dim)"),("check","Captions heard (Hinglish)","var(--dim)"),("check","Chat replay read","var(--dim)"),("spark","Picking the moments · 4 of 7 clips ready","var(--text)"),("clock","Making the clips","var(--faint)")])}</div>
