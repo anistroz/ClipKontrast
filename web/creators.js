@@ -5,29 +5,43 @@
 (function () {
   const root = document.getElementById("creators");
 
-  // photo, filter, niche, name, Instagram handle ("" = a campaign on Earn), number, what it counts, a line about them
+  // photo id, filter, niche, name, the line under the name, number, what it counts, a line about them, and where the
+  // card's link goes: "@handle" = their Instagram, "earn" = a campaign on Earn (its views are counted by the page too),
+  // "" = "Run a campaign like this" on /launch. The photo is /brand/creator-<id>.jpg (portrait, about 560x700); until
+  // that file is there, the card shows a poster with their initials instead, so a new name can go up before its photo.
   const CREATORS = [
-    ["mizo", "gaming", "Gaming · GTA 6", "Mizo Plays", "", "20M+", "views from 3,000+ clips", "GTA 6 launch streams, clipped into Shorts and Reels by our clippers on Earn."],
-    ["iman", "business", "Edtech", "Iman Gadzhi", "imangadzhi", "25M", "monthly reach", "Founder of Educate.io and IAG Media, building online education and agency systems."],
-    ["sabri", "business", "Agency founder", "Sabri Suby", "sabrisuby", "7M", "views in one month", "Founder of the King Kong marketing agency and a best-selling author."],
-    ["jonathan", "gaming", "Gaming · Football", "Jonathan Gaming", "", "6.6M", "views from 600 clips", "Football mobile game Diwali campaign with Sunil Chhetri, clipped by our clippers on Earn."],
-    ["umar", "finance", "Trader", "Umar Punjabi", "umarpnj", "0 → 450K+", "followers", "Full-time crypto and forex trader living in Dubai."],
-    ["alex", "finance", "Forex", "Alex Gonzalez", "fxalexg", "5M", "views in 15 days", "Forex trader and founder of Swing Trading Lab."],
-    ["daniel", "lifestyle", "E-commerce", "Daniel Bitton", "danielbitton", "5M+", "impressions", "E-commerce founder and DTC entrepreneur."],
-    ["ben", "lifestyle", "Luxury", "Ben Azoulay", "king_azoulay", "1.5M", "views in 3 days · trial", "Exotic car fleet and private aviation entrepreneur."],
-    ["niv", "business", "SMMA agency", "Niv Kochavi", "niv0ne", "2K → 100K+", "followers", "16-year-old SMMA agency founder who grew his own audience with short-form."],
-    ["jack", "podcast", "Podcaster", "Jack Neel", "jackhneel", "300K+", "first reel views · trial", "Podcast host turning long-form episodes into short-form clips."],
+    ["speed", "gaming", "Streamer · GTA 6", "IShowSpeed", "GTA 6 clipping campaign", "100M", "monthly reach", "His GTA 6 streams, clipped into Shorts, Reels and TikToks every single day.", ""],
+    ["kai", "gaming", "Streamer · GTA 6", "Kai Cenat", "GTA 6 clipping campaign", "80M", "monthly reach", "GTA 6 streams turned into a steady wall of clips across every platform.", ""],
+    ["tjr", "finance", "Trader", "TJR", "$50K clipping campaign", "77.9M", "views on a $50K budget", "A $50,000 clipping campaign across TikTok, Instagram and YouTube.", ""],
+    ["lacy", "gaming", "Streamer · GTA 6", "Lacy", "GTA 6 marathon stream", "50M", "views across platforms", "One GTA 6 marathon stream, clipped and pushed to every platform.", ""],
+    ["biggboss", "entertainment", "TV · Watch parties", "Bigg Boss 20", "Watch parties by micro streamers", "50M", "views", "Micro streamers hosted watch parties, and their best moments were clipped every day.", ""],
+    ["hormozi", "business", "Business · Author", "Alex Hormozi", "Book launch clipping", "30M", "views on launch reels", "Reels that pushed the launch of his best-selling book.", ""],
+    ["nikhil", "podcast", "Podcast", "Nikhil Kamath", "Podcast clipping", "30M", "monthly reach", "Long podcast episodes cut into clips, every month.", ""],
+    ["sapne", "entertainment", "Web series", "Sapne Vs Everyone", "Series clipping campaign", "30M", "views", "Scenes from the web series cut into Shorts and Reels.", ""],
+    ["mizo", "gaming", "Gaming · GTA 6", "Mizo Plays", "Campaign on Earn", "20M+", "views from 3,000+ clips", "GTA 6 launch streams, clipped into Shorts and Reels by our clippers on Earn.", "earn"],
+    ["iman", "business", "Edtech", "Iman Gadzhi", "@imangadzhi", "25M", "monthly reach", "Founder of Educate.io and IAG Media, building online education and agency systems.", "@imangadzhi"],
+    ["soty", "entertainment", "Film · Promos", "Student of the Year", "Promo clipping campaign", "15M", "views on a $10K budget", "Their promos, clipped and spread on a $10,000 budget.", ""],
+    ["clavicular", "lifestyle", "Lifestyle", "Clavicular", "Daily Shorts & Reels", "20M", "views", "Daily Shorts and Reels, clipped and posted every day.", ""],
+    ["togi", "lifestyle", "3D creator", "Togi", "3D video campaign", "20M", "views", "A campaign built on Togi's 3D videos.", ""],
+    ["jonathan", "gaming", "Gaming · Football", "Jonathan Gaming", "Campaign on Earn", "6.6M", "views from 600 clips", "Football mobile game Diwali campaign with Sunil Chhetri, clipped by our clippers on Earn.", "earn"],
   ];
-  // The views and impressions on these cards, added up for the page's hero: "25M monthly reach" and follower counts
-  // aren't views, so they're left out. The campaigns on Earn ("" handle) are kept apart, so the page can use the views
-  // it counted itself for them when that's the bigger number.
+  // The views on these cards, added up for the page's hero: monthly reach isn't views, so it's left out. The campaigns
+  // on Earn are kept apart, so the page can use the views it counted itself for them when that's the bigger number.
   const asNum = t => { const m = /^([\d.]+)\s*([KM])\+?$/.exec(t); return m ? parseFloat(m[1]) * (m[2] === "M" ? 1e6 : 1e3) : 0; };
-  const sum = list => list.filter(c => /\b(views|impressions)\b/.test(c[6]) && !/reach|followers/.test(c[6])).reduce((t, c) => t + asNum(c[5]), 0);
-  window.CK_DELIVERED = {other: sum(CREATORS.filter(c => c[4])), campaigns: sum(CREATORS.filter(c => !c[4]))};
+  const isViews = c => /\b(views|impressions)\b/.test(c[6]) && !/reach|followers/.test(c[6]);
+  const sum = list => list.filter(isViews).reduce((t, c) => t + asNum(c[5]), 0);
+  window.CK_DELIVERED = {other: sum(CREATORS.filter(c => c[8] !== "earn")), campaigns: sum(CREATORS.filter(c => c[8] === "earn"))};
   if (!root) return;
   const seen = window.CK_DELIVERED.other + window.CK_DELIVERED.campaigns;
-  const TOTALS = [[Math.floor(seen / 1e6) + "M", "+", "views & impressions"], ["500K", "+", "followers grown"], [String(CREATORS.length), "", "creators & brands"]];
-  const TABS = [["all", "All"], ["business", "Business"], ["finance", "Finance"], ["lifestyle", "Lifestyle"], ["gaming", "Gaming"], ["podcast", "Podcasts"]];
+  const reach = CREATORS.filter(c => /monthly reach/.test(c[6])).reduce((t, c) => t + asNum(c[5]), 0);
+  const TOTALS = [[Math.floor(seen / 1e6) + "M", "+", "views delivered"], [Math.floor(reach / 1e6) + "M", "+", "monthly reach"], [String(CREATORS.length), "", "creators & brands"]];
+  const TABS = [["all", "All"], ["gaming", "Gaming"], ["entertainment", "Entertainment"], ["business", "Business"], ["finance", "Finance"], ["podcast", "Podcasts"], ["lifestyle", "Lifestyle"]];
+  // a poster's letters: one word gives its capitals (IShowSpeed: IS, TJR: TJR), more words the first and last that
+  // start with a capital (Student of the Year: SY, Bigg Boss 20: BB)
+  const initials = n => { const w = n.replace(/[^A-Za-z ]/g, "").split(/\s+/).filter(x => /^[A-Z]/.test(x));
+    if (w.length > 1) return w[0][0] + w[w.length - 1][0];
+    const one = w[0] || n;
+    return one === one.toUpperCase() ? one.slice(0, 3) : (one.match(/[A-Z]/g) || [one[0]]).slice(0, 2).join(""); };
   const ARROW = '<svg viewBox="0 0 256 256" aria-hidden="true"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"/></svg>';
   const cta = root.dataset.cta || "/launch";
 
@@ -58,6 +72,11 @@
 .ckc-c:before{content:"";position:absolute;left:18%;right:18%;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--ckl),transparent);opacity:.55;z-index:3}
 .ckc-c:hover,.ckc-c:focus-within{transform:translateY(-6px);border-color:rgba(198,244,50,.55);box-shadow:0 34px 80px -30px rgba(198,244,50,.35)}
 .ckc-ph{position:relative;aspect-ratio:1/1.08;overflow:hidden}
+.ckc-art{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;overflow:hidden;
+  background:radial-gradient(120% 80% at 80% 0%,hsl(var(--ckh) 70% 45% / .35),transparent 60%),radial-gradient(90% 70% at 10% 100%,rgba(198,244,50,.28),transparent 65%),
+  repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 1px,transparent 1px 14px),#120D0A}
+.ckc-art b{font:800 clamp(72px,7vw,112px)/1 "Geist",system-ui,sans-serif;letter-spacing:-.06em;color:transparent;background:linear-gradient(180deg,#F5EFEA 20%,rgba(245,239,234,.12));-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 40px rgba(198,244,50,.18))}
+.ckc-art span{font:italic 400 22px "Instrument Serif",Georgia,serif;color:var(--ckl);letter-spacing:.01em;padding:0 18px;text-align:center}
 .ckc-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;transition:transform .8s var(--ckease)}
 .ckc-ph:after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(rgba(23,17,14,0),var(--ckcard))}
 .ckc-c:hover .ckc-ph img,.ckc-c:focus-within .ckc-ph img{transform:scale(1.05)}
@@ -101,16 +120,17 @@
     <div class="ckc-totals">${TOTALS.map(([n, plus, what]) => `<div><b>${n}<em>${plus}</em></b><span>${what}</span></div>`).join("")}</div>
   </div>
   <div class="ckc-tabs" role="group" aria-label="Show creators by type">${TABS.map(([k, t], i) => `<button type="button" data-k="${k}" aria-pressed="${i ? "false" : "true"}">${t}<small>${count(k)}</small></button>`).join("")}</div>
-  <div class="ckc-grid">${CREATORS.map(([img, cat, niche, name, handle, num, what, bio]) => `
+  <div class="ckc-grid">${CREATORS.map(([img, cat, niche, name, sub, num, what, bio, link], i) => `
   <article class="ckc-c" data-cat="${cat}">
-    <div class="ckc-ph"><img src="/brand/creator-${img}.jpg" alt="${name}" loading="lazy" decoding="async" width="560" height="700"><span class="ckc-chip">${niche}</span></div>
+    <div class="ckc-ph" style="--ckh:${(i * 47) % 360}deg"><div class="ckc-art" aria-hidden="true"><b>${initials(name)}</b><span>${name}</span></div><img src="/brand/creator-${img}.jpg" alt="${name}" loading="lazy" decoding="async" width="560" height="700" onerror="this.remove()"><span class="ckc-chip">${niche}</span></div>
     <div class="ckc-in">
-      <h3>${name}</h3><div class="ckc-h">${handle ? "@" + handle : "Campaign on Earn"}</div>
+      <h3>${name}</h3><div class="ckc-h">${sub}</div>
       <p class="ckc-bio">${bio}</p>
       <div class="ckc-stat"><div><b class="ckc-n${num.length > 7 ? " sm" : ""}">${num}</b><span class="ckc-l">${what}</span></div></div>
-      ${handle
-        ? `<a class="ckc-go" href="https://www.instagram.com/${handle}/" target="_blank" rel="noopener noreferrer">Visit Instagram ${ARROW}</a>`
-        : `<a class="ckc-go" href="/earn#campaigns">See campaigns ${ARROW}</a>`}
+      ${link.startsWith("@")
+        ? `<a class="ckc-go" href="https://www.instagram.com/${link.slice(1)}/" target="_blank" rel="noopener noreferrer">Visit Instagram ${ARROW}</a>`
+        : link === "earn" ? `<a class="ckc-go" href="/earn#campaigns">See campaigns ${ARROW}</a>`
+        : `<a class="ckc-go" href="${cta}">Run a campaign like this ${ARROW}</a>`}
     </div>
   </article>`).join("")}
   </div>
