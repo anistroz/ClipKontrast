@@ -25,6 +25,9 @@
     ["togi", "lifestyle", "3D creator", "Togi", "3D video campaign", "20M", "views", "A campaign built on Togi's 3D videos.", ""],
     ["jonathan", "gaming", "Gaming · Football", "Jonathan Gaming", "Campaign on Earn", "6.6M", "views from 600 clips", "Football mobile game Diwali campaign with Sunil Chhetri, clipped by our clippers on Earn.", "earn"],
   ];
+  // Photos used under a free licence (Wikimedia Commons): the licence asks for the photographer and the licence to be
+  // named, so they're listed under the cards. id: [photographer, licence, licence link, the photo's page]
+  const CREDITS = {};
   // The views on these cards, added up for the page's hero: monthly reach isn't views, so it's left out. The campaigns
   // on Earn are kept apart, so the page can use the views it counted itself for them when that's the bigger number.
   const asNum = t => { const m = /^([\d.]+)\s*([KM])\+?$/.exec(t); return m ? parseFloat(m[1]) * (m[2] === "M" ? 1e6 : 1e3) : 0; };
@@ -96,6 +99,7 @@
 .ckc-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:6px}
 #creators.ckc .ckc-foot p{margin:0;color:var(--ckfaint);font-size:14px}
 .ckc-btn{display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 24px;border-radius:14px;background:var(--ckl);color:var(--ckink);font:600 16px "Geist",system-ui,sans-serif;text-decoration:none;box-shadow:0 10px 40px -8px rgba(198,244,50,.55);transition:transform .2s var(--ckease)}
+#creators.ckc .ckc-cred{margin:18px 0 0;font-size:12px;line-height:1.6;color:var(--ckfaint)}#creators.ckc .ckc-cred a{color:var(--ckdim)}
 .ckc-btn:hover{transform:translateY(-1px)}.ckc-btn svg{width:16px;height:16px;fill:currentColor}
 @media (max-width:1180px){
   .ckc-grid{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -32px;padding:6px 32px 34px;scroll-padding:0 32px}
@@ -110,6 +114,9 @@
   style.textContent = css;
   document.head.appendChild(style);
 
+  const nameOf = id => (CREATORS.find(c => c[0] === id) || [])[3] || id;
+  const CREDITS_HTML = () => Object.entries(CREDITS).map(([id, [by, lic, licUrl, page]]) =>
+    `${nameOf(id)} by <a href="${page}" target="_blank" rel="noopener noreferrer">${by}</a>, cropped, <a href="${licUrl}" target="_blank" rel="noopener noreferrer">${lic}</a>`).join(" · ");
   const count = (k) => String(k === "all" ? CREATORS.length : CREATORS.filter((c) => c[1] === k).length).padStart(2, "0");
   root.innerHTML = `
 <div class="ckc-wrap">
@@ -136,7 +143,8 @@
   </div>
 </div>
 <div class="ckc-wrap ckc-foot"><p>Results from ClipKontrast campaigns and our creator-growth work. And many more.</p>
-  <a class="ckc-btn" href="${cta}">Launch your campaign ${ARROW}</a></div>`;
+  <a class="ckc-btn" href="${cta}">Launch your campaign ${ARROW}</a></div>
+${Object.keys(CREDITS).length ? `<div class="ckc-wrap"><p class="ckc-cred">Photos: ${CREDITS_HTML()}.</p></div>` : ""}`;
 
   root.querySelector(".ckc-tabs").addEventListener("click", (e) => {
     const b = e.target.closest("button");
