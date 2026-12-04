@@ -20,7 +20,7 @@
     ["sapne", "entertainment", "Web series", "Sapne Vs Everyone", "Series clipping campaign", "30M", "views", "Scenes from the web series cut into Shorts and Reels.", ""],
     ["mizo", "gaming", "Gaming · GTA 6", "Mizo Plays", "Campaign on Earn", "20M+", "views from 3,000+ clips", "GTA 6 launch streams, clipped into Shorts and Reels by our clippers on Earn.", "earn"],
     ["iman", "business", "Edtech", "Iman Gadzhi", "@imangadzhi", "25M", "monthly reach", "Founder of Educate.io and IAG Media, building online education and agency systems.", "@imangadzhi"],
-    ["soty", "entertainment", "Film · Promos", "Student of the Year", "Promo clipping campaign", "15M", "views on a $10K budget", "Their promos, clipped and spread on a $10,000 budget.", ""],
+    ["soty", "entertainment", "Series · Promos", "Student of the Year", "Promo clipping campaign", "15M", "views on a $10K budget", "Their promos, clipped and spread on a $10,000 budget.", ""],
     ["clavicular", "lifestyle", "Lifestyle", "Clavicular", "Daily Shorts & Reels", "20M", "views", "Daily Shorts and Reels, clipped and posted every day.", ""],
     ["togi", "lifestyle", "3D creator", "Togi", "3D video campaign", "20M", "views", "A campaign built on Togi's 3D videos.", ""],
     ["jonathan", "gaming", "Gaming · Football", "Jonathan Gaming", "Campaign on Earn", "6.6M", "views from 600 clips", "Football mobile game Diwali campaign with Sunil Chhetri, clipped by our clippers on Earn.", "earn"],
