@@ -10,7 +10,7 @@
     ["mizo", "gaming", "Gaming · GTA 6", "Mizo Plays", "", "20M+", "views from 3,000+ clips", "GTA 6 launch streams, clipped into Shorts and Reels by our clippers on Earn."],
     ["iman", "business", "Edtech", "Iman Gadzhi", "imangadzhi", "25M", "monthly reach", "Founder of Educate.io and IAG Media, building online education and agency systems."],
     ["sabri", "business", "Agency founder", "Sabri Suby", "sabrisuby", "7M", "views in one month", "Founder of the King Kong marketing agency and a best-selling author."],
-    ["jonathan", "gaming", "Gaming · Football", "Jonathan Gaming", "", "10M+", "views from 1,000+ clips", "Football mobile game Diwali campaign with Sunil Chhetri, clipped by our clippers on Earn."],
+    ["jonathan", "gaming", "Gaming · Football", "Jonathan Gaming", "", "6.6M", "views from 600 clips", "Football mobile game Diwali campaign with Sunil Chhetri, clipped by our clippers on Earn."],
     ["umar", "finance", "Trader", "Umar Punjabi", "umarpnj", "0 → 450K+", "followers", "Full-time crypto and forex trader living in Dubai."],
     ["alex", "finance", "Forex", "Alex Gonzalez", "fxalexg", "5M", "views in 15 days", "Forex trader and founder of Swing Trading Lab."],
     ["daniel", "lifestyle", "E-commerce", "Daniel Bitton", "danielbitton", "5M+", "impressions", "E-commerce founder and DTC entrepreneur."],
