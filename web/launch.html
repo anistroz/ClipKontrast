@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
-<script src="/assets/creators.js?v=5" defer></script>
+<script src="/assets/creators.js?v=6" defer></script>
 <style>
 :root{--lime:#C6F432;--lime-hi:#D9FF5C;--ink:#1A2100;--bg:#0D0A08;--bg2:#15100D;--card:#1B1511;--card2:#231B16;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
   --text:#F5EFEA;--dim:#B3A69D;--faint:#7E7169;--good:#3DDC84;--bad:#FF6B6B;--r:16px;--ease:cubic-bezier(.2,.7,.2,1)}
@@ -49,7 +49,10 @@ header{position:sticky;top:14px;z-index:40;margin-top:14px}
 .navbar nav a{text-decoration:none;font-size:14.5px;font-weight:500;color:var(--dim);padding:8px 14px;border-radius:999px;white-space:nowrap}
 /* the bar never wraps a link onto two lines: on narrower screens the switch shrinks to its globe and links make way */
 @media (max-width:1400px){.navbar nav a{padding:8px 10px}.rgb .rgl{display:none}.rgb{padding:0 9px}}
-@media (max-width:1280px){.navbar nav a[href="#handled"]{display:none}.navbar .who .long{display:none}}
+@media (max-width:1359px){.navbar nav a[href="#handled"]{display:none}}
+@media (max-width:1280px){.navbar .who .long{display:none}}
+/* the bar holds more than the 1,160px column (region, both audiences, the button): on wide screens it reaches 80px past each side */
+@media (min-width:1360px){header{margin-left:-80px;margin-right:-80px}}
 @media (max-width:1120px){.navbar nav{display:none}}
 .navbar nav a:hover{color:var(--text);background:rgba(255,255,255,.06)}
 .navbar .sp{flex:1}
