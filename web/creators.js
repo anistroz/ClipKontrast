@@ -27,7 +27,11 @@
   ];
   // Photos used under a free licence (Wikimedia Commons): the licence asks for the photographer and the licence to be
   // named, so they're listed under the cards. id: [photographer, licence, licence link, the photo's page]
-  const CREDITS = {};
+  const CREDITS = {
+    speed: ["Chin Yu Chu", "CC BY-SA 2.0", "https://creativecommons.org/licenses/by-sa/2.0/", "https://commons.wikimedia.org/wiki/File:IShowSpeed_at_Chinatown_(Portrait)_01.jpg"],
+    kai: ["Agent 00 Gaming", "CC BY 3.0", "https://creativecommons.org/licenses/by/3.0/", "https://commons.wikimedia.org/wiki/File:Kai_Cenat.png"],
+    nikhil: ["Brian452", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Picture_of_Nikhil_Kamath.jpg"],
+  };
   // The views on these cards, added up for the page's hero: monthly reach isn't views, so it's left out. The campaigns
   // on Earn are kept apart, so the page can use the views it counted itself for them when that's the bigger number.
   const asNum = t => { const m = /^([\d.]+)\s*([KM])\+?$/.exec(t); return m ? parseFloat(m[1]) * (m[2] === "M" ? 1e6 : 1e3) : 0; };
