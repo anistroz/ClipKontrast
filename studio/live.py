@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import alerts, auth, brain, config, creators, ctx, facecam, games, jobs, load, media, render, roman, transcribe, usage, whisper
+from . import ai, alerts, auth, brain, config, creators, ctx, facecam, games, jobs, load, media, render, roman, transcribe, usage, whisper
 
 # ":username!user@host PRIVMSG #channel :the message"
 _NICK = re.compile(r"(?m)^:([A-Za-z0-9_]{2,25})!")
@@ -553,6 +553,8 @@ class Session:
             cands, tok = brain.judge_transcript(win, ws, now, title, up, st["min_len"], st["max_len"], self.job["clips"],
                                                 n=1 if every <= 2 else 2, must=must, game=self._game(),
                                                 timeout=config.LIVE_AI_TIMEOUT)  # Auto (0) asks for one
+        except ai.Busy:
+            return self._verdict(verdict, "Skipped: the AI on this computer was busy with other streams")
         except Exception as e:  # noqa: BLE001
             self.job["ai"]["last_error"] = str(e)[-200:]
             return self._verdict(verdict, "AI error: " + str(e)[-80:])
@@ -894,7 +896,8 @@ def _clip_span(clip, src_offset, src_end):
     `src_end`. A second of give is allowed at the edges, because the picture stops between two frames."""
     if clip["end"] > src_end + 1:
         return None
-    return max(clip["start"], src_offset), min(clip["end"], src_end)
+    start, end = max(clip["start"], src_offset), min(clip["end"], src_end)
+    return (start, end) if end > start else None          # nothing of the clip is in the recording
 
 
 def _pieces_on_disk(s):

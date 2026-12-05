@@ -93,6 +93,7 @@ def main() -> int:
                 ("Hinglish captions model; webcam and game set before clipping", ["tests/test_hinglish_frame.py"]),
                 ("the creator tag: the streamer's channel on the clip", ["tests/test_creator_tag.py"]),
                 ("a clip's sound at one steady loudness from its first second (no glitch at the start)", ["tests/test_audio_level.py"]),
+                ("from PeakCut: thinking models, a free Ollama slot for live, clip times in order, huge settings", ["tests/test_upstream_dec.py"]),
                 ("viral moments: chat replay, final pick; telling people their AI stopped", ["tests/test_viral.py"]),
                 ("captions in the right language: English stays English, each clip checked", ["tests/test_caption_language.py"]),
                 ("clip an exact moment: start and end chosen, one clip of exactly that", ["tests/test_exact_moment.py"]),

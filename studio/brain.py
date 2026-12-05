@@ -295,6 +295,8 @@ def ask_ai(prompt, schema=None, purpose="AI call", timeout=None, audio=None, tem
                 ai.clear_problem()
                 _down.update(until=0.0, why=None)
                 return out, model, sent + wrote
+            except ai.Busy:
+                raise           # the AI on this machine is full: the next model would wait for the same slots
             except Exception as e:  # noqa: BLE001
                 last = e
                 if out_of_credit(e):
@@ -1092,8 +1094,14 @@ def judge_signals(z, chat, start, now, unit="messages", timeout=None):
         chat_hint=f"a burst of {word} right after something happened, " if has_chat else "",
         start=start, now=now, lines="\n".join(rows))
     out, _model, spent = ask_ai(prompt, SIG_SCHEMA, purpose="Live: reaction judge", timeout=timeout)
-    moments = [{"start": float(m["start"]), "end": float(m["end"]), "score": int(m.get("score", 0)),
-                "reason": str(m.get("reason", ""))} for m in out if isinstance(m, dict)]
+    moments = []
+    for m in out if isinstance(out, list) else []:
+        try:
+            s, e = float(m["start"]), float(m["end"])
+        except (KeyError, TypeError, ValueError):
+            continue                       # a moment without readable times is left out, not a crash
+        if 0 <= s < e:                     # a moment that ends before it starts can't be clipped (From PeakCut upstream, MIT)
+            moments.append({"start": s, "end": e, "score": int(m.get("score", 0) or 0), "reason": str(m.get("reason", ""))})
     return moments, spent
 
 

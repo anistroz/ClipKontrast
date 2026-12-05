@@ -709,8 +709,10 @@ def _encode(cmd, cwd, stall=RENDER_STALL, cap=RENDER_SECONDS, progress=None):
 
 def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, src_w: int, src_h: int, progress=None) -> dict:
     """Writes <name>.mp4, <name>.jpg and <name>.ass into out_dir. Returns file names."""
+    start, end = max(0.0, float(clip["start"])), float(clip["end"])
+    if end <= start:          # checked before ffmpeg runs, so it says what is wrong (From PeakCut upstream, MIT)
+        raise ValueError(f"Invalid clip timestamps: start ({start:.2f}s) must be before end ({end:.2f}s).")
     out_dir.mkdir(parents=True, exist_ok=True)
-    start, end = clip["start"], clip["end"]
     face = clip.get("facecam")
     want = clip.get("layout", "blur")
     if want in FACECAM_LAYOUTS and clip.get("camera") == "full":

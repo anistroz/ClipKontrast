@@ -35,6 +35,11 @@ PROVIDERS = {
 ALIASES = {"google": "gemini", "grok": "xai", "claude": "anthropic", "local": "ollama"}
 NO_KEY = {"ollama", "custom"}       # a model running on your own machine needs no key
 
+# How much a model may say about one picture (From PeakCut upstream, MIT). The answer itself is one short line, so
+# the room here is for a model that thinks before it answers: a thinking model can spend a few hundred tokens working
+# out what it is looking at, and a limit set just above the visible answer cuts the answer off, leaving no text at all.
+SEE_TOKENS = 3000
+
 # ---------------------------------------------------------------- the settings in use
 _lock = threading.Lock()
 _saved = {"at": None, "data": {}}
@@ -304,6 +309,17 @@ def _cleared():
         pass
 
 
+class Busy(RuntimeError):
+    """The AI on this machine was answering other live streams the whole time this one waited. Not a fault: that
+    check is skipped, so it raises no warning. (From PeakCut upstream, MIT.)"""
+
+
+# Ollama answers only as many questions at once as it has slots. Sending more just makes them wait inside Ollama
+# until the live timeout cuts them off, and each of those looked like "couldn't reach Ollama". So a live question
+# waits for a slot here, and one that can't get a slot in time is skipped instead of failing.
+_local_gate = threading.BoundedSemaphore(config.LOCAL_AI_SLOTS)
+
+
 class AIError(RuntimeError):
     """A failed AI call. `wait`: the seconds the service asked us to wait before trying again, when it said so (a
     Retry-After header, or Gemini's retryDelay). `daily`: the limit is for the whole day, so waiting won't help.
@@ -331,6 +347,12 @@ problem = {"text": "", "at": 0.0}       # why the AI last failed, for the dashbo
 
 def explain(e) -> str:
     """What went wrong with an AI call, in words the owner can act on."""
+    if isinstance(e, Busy):
+        return ""
+    if provider() == "ollama" and isinstance(e, httpx.ReadTimeout):
+        # Ollama was reached and started answering: it is running, just too slow for the work given to it
+        return ("Ollama is running but answers too slowly for this many recordings at once. Record fewer streams, "
+                "pick a smaller model in Settings, AI, or allow a longer wait (CLIPKONTRAST_LIVE_AI_TIMEOUT).")
     text, low = str(e), str(e).lower()
     name = (models() or ["?"])[0]
     if busy(e):
@@ -485,7 +507,7 @@ def see(prompt: str, image: bytes, timeout: float | None = None) -> tuple[str, i
         sent = int(u.get("promptTokenCount") or 0)
         return text, sent, max(0, int(u.get("totalTokenCount") or 0) - sent)
     if how == "anthropic":
-        body = {"model": model, "max_tokens": 300, "messages": [{"role": "user", "content": [
+        body = {"model": model, "max_tokens": SEE_TOKENS, "messages": [{"role": "user", "content": [
             {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b64}},
             {"type": "text", "text": prompt}]}]}
         r = httpx.post(f"{base_url()}/messages", json=body, timeout=timeout or 120,
@@ -589,16 +611,55 @@ def _openai(model, prompt, schema, timeout=None):
     body = {"model": model, "messages": [{"role": "user", "content": _wrapped(prompt, schema)}], "stream": False}
     # Most services accept these two extras; a few models refuse one of them, so they are dropped on a refusal.
     extras = [{"temperature": 0.4, "response_format": {"type": "json_object"}}, {"response_format": {"type": "json_object"}}, {}]
+    if provider() in LOCAL_THINKERS:
+        # A model on this machine that "thinks" first (Qwen 3, DeepSeek R1...) can spend its whole answer allowance
+        # thinking and send back nothing. Thinking is switched off and the answer gets plenty of room; a server that
+        # refuses these settings is simply asked again without them. (From PeakCut upstream, MIT.)
+        room = {"max_tokens": LOCAL_ANSWER_TOKENS, "reasoning_effort": "none", "think": False}
+        extras = [{**room, **e} for e in extras[:2]] + extras
     r = None
-    for extra in extras:
-        r = httpx.post(f"{base_url()}/chat/completions", json={**body, **extra}, headers=headers, timeout=timeout or 180)
-        if r.status_code not in (400, 422):
-            break
+    budget = timeout or 180
+    # Only a live call (one that passes its own short timeout) waits for a slot on Ollama; an ordinary video never does.
+    gated = provider() == "ollama" and timeout is not None
+    if gated:
+        import time
+        # A question may wait for a slot only as long as still leaves the answer its usual time. Starting one with
+        # less just gets it cut off half-way, and the half-answer slows every other stream while it runs.
+        reserve = min(budget, config.LOCAL_AI_ANSWER_SECS)
+        began = time.monotonic()
+        if not _local_gate.acquire(timeout=max(budget - reserve, 0.01)):
+            raise Busy("The AI on this machine was busy with other streams, so this check was skipped.")
+        budget = max(budget - (time.monotonic() - began), reserve)
+    try:
+        for extra in extras:
+            r = httpx.post(f"{base_url()}/chat/completions", json={**body, **extra}, headers=headers, timeout=budget)
+            if r.status_code not in (400, 422):
+                break
+    finally:
+        if gated:
+            _local_gate.release()
     if r.status_code != 200:
         _fail(r, model)
     data = _openai_body(r)
     u = data.get("usage") or {}
-    return _parse(data["choices"][0]["message"].get("content")), int(u.get("prompt_tokens") or 0), int(u.get("completion_tokens") or 0)
+    first = (data.get("choices") or [{}])[0]
+    text = _without_thinking((first.get("message") or {}).get("content"))
+    if not text:
+        if first.get("finish_reason") == "length":
+            raise AIError("The model ran out of room before it answered (it may be a model that thinks first). "
+                          "Choose one that doesn't, such as qwen2.5 or llama3.1, on the AI page.")
+        raise AIError("The model sent back an empty answer.")
+    return _parse(text), int(u.get("prompt_tokens") or 0), int(u.get("completion_tokens") or 0)
+
+
+LOCAL_THINKERS = {"ollama"}
+LOCAL_ANSWER_TOKENS = 8192
+
+
+def _without_thinking(text) -> str:
+    """The answer without a model's written-out thinking (<think>...</think>), which some local models put first."""
+    text = re.sub(r"(?is)<think>.*?</think>", "", str(text or ""))
+    return re.sub(r"(?is)^.*</think>", "", text).strip()
 
 
 def _anthropic(model, prompt, schema, timeout=None):

@@ -229,7 +229,15 @@ def clean_options(options) -> dict:
             continue
         if k in LIMITS:
             lo, hi = LIMITS[k]
-            v = max(lo, min(hi, int(float(v))))
+            # 1e999 is valid JSON and reads as infinity, and a 400-digit number is valid too: both used to crash here
+            # (OverflowError, a 500) instead of being refused like any bad value (From PeakCut upstream, MIT).
+            try:
+                num = float(v)
+            except OverflowError:
+                raise ValueError("That setting isn't a number.")
+            if not math.isfinite(num):
+                raise ValueError("That setting isn't a number.")
+            v = max(lo, min(hi, int(num)))
         elif k == "style":
             v = v if v in render.STYLES else DEFAULTS["style"]
         elif k == "layout":
@@ -239,7 +247,10 @@ def clean_options(options) -> dict:
         elif k == "caption_lang":
             v = v if v in whisper.CAPTION_LANGS else "auto"
         else:                                    # range_start, range_end: seconds into the video
-            v = float(v)
+            try:
+                v = float(v)
+            except OverflowError:
+                raise ValueError("That part of the video isn't valid.")
             if not math.isfinite(v) or v < 0:
                 raise ValueError("That part of the video isn't valid.")
         out[k] = v
@@ -552,7 +563,12 @@ def request_render(jid, cid, changes: dict):
             new.update(clean_options({k: changes[k]}))
     for k in ("start", "end"):
         if k in changes:
-            new[k] = round(float(changes[k]), 2)
+            try:
+                new[k] = round(float(changes[k]), 2)
+            except OverflowError:
+                raise ValueError("Those times aren't valid.")
+            if not math.isfinite(new[k]):
+                raise ValueError("Those times aren't valid.")
     if "split" in changes:           # how the facecam and the game share the frame, in the facecam layout
         new["split"] = changes["split"] if changes["split"] in render.SPLITS else "balanced"
     if "src_offset" in clip:  # live clip: can only move inside the saved piece of stream
@@ -780,7 +796,10 @@ def _render_one(job, clip, words):
                 clip["listen_error"] = "Nobody talks in it."
             except Exception as e:  # noqa: BLE001
                 clip["listen_error"] = str(e)[:200] or type(e).__name__
-        local = dict(clip, start=clip["start"] - off, end=clip["end"] - off, hook=roman.to_roman(clip.get("hook") or ""))
+        local_start, local_end = max(0.0, clip["start"] - off), clip["end"] - off
+        if local_end <= local_start:
+            raise RuntimeError(f"Invalid clip timestamps: start ({clip['start']:.2f}s) must be before end ({clip['end']:.2f}s).")
+        local = dict(clip, start=local_start, end=local_end, hook=roman.to_roman(clip.get("hook") or ""))
         # what this person's plan allows: a Pro style, layout or effect is made the free way on the free plan
         local, left_out = plans.clip_for_plan(local, pro.has)
         local["tag"] = tagmod.spec(_with_channel(job), clip)          # the streamer's handle on it, if asked for

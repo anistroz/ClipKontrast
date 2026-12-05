@@ -212,6 +212,11 @@ STATIC_MIN_SECONDS = float(env("CLIPKONTRAST_STATIC_MIN_SECONDS", "6"))
 # How long one AI answer may take on a live stream. It is short on purpose: while the AI thinks, the
 # recording carries on, so a slow answer costs a check, not the stream.
 LIVE_AI_TIMEOUT = float(env("CLIPKONTRAST_LIVE_AI_TIMEOUT", "45"))
+# Ollama answers only as many questions at once as it has slots (OLLAMA_NUM_PARALLEL, 4 unless set otherwise). On a
+# live stream ClipKontrast waits for one of those slots itself, and only while enough time would still be left for the
+# answer (an answer from a model on this machine takes 20 to 35 seconds). Ordinary videos never wait for a slot.
+LOCAL_AI_SLOTS = max(1, int(env("CLIPKONTRAST_LOCAL_AI_SLOTS") or env("OLLAMA_NUM_PARALLEL") or "4"))
+LOCAL_AI_ANSWER_SECS = float(env("CLIPKONTRAST_LOCAL_AI_ANSWER_SECS", "35"))
 
 for d in (USERS_DIR, MODELS_DIR, TMP_DIR, FONTS_DIR):
     d.mkdir(parents=True, exist_ok=True)
