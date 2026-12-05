@@ -227,7 +227,11 @@ def info(url: str) -> dict:
             # "post_live": a stream that ended and whose replay YouTube hasn't finished making
             "live_status": i.get("live_status") or "",
             # the channel's handle and platform, for the creator tag on the clips
-            "handle": _tag.handle_from_info(i, url), "platform": _tag.platform_of(url)}
+            "handle": _tag.handle_from_info(i, url), "platform": _tag.platform_of(url),
+            # the video's chapters and description: what Find Moments reads to know where things happen
+            "chapters": [(float(c.get("start_time") or 0), str(c.get("title") or "")[:120]) for c in (i.get("chapters") or [])
+                         if isinstance(c, dict)][:200],
+            "description": str(i.get("description") or "")[:5000]}
 
 
 def youtube_words(url: str):

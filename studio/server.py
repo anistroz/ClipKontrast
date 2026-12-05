@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 
 from . import admin as admins
 from . import account, billing, geo, license, load, plans, pro
-from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, earn, jobs, levels, library, live, media, posting,
+from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, earn, jobs, levels, library, live, media, moments, posting,
                profiles, render, safe, transcribe, usage, whisper)
 
 from . import tools as _tools  # noqa: E402
@@ -900,6 +900,29 @@ def _pro(feature: str):
         raise HTTPException(402, f"{plans.FEATURES[feature].split(':')[0]} is part of ClipKontrast Pro.")
 
 
+def _find_gate(options):
+    """Find Moments is Pro; the free plan has one search a day to try it. Checked here, where the work is asked for,
+    so the page can't unlock it. A request too short to look for is refused plainly."""
+    q = moments.clean_query((options or {}).get("find") if isinstance(options, dict) else "")
+    if not q:
+        return
+    if len(q) < 3:
+        raise HTTPException(400, "Say a little more about the moment you want (a few words).")
+    if pro.has("find"):
+        return
+    f = config.user_dir(ctx.uid()) / "find_uses.json"
+    today = time.strftime("%Y-%m-%d")
+    try:
+        used = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    except ValueError:
+        used = {}
+    if int(used.get(today, 0)) >= plans.FREE_FINDS_PER_DAY:
+        raise HTTPException(402, "Find Moments is part of ClipKontrast Pro. Your free find for today is used: "
+                                 "get Pro for as many as you like, or try again tomorrow.")
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({today: int(used.get(today, 0)) + 1}), encoding="utf-8")
+
+
 def _throttle(key, limit, window, msg="Too many requests at once. Wait a moment."):
     try:
         auth.throttle(key, limit, window)
@@ -1027,6 +1050,7 @@ def create_from_link(body: dict = Body(...)):
     creator = str(body.get("creator") or "") or None
     if creator and not creators.get(creator):
         raise HTTPException(404, "No such creator")
+    _find_gate(body.get("options"))
     try:
         with _create_lock:
             _job_slots()
@@ -1069,6 +1093,7 @@ def create_from_file(file: UploadFile = File(...), options: str = Form("{}"), cr
                 if size > limit:
                     raise HTTPException(413, f"That file is too big. The limit is {config.MAX_UPLOAD_MB} MB.")
                 f.write(chunk)
+        _find_gate(opts)
         try:
             with _create_lock:
                 _job_slots()
@@ -1226,6 +1251,7 @@ def upload_finish(upid: str):
             raise HTTPException(409, f"Piece {missing[0] + 1} of {meta['parts']} has not arrived yet.")
         if sum(p.stat().st_size for p in parts) != meta["size"]:
             raise HTTPException(400, "The pieces do not add up to the file.")
+        _find_gate(meta["options"])
         try:
             with _create_lock:
                 _job_slots()
@@ -1489,6 +1515,30 @@ def set_job_facecam(jid: str, body: dict = Body(...)):
     except (ValueError, TypeError) as e:
         raise HTTPException(400, str(e))
     return {"remade": n, "job": jobs.public(job)}
+
+
+@app.post("/api/jobs/{jid}/moments")
+def make_moment_clips(jid: str, body: dict = Body(...)):
+    """Find Moments: make clips of the moments the person picked from the list."""
+    _job_or_404(jid)
+    _throttle("moments:" + ctx.uid(), 30, 600)
+    try:
+        made = jobs.make_moments(jid, body.get("ids"))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"made": made, "job": jobs.public(jobs.get(jid))}
+
+
+@app.post("/api/jobs/{jid}/find")
+def find_again(jid: str, body: dict = Body(...)):
+    """Find Moments: look again in a video already heard, for a new or more detailed request (in seconds)."""
+    _job_or_404(jid)
+    _throttle("findagain:" + ctx.uid(), 20, 600)
+    _find_gate({"find": body.get("query")})
+    try:
+        return {"find": jobs.refine(jid, body.get("query"))}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.post("/api/jobs/{jid}/stop")

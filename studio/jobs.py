@@ -16,7 +16,7 @@ import uuid
 import numpy as np
 from pathlib import Path
 
-from . import brain, config, creators, ctx, edit, facecam, library, sounds, games, load, media, plans, pro, quality, render, roman, safe, transcribe, usage, whisper
+from . import brain, config, creators, ctx, edit, facecam, library, sounds, games, load, media, moments, plans, pro, quality, render, roman, safe, transcribe, usage, whisper
 from . import tag as tagmod
 
 class _FairQueue:
@@ -118,7 +118,7 @@ DEFAULTS = {"max_clips": 6, "min_len": 15, "max_len": 60, "style": "bounce", "la
             "zoom": True, "watermark": "", "tighten": True, "cam_hint": "auto", "hook_text": "", "description_text": "",
             "cam_box": None, "game_box": None, "split": "balanced",
             "tag": False, "tag_handle": "", "tag_platforms": [], "tag_style": "clean", "tag_pos": "bottom_left",
-            "exact": False}
+            "exact": False, "find": ""}
 EXACT_MIN, EXACT_MAX = 3, 180          # an exact moment: one clip of exactly the part chosen, 3 seconds to 3 minutes
 TAG_KEYS = ("tag", "tag_handle", "tag_platforms", "tag_style", "tag_pos")      # the creator tag (studio/tag.py)
 
@@ -225,6 +225,9 @@ def clean_options(options) -> dict:
         if k == "cam_hint":
             out[k] = v if v in CAM_PRESETS or v == "none" else "auto"
             continue
+        if k == "find":                # Find Moments: what the person wants clipped, in their own words
+            out[k] = moments.clean_query(v)
+            continue
         if k not in DEFAULTS or v in ("", None):
             continue
         if k in LIMITS:
@@ -256,6 +259,8 @@ def clean_options(options) -> dict:
         out[k] = v
     if out.get("range_end") is not None and out["range_end"] <= out.get("range_start", 0):
         raise ValueError("The end of the chosen part must be after its start.")
+    if out.get("exact") and out.get("find"):
+        out.pop("find")                # the part was chosen exactly: there's nothing to look for
     if out.get("exact"):
         if out.get("range_end") is None:
             raise ValueError("Choose where the moment starts and ends.")
@@ -1717,6 +1722,145 @@ def _facecam(job, path=None) -> list | None:
     return job["facecam"]
 
 
+def _keep_signals(job, db, voice, react, chat, chapters, marks, base, source_offset, url_offset):
+    """What Find Moments needs to answer a refined request without hearing the video again: the loudness, voice and
+    laughs of each second, the chat, the chapters and the description's timestamps (all counted like `words` minus
+    base), kept in the video's folder."""
+    d = Path(job["dir"])
+    try:
+        np.savez_compressed(d / "signals.npz", db=np.asarray(db, dtype=np.float32), voice=np.asarray(voice, dtype=np.float32),
+                            react=np.asarray(react if react is not None else [], dtype=np.float32))
+        (d / "find.json").write_text(json.dumps({
+            "msgs": [list(m) for m in ((chat or {}).get("msgs") or [])][:20000], "chapters": list(chapters), "marks": list(marks),
+            "base": base, "source_offset": source_offset, "url_offset": url_offset}), encoding="utf-8")
+    except (OSError, TypeError, ValueError):
+        traceback.print_exc()
+
+
+def _set_moments(job, query, ai, base):
+    """The found moments, on the clock of the file the clips are cut from, ready for the person to pick from."""
+    made = [m for m in (job.get("moments") or []) if m.get("clip")]       # ones already made into clips stay
+    fresh = []
+    for m in ai.get("moments") or []:
+        m = dict(m, start=round(m["start"] + base, 2), end=round(m["end"] + base, 2))
+        if any(min(m["end"], k["end"]) - max(m["start"], k["start"]) > 0.5 * (m["end"] - m["start"]) for k in made):
+            continue                      # the same moment, already made
+        fresh.append(m)
+    for i, m in enumerate(made + fresh):
+        m["id"] = m.get("id") if m.get("clip") else f"m{i + 1:02d}"
+    ids = {m["id"] for m in made}
+    n = 1
+    for m in fresh:
+        while f"m{n:02d}" in ids:
+            n += 1
+        m["id"] = f"m{n:02d}"
+        ids.add(m["id"])
+    job["moments"] = made + fresh
+    job["find"] = {"query": query, "kind": ai.get("kind", "event"), "note": ai.get("note", ""), "map": ai.get("map") or [],
+                   "searched": ai.get("searched") or {}, "closest": bool(ai.get("closest")), "meaning": ai.get("meaning", ""),
+                   "status": "ready", "offset": (job.get("section") or [0])[0], "base": base, "at": time.time()}
+
+
+FIND_LOCK = threading.Lock()
+
+
+def make_moments(jid, ids) -> list:
+    """Make clips of the moments the person picked. Returns the new clips' ids."""
+    job = get(jid)
+    if not job:
+        raise KeyError(jid)
+    if not isinstance(ids, list) or not ids or not all(isinstance(x, str) for x in ids):
+        raise ValueError("Pick at least one moment to clip.")
+    with FIND_LOCK:
+        o = job["options"]
+        chosen = [m for m in (job.get("moments") or []) if m["id"] in ids and not m.get("clip")]
+        if not chosen:
+            raise ValueError("Those moments are already made into clips, or aren't there any more.")
+        room = (10 ** 6 if pro.has("clips") else plans.FREE_MAX_CLIPS) - len(job["clips"])
+        if room <= 0:
+            raise ValueError(f"The free plan makes up to {plans.FREE_MAX_CLIPS} clips per video. Pro makes as many as you like.")
+        words = []
+        wf = Path(job["dir"]) / "words.json"
+        if wf.is_file():
+            try:
+                words = json.loads(wf.read_text(encoding="utf-8"))
+            except ValueError:
+                words = []
+        made = []
+        for m in chosen[:room]:
+            cid = f"clip{len(job['clips']) + 1:02d}"
+            while any(c["id"] == cid for c in job["clips"]):
+                cid = cid + "b"
+            c = {k: m.get(k) for k in ("start", "end", "score", "category", "hook", "title", "description", "hashtags",
+                                       "highlight_words", "reason", "asked")}
+            c.update(id=cid, style=o["style"], layout=o["layout"], captions=o.get("captions", True), zoom=o.get("zoom", True),
+                     watermark=o.get("watermark", ""), tighten=o.get("tighten", True), **{k: o.get(k, DEFAULTS[k]) for k in TAG_KEYS},
+                     status="queued", version=0, moment=m["id"])
+            own_text(c, o, words, job.get("title") or "", job.get("uploader") or "", job.get("game"))
+            job["clips"].append(c)
+            m["clip"] = cid
+            made.append(cid)
+        job["stage"] = "Making your clips"
+        save(job)
+    for cid in made:
+        _q.put(("clip", jid, cid))
+    return made
+
+
+def refine(jid, query) -> dict:
+    """Look again in a video already heard, for a new or more detailed request: answered from the kept transcript,
+    chat and sounds, in seconds, without hearing it again. Runs in the background; job["find"]["status"] says when."""
+    job = get(jid)
+    if not job:
+        raise KeyError(jid)
+    query = moments.clean_query(query)
+    if len(query) < 3:
+        raise ValueError("Say a little more about the moment (a few words).")
+    d = Path(job["dir"])
+    if not (d / "words.json").is_file() or not (d / "signals.npz").is_file():
+        raise ValueError("This video wasn't searched with Find Moments, so it can't be searched again here. Add it again with what you want to find.")
+    if (job.get("find") or {}).get("status") == "searching" or job.get("status") in ("queued", "running"):
+        raise ValueError("Still looking. Give it a moment.")
+    job.setdefault("find", {}).update(status="searching", query=query)
+    save(job)
+    uid = job["user"]
+
+    def work():
+        token = ctx._uid.set(uid)
+        try:
+            k = json.loads((d / "find.json").read_text(encoding="utf-8"))
+            sig = np.load(d / "signals.npz")
+            base = float(k.get("base") or 0)
+            words = [dict(w, s=round(w["s"] - base, 2), e=round(w["e"] - base, 2)) for w in json.loads((d / "words.json").read_text(encoding="utf-8"))]
+            dbs, voice = sig["db"], sig["voice"]
+            react = sig["react"] if len(sig["react"]) else None
+            msgs = [tuple(m) for m in k.get("msgs") or []]
+            o = job["options"]
+            cz = brain.chat_signal(msgs, len(dbs), 0.0) if msgs else None
+            src = job.get("source") or {}
+            usage.set_context(job.get("creator"), job.get("title") or "")
+            found, ai = moments.find_moments(query, words, dbs, len(dbs), job.get("title") or "", job.get("uploader") or "",
+                                             int(o.get("max_clips") or 6), int(o.get("min_len") or 15), int(o.get("max_len") or 60),
+                                             game=job.get("game"), voice=voice, chat={"msgs": msgs, "z": cz, "offset": 0.0} if msgs else None,
+                                             events=react, chapters=[tuple(c) for c in k.get("chapters") or []],
+                                             marks=[tuple(x) for x in k.get("marks") or []], source=job.get("source_path") or "",
+                                             source_offset=float(k.get("source_offset") or 0),
+                                             url=src.get("url", "") if src.get("type") == "url" else "", url_offset=float(k.get("url_offset") or 0))
+            with FIND_LOCK:
+                _set_moments(job, query, ai, base)
+                job["find_note"] = ai.get("note", "")
+                job["stage"] = "Pick the moments to clip" if job["moments"] else "Done, but that moment wasn't found"
+                save(job)
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc()
+            job.setdefault("find", {}).update(status="ready", note="Couldn't search again: " + safe.friendly(e, 160))
+            save(job)
+        finally:
+            ctx._uid.reset(token)
+    submit(work)
+    return job["find"]
+
+
 def _run_job(job):
     import math
     from concurrent.futures import ThreadPoolExecutor
@@ -1777,6 +1921,8 @@ def _run_job(job):
                                "put this link under Setup, and press Start recording instead.")
         _set(job, title=meta["title"], uploader=meta["uploader"], duration=meta["duration"],
              handle=meta.get("handle", ""), platform=meta.get("platform", ""))
+        if o.get("find"):                  # where things happen, by the video's own chapters and description
+            job["context"] = {"chapters": meta.get("chapters") or [], "description": meta.get("description") or ""}
         if job.get("kind") != "live" and not o.get("exact") and meta.get("live_status") in ("was_live", "post_live"):
             chat_rep[0] = media.ChatReplay(src["url"], d)        # what viewers wrote, while the rest goes on
         if not job.get("thumb") and media.save_thumb(d, url=src["url"]):
@@ -1955,7 +2101,14 @@ def _run_job(job):
     # instead of clipping each part as it comes. Without YouTube's transcript only the lively parts are
     # transcribed, found from the loudness of every second, which is much quicker than the whole video.
     scan = span > PROGRESSIVE_FROM and job.get("kind") != "live" and o.get("scan", True)
-    if scan and not yt:
+    finding = bool(o.get("find")) and job.get("kind") != "live"
+    if finding:
+        # Find Moments: the asked moment can be anywhere, often somewhere quiet, so ALL of the video is heard (not
+        # only its lively parts), and the moments are looked for once it has all been heard. Whisper's quicker model
+        # writes it when there is one: the clips' own captions are written again properly.
+        scan = True
+        rough[0] = bool(use_whisper[0] and whisper.quick_model() and span > PROGRESSIVE_FROM)
+    if scan and not yt and not finding:
         # Whisper (Hindi and other languages) is several times slower than the English model on an ordinary
         # computer, so it listens to shorter stretches around fewer lively moments: the same clips, far sooner.
         early = chat_now(20)                               # the chat read so far points at lively parts too
@@ -2047,7 +2200,7 @@ def _run_job(job):
             _set(job, stage="Reading the transcript" + where)
             bw = [dict(w, s=round(w["s"] - shift, 2), e=round(w["e"] - shift, 2)) for w in yt[0] if a / 16000 <= w["s"] < b / 16000]
         else:
-            _set(job, stage=("Listening to the lively parts" if scan else "Writing the transcript") + where)
+            _set(job, stage=("Listening to the lively parts" if scan and not finding else "Writing the transcript") + where)
             now_on[0] = bi
             hear(bi)
             hear(bi + 1)
@@ -2100,7 +2253,31 @@ def _run_job(job):
         notes.append("Clipped exactly the part you chose." + (
             " The free AI on this computer wrote its big text and title." if str(by or "").startswith("ollama:") else
             "" if by else " No AI was answering, so it has no big text or title: add them on the clip."))
-    if scan and not job["clips"] and words:
+    if finding and not job["clips"] and words:
+        _set(job, stage="Finding “" + o["find"][:40] + "”", progress=max(job["progress"], 0.9))
+        base = lo / 16000
+        rel = [dict(w, s=round(w["s"] - base, 2), e=round(w["e"] - base, 2)) for w in words]
+        ctxi = job.get("context") or {}
+        chapters = [(s - abs0, t) for s, t in (ctxi.get("chapters") or []) if 0 <= s - abs0 <= span]
+        marks = [(s - abs0, t) for s, t in moments.parse_marks(ctxi.get("description") or "") if 0 <= s - abs0 <= span]
+        late = chat_now(60)
+        found, ai = moments.find_moments(o["find"], rel, db, span, job["title"], job["uploader"], int(o["max_clips"]),
+                                         int(o["min_len"]), int(o["max_len"]), notes.append, game=game, voice=voice,
+                                         chat=late, events=react, chapters=chapters, marks=marks,
+                                         source=job.get("source_path") or "", source_offset=abs0 - sec0,
+                                         url=src.get("url", "") if src["type"] == "url" else "", url_offset=abs0)
+        tokens += ai.get("tokens", 0)
+        model = ai.get("model") or model
+        if ai.get("note"):
+            notes.append(ai["note"])
+        job["find_note"] = ai.get("note", "")
+        # The moments are listed for the person to pick from: nothing is made until they choose. What was heard and
+        # seen is kept, so a refined request is answered in seconds without hearing the video again.
+        _keep_signals(job, db, voice, react, late, chapters, marks, base, abs0 - sec0, abs0)
+        _set_moments(job, o["find"], ai, base)
+        job["ai"] = {"model": model, "tokens": tokens, "note": "", "log": notes[-5:]}
+        save(job)
+    if scan and not finding and not job["clips"] and words:
         _set(job, stage="Picking the best moments of the whole video", progress=max(job["progress"], 0.9))
         base = lo / 16000
         rel = [dict(w, s=round(w["s"] - base, 2), e=round(w["e"] - base, 2)) for w in words]
@@ -2114,7 +2291,7 @@ def _run_job(job):
         take(found, base)
         job["ai"] = {"model": model, "tokens": tokens, "note": "", "log": notes[-5:]}
         save(job)
-    if not job["clips"] and job.get("kind") != "live" and span >= 5:
+    if not job["clips"] and job.get("kind") != "live" and span >= 5 and not finding:
         # The safety net: nothing was picked (the AI found nothing that stood out, or too little was heard to ask
         # it), so the liveliest parts are clipped. Someone who asked for clips never gets none back.
         base = lo / 16000
@@ -2166,11 +2343,13 @@ def _run_job(job):
         media.remove(job.pop("audio_src"))
     clips = job["clips"]
     job["ai"] = {"model": model, "tokens": tokens, "log": notes[-5:],
-                 "note": next((x for x in notes if x.startswith("Clipped exactly the part you chose")), "") if o.get("exact")
+                 "note": job.get("find_note", "") if o.get("find") and job.get("find_note")
+                 else next((x for x in notes if x.startswith("Clipped exactly the part you chose")), "") if o.get("exact")
                  else "Nothing stood out to the AI, so the liveliest parts were clipped." if job.get("safety_net") and model
                  else "Your AI key wasn't answering, so the free AI on this computer picked the clips." if str(model or "").startswith("ollama:")
                  else "The AI was unavailable, so clips were picked from the sound and the words." if clips and not model else ""}
-    stage = "Done" if clips else "Done, but nothing clip-worthy was found"
+    stage = ("Done" if clips else "Pick the moments to clip" if job.get("moments") else
+             "Done, but that moment wasn't found" if o.get("find") else "Done, but nothing clip-worthy was found")
     if job.get("stop"):
         raise Stopped()                    # Stop was pressed during the last step: it stays stopped
     _set(job, status="done", stage=stage, progress=1.0, took=round(time.time() - t0))

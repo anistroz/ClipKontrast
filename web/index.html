@@ -1162,6 +1162,74 @@ dialog[open]{animation:fadein .16s ease}
 .composer.big .modes button{border-radius:999px;border:1px solid var(--line);background:var(--muted);padding:8px 16px;font-size:14px;border-bottom:1px solid var(--line)}
 .composer.big .modes button:hover{background:#2A221D}
 .composer.big .modes button[aria-selected=true]{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand)}
+/* ---------- Find Moments */
+.modes .fm-tab .fm-pro{margin-left:6px;font-size:9.5px;font-weight:700;letter-spacing:.4px;padding:2px 5px;border-radius:5px;background:rgba(198,244,50,.14);color:var(--brand)}
+.fm-ask{margin:12px 0 4px;padding:16px;border-radius:14px;border:1px solid var(--brand-line);background:linear-gradient(180deg,rgba(198,244,50,.06),rgba(198,244,50,.015))}
+.fm-q{display:block;font-family:"Geist Mono",ui-monospace,monospace;font-size:11.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.fm-box{position:relative}
+.fm-box textarea{width:100%;resize:none;min-height:64px;padding:12px 40px 12px 14px;border-radius:12px;border:1.5px solid var(--line-2);background:#0F0E0D;color:var(--text);font-size:17px;font-weight:600;letter-spacing:-.2px;line-height:1.4;outline:0;transition:border-color .15s,box-shadow .15s}
+.fm-box textarea:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(198,244,50,.08)}
+.fm-box textarea::placeholder{color:var(--faint);font-weight:400;font-size:14px}
+.fm-clear{position:absolute;right:8px;top:8px;width:28px;height:28px;border:0;border-radius:8px;background:var(--muted);color:var(--dim);display:grid;place-items:center;cursor:pointer}
+.fm-clear svg{width:14px;height:14px}
+.fm-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fm-chip{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--muted);color:var(--dim);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s}
+.fm-chip:hover{color:var(--text);border-color:var(--line-2)}
+.fm-chip.on{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand)}
+.fm-tries{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fm-tries button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:9px;border:1px dashed var(--line-2);background:transparent;color:var(--dim);font-size:12.5px;cursor:pointer}
+.fm-tries button b{color:var(--text);font-weight:500}.fm-tries svg{width:13px;height:13px}
+.fm-how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.fm-how span{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:var(--muted);border:1px solid var(--line);color:var(--dim);font-size:12px;line-height:1.3}
+.fm-how b{color:var(--text);font-weight:600}.fm-how svg{width:14px;height:14px;color:var(--brand)}
+@media (max-width:760px){.fm-how{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fm-free{display:flex;align-items:center;gap:6px;margin-top:10px;color:var(--dim);font-size:12.5px}.fm-free svg{width:14px;height:14px;color:var(--brand)}
+.btn.fm-go{box-shadow:0 10px 30px -10px rgba(198,244,50,.6)}
+.fm-run{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--brand-soft);border:1px solid var(--brand-line)}
+.fm-run b{display:block}.fm-run span{color:var(--dim);font-size:13px}
+.fm-spin{width:18px;height:18px;flex:none;border-radius:50%;border:2.5px solid var(--line-2);border-top-color:var(--brand);animation:fmspin .8s linear infinite}
+@keyframes fmspin{to{transform:rotate(360deg)}}
+.fm-res{margin-top:12px;padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line-2)}
+.fm-res.busy .fm-list,.fm-res.busy .fm-map{opacity:.45;pointer-events:none}
+.fm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.fm-head b{display:block;font-size:16px}.fm-head span{color:var(--dim);font-size:13px}
+.fm-again{display:inline-flex;align-items:center;gap:8px;color:var(--brand)!important;font-weight:600;white-space:nowrap}
+.fm-what,.fm-warn{display:flex;align-items:flex-start;gap:7px;margin-top:8px;color:var(--dim);font-size:12.5px}
+.fm-what svg,.fm-warn svg{width:14px;height:14px;margin-top:2px;flex:none}
+.fm-warn{color:#E8D27A}
+.fm-map{position:relative;display:flex;align-items:flex-end;gap:1px;height:46px;margin-top:12px;padding:6px;border-radius:10px;background:#0F0E0D;border:1px solid var(--line)}
+.fm-map i{flex:1;background:#2A2725;border-radius:2px;min-width:1px}
+.fm-pin{position:absolute;top:-3px;bottom:-3px;width:2px;background:#6B645E;border-radius:2px}
+.fm-pin.on{background:var(--brand);box-shadow:0 0 10px var(--brand)}
+.fm-ticks{display:flex;justify-content:space-between;color:var(--faint);font-family:"Geist Mono",monospace;font-size:10.5px;margin-top:4px}
+.fm-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.fm-row{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-radius:12px;border:1px solid var(--line);background:#121110;transition:border-color .15s,background .15s}
+.fm-row.sel{border-color:var(--brand-line);background:linear-gradient(90deg,rgba(198,244,50,.06),transparent)}
+.fm-row.weak{opacity:.62}
+.fm-cb{position:relative;width:22px;height:22px;cursor:pointer}
+.fm-cb input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.fm-cb span,.fm-cb.done{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;border:1.6px solid var(--line-2);color:transparent}
+.fm-cb svg{width:13px;height:13px}
+.fm-cb input:checked+span,.fm-cb.done{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.fm-cb input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
+.fm-t{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-time{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--dim);font-family:"Geist Mono",monospace;font-size:12px;margin-top:2px}
+.fm-watch{display:inline-flex;align-items:center;gap:4px;color:var(--brand);font-family:"Geist",sans-serif;font-weight:600;text-decoration:none}
+.fm-watch svg{width:12px;height:12px}
+.fm-evs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fm-ev{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:12px;color:#CFC8C1;background:#1E1C1A;border:1px solid var(--line);border-radius:7px;padding:2px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-ev b{font-family:"Geist Mono",monospace;font-size:10px;letter-spacing:.08em;color:var(--brand);font-weight:700}
+.fm-ev svg{width:12px;height:12px;color:var(--brand)}
+.fm-ring{--p:0;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--brand) calc(var(--p)*1%),#2A2725 0)}
+.fm-ring b{width:38px;height:38px;border-radius:50%;background:#121110;display:grid;place-items:center;font-size:13px;color:var(--brand)}
+.fm-row.weak .fm-ring{background:conic-gradient(#6B645E calc(var(--p)*1%),#2A2725 0)}.fm-row.weak .fm-ring b{color:var(--faint)}
+.fm-made{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:var(--good);white-space:nowrap}
+.fm-made.bad{color:var(--bad)}.fm-made svg{width:14px;height:14px}
+.fm-foot{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.fm-refine{flex:1;min-width:240px;display:flex;align-items:center;gap:8px;height:42px;padding:0 6px 0 12px;border-radius:11px;background:#0F0E0D;border:1px solid var(--line-2)}
+.fm-refine svg{width:15px;height:15px;color:var(--faint)}
+.fm-refine input{flex:1;min-width:0;border:0;background:transparent;outline:0;font-size:13.5px}
+.fm-refine:focus-within{border-color:var(--brand-line)}
 .composer.big .composer-input{background:var(--muted);border:1px solid var(--line-2);border-radius:14px;padding:5px;gap:6px;transition:border-color .15s ease}
 .composer.big .composer-input:focus-within{border-color:var(--brand-line)}
 .composer.big .composer-input input,.composer.big .composer-input input:focus{height:52px;padding:0 10px 0 42px;font-size:16px;border-radius:10px;flex:1;min-width:0}
@@ -1560,6 +1628,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const I = {
+ "search": "<path d=\"M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z\"/>",
  "github": "<path fill-rule=\"evenodd\" transform=\"scale(16)\" d=\"M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z\"/>",
  "instagram": "<rect x=\"32\" y=\"32\" width=\"192\" height=\"192\" rx=\"56\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"18\"/><circle cx=\"128\" cy=\"128\" r=\"42\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"18\"/><circle cx=\"184\" cy=\"72\" r=\"13\"/>",
  "chat": "<path d=\"M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Zm12-88a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm-44,0a12,12,0,1,1-12-12A12,12,0,0,1,96,128Zm88,0a12,12,0,1,1-12-12A12,12,0,0,1,184,128Z\"/>",
@@ -1658,7 +1727,7 @@ function ask(title, text, okLabel = "Confirm", danger = false) {
 const FREE_STYLES = ["bounce", "hype", "pop"], FREE_LAYOUTS = ["blur", "zoom", "crop", "gameplay", "split"];
 const PRO_NAMES = {studio: "ClipKontrast Studio", hype_edit: "Hype Edit and effects", styles: "This caption style", facecam: "Facecam layouts",
   live: "Live clipping", autopost: "Connected accounts and posting", library: "Your library", clips: "More than 5 clips a video", earn_pro: "Pro-only campaigns",
-  tag: "The creator tag", frame: "Frame and exact timing", creators: "More than 3 creators"};
+  tag: "The creator tag", frame: "Frame and exact timing", creators: "More than 3 creators", find: "Find Moments"};
 const locked = f => !!(S.pro && S.pro.on && !(S.pro.pro && (S.pro.features || []).includes(f)));
 const proFree = () => !!(S.pro && S.pro.on && !S.pro.pro);
 const proAttr = (seg, v) => seg === "o_style" && !FREE_STYLES.includes(v) ? ' data-pro="styles"' : seg === "o_layout" && !FREE_LAYOUTS.includes(v) ? ' data-pro="facecam"' : "";
@@ -1756,12 +1825,13 @@ function proPrice() {
           perMonth: usd ? "$" + (c.yearly / 12).toFixed(2) : "₹" + Math.round(c.yearly / 12), save: Math.round((1 - c.yearly / (c.monthly * 12)) * 100),
           };
 }
-const PRO_FEATS = [["film", "ClipKontrast Studio", "Tracks, keyframes, colour, your own footage"], ["bolt", "Hype Edit and effects", "Punch-ins, transitions, sounds, looks in one click"],
+const PRO_FEATS = [["sparkle", "Find Moments", "Type the moment you want, get exactly that clip"], ["film", "ClipKontrast Studio", "Tracks, keyframes, colour, your own footage"], ["bolt", "Hype Edit and effects", "Punch-ins, transitions, sounds, looks in one click"],
   ["sparkle", "All 11 caption styles", "Neon, Comic, Karaoke, Box, Tall and more"], ["user", "Creator tag", "The streamer's handle and logo on every clip"],
   ["radio", "Live clipping", "Clips while the stream is still on"], ["send", "Connect accounts and auto-post", "Instagram, YouTube and TikTok, posted and scheduled"],
   ["money", "Pro-only campaigns on Earn", "Higher pay per 1,000 views"], ["folder", "Frame, timing and more", "Exact cuts, facecam size, unlimited creators, your library"]];
 // what each Pro thing does for the person, said at the moment they reach for it
 const PRO_PITCH = {
+  find: ["Get the exact moment you saw", "Type what happened, in your own words. Find Moments searches the speech, the chat, the chapters and the screen, and clips exactly that."],
   studio: ["Edit like a pro with ClipKontrast Studio", "Tracks, keyframes, colour and your own footage, on every clip."],
   hype_edit: ["One click, and the clip hits harder", "Hype Edit adds punch-ins, transitions, sounds and a look on the loudest moments."],
   styles: ["Make your clips stand out", "Neon, Comic, Karaoke, Box, Tall: captions people stop scrolling for."],
@@ -2587,11 +2657,12 @@ function setTab(t) {
 /* ============================================================ add bar */
 function drawAdd(variant) {
   const c = creator();
-  const liveMode = !c && addMode() === "live", big = variant === "hero";
+  const liveMode = !c && addMode() === "live", findMode = !c && addMode() === "find", big = variant === "hero";
   if (!$("#add")) return;                 // a page without the link box (the Library, a page being left)
   $("#add").innerHTML = `<form class="composer ${variant === "hero" ? "big" : "compact"}${liveMode ? " is-live" : ""}" id="addform">
     ${c ? "" : `<div class="modes" role="tablist" aria-label="What to clip">
-      <button type="button" role="tab" data-act="addmode" data-m="video" aria-selected="${!liveMode}">${ic("film")}Clip a video</button>
+      <button type="button" role="tab" data-act="addmode" data-m="video" aria-selected="${!liveMode && !findMode}">${ic("scissors")}Best clips</button>
+      <button type="button" role="tab" data-act="addmode" data-m="find" class="fm-tab" aria-selected="${findMode}">${ic("sparkle")}Find a moment${proFree() ? `<span class="fm-pro">PRO</span>` : ""}</button>
       <button type="button" role="tab" data-act="addmode" data-m="live" data-pro="live" aria-selected="${liveMode}"><span class="rdot"></span>Clip live</button>${big ? `
       <button type="button" data-act="pickfile">${ic("up")}Upload a file</button>` : ""}</div>`}
     ${liveMode ? `<div class="composer-input">${ic("radio")}<input id="liveurl" placeholder="Paste their channel link: youtube.com/@name, twitch.tv/name or kick.com/name" autocomplete="off" aria-label="Channel link" value="${esc(S.liveDraft || "")}">${big ? `<button class="btn primary live-go" id="liveGo"><span class="rdot"></span>Start live clipping</button>` : ""}</div>
@@ -2599,7 +2670,8 @@ function drawAdd(variant) {
       <div class="live-how"><span><b>1</b>Paste the channel of the streamer you clip</span><span><b>2</b>Press <b>Start live clipping</b></span><span><b>3</b>While they stream, clips are made by themselves. Keep the app open.</span></div>`
     : `<div class="composer-input">${ic("link")}<input id="url" placeholder="Paste a YouTube, Twitch or Kick video link" autocomplete="off" aria-label="Video link">${big ? `<button class="btn primary" id="goBtn">${ic("scissors")}Make clips</button>` : ""}</div>
     <div class="att" id="att"><div><div class="att-in" id="attIn"></div></div></div>
-    ${S.preRange && !c ? `<div class="prerange">${ic("scissors")}<span>Only the moment at <b>${hms(S.preRange.start)} – ${hms(S.preRange.end)}</b>${S.preRange.label ? ` · ${esc(S.preRange.label)}` : ""}</span><button type="button" class="rm" data-act="clearrange" aria-label="Clip the whole video instead">${ic("x")}</button></div>` : ""}`}
+    ${S.preRange && !c ? `<div class="prerange">${ic("scissors")}<span>Only the moment at <b>${hms(S.preRange.start)} – ${hms(S.preRange.end)}</b>${S.preRange.label ? ` · ${esc(S.preRange.label)}` : ""}</span><button type="button" class="rm" data-act="clearrange" aria-label="Clip the whole video instead">${ic("x")}</button></div>` : ""}
+    ${findMode ? findAsk() : ""}`}
     ${big ? quickPicks() + `<div class="hmore" id="hmore"${S.moreOpen ? "" : " hidden"}>` : ""}
     ${lookPanel(c)}
     <div class="composer-bar">
@@ -2664,7 +2736,7 @@ function setAddMode(m, url) {
   if (url !== undefined) S.liveDraft = url;
   if (S.view !== "overview" && S.view !== "library") return go("overview");
   drawAdd(S.view === "overview" ? "hero" : "compact");
-  (m === "live" ? $("#liveurl") : $("#url"))?.focus();
+  (m === "live" ? $("#liveurl") : m === "find" && ($("#url")?.value || att().links.length || att().files.length) ? $("#o_find") : $("#url"))?.focus();
 }
 /* A channel link pasted into "Clip a live stream": who it is, before anything starts. */
 let liveSeq = 0, liveTimer = 0;
@@ -3194,6 +3266,7 @@ function jobOptions() {
              hook_text:($("#o_hook_text")?.value || "").trim(), description_text:($("#o_desc_text")?.value || "").trim()};
   lsSet("ck_style", o.style); lsSet("ck_layout", o.layout); lsSet("ck_caps", o.captions ? "1" : "0"); lsSet("ck_zoom", o.zoom ? "1" : "0"); lsSet("ck_tight", o.tighten ? "1" : "0"); lsSet("ck_cam", o.cam_hint); lsSet("ck_wm", o.watermark);
   lsSet("ck_tag", o.tag ? "1" : "0"); lsSet("ck_tag_style", o.tag_style); lsSet("ck_tag_pos", o.tag_pos); lsSet("ck_tag_plats", o.tag_platforms.join(","));
+  if (addMode() === "find" && !creatorId()) o.find = (S.findDraft || "").trim();
   if (n("#o_from") !== null) o.range_start = n("#o_from") * 60;
   if (n("#o_to") !== null) o.range_end = n("#o_to") * 60;
   if (S.preRange && !creatorId()) {        // one moment: one or two clips from just that stretch
@@ -3298,7 +3371,9 @@ function drawAtt() {
   const b = $("#goBtn");
   if (b) { b.disabled = A.busy;
     const k = A.files.length + A.links.filter(l => l.state === "ok").length;
-    b.innerHTML = A.busy ? `${ic("up")}Sending…` : A.queued ? `${ic("clock")}Finding video…` : `${ic("scissors")}Make clips${k > 1 ? ` (${k})` : ""}`; }
+    const fm = addMode() === "find" && !creatorId();
+    b.innerHTML = A.busy ? `${ic("up")}Sending…` : A.queued ? `${ic("clock")}Finding video…` : fm ? `${ic("sparkle")}Find it${k > 1 ? ` (${k})` : ""}` : `${ic("scissors")}Make clips${k > 1 ? ` (${k})` : ""}`;
+    b.classList.toggle("fm-go", fm); }
 }
 
 async function lookUp(u) {
@@ -3341,6 +3416,12 @@ function onLink(input) {
   if (fullLink(u)) return takeLink(A, u, input);
   linkTimer = setTimeout(() => { if (input.value.trim() === u) takeLink(A, u, input); }, 900);   // other link shapes: take it once typing stops
 }
+document.addEventListener("input", e => { if (e.target.id === "o_find") { S.findDraft = e.target.value; $$(".fm-chip").forEach(c => c.classList.toggle("on", c.dataset.v.toLowerCase() === e.target.value.trim().toLowerCase())); } });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if (e.target.dataset && e.target.dataset.fmq) { e.preventDefault(); document.querySelector(`[data-act="fmrefine"][data-j="${e.target.dataset.fmq}"]`)?.click(); }
+  else if (e.target.id === "o_find" && !e.shiftKey) { e.preventDefault(); $("#goBtn")?.click(); }
+});
 document.addEventListener("input", e => { if (e.target.id === "url") onLink(e.target);
   if (e.target.id === "liveurl") livePreview(e.target.value);
   if (e.target.closest?.("#cform") && e.target.dataset.k && !/checkbox|radio/.test(e.target.type)) dirty(true); });
@@ -3430,6 +3511,10 @@ async function makeClips() {
     $("#url")?.focus();
     return;
   }
+  if (addMode() === "find" && !creatorId() && (S.findDraft || "").trim().length < 3) {
+    toast("Type the moment you want first: what happened, who was in it, a line someone said.", "bad");
+    $("#o_find")?.focus(); return;
+  }
   A.busy = true; drawAtt();
   let started = 0, failed = 0;
   const who = targetCreator(), opts = jobOptions();
@@ -3454,7 +3539,7 @@ async function makeClips() {
   A.busy = false; drawAtt();
   if (started) {
     S.preRange = null;
-    toast(`${started === 1 ? "Your video is" : started + " videos are"} being clipped now.`, "ok");
+    toast(opts.find ? `Looking for “${opts.find.slice(0, 50)}”. You'll pick the moments to clip.` : `${started === 1 ? "Your video is" : started + " videos are"} being clipped now.`, "ok");
     if (!failed && S.view === "overview") go(who ? "c:" + who : "library"); else tick();
   } else if (failed) toast("Nothing was started. The reason is shown on the video.", "bad");
 }
@@ -3537,9 +3622,72 @@ function jobHtml(j) {
         <button class="btn sm icon ghost" data-act="deljob" data-j="${j.id}" title="Delete" aria-label="Delete this video and its clips">${ic("trash")}</button>
         <label class="selck" title="Select this video and its clips"><input type="checkbox" data-sel="j:${j.id}" ${sel().has("j:" + j.id) ? "checked" : ""} aria-label="Select this video"></label>`}</div></div>
     ${busy ? `<div class="bar"><i style="width:${Math.round(j.progress * 100)}%"></i></div><p class="sub">${esc(j.stage)} · ${Math.round(j.progress * 100)}%</p>` : ""}
-    ${j.status === "done" && !j.clips.length ? `<p class="sub">${esc(j.stage)}</p>` : ""}
-    ${j.error && j.stage === "Stopped by you" ? `<p class="sub">${ic("stop")} Stopped by you.</p>` : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Report this</button></div>` : ""}${j.ai?.note ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}
+    ${j.status === "done" && !j.clips.length && !j.find ? `<p class="sub">${esc(j.stage)}</p>` : ""}
+    ${j.error && j.stage === "Stopped by you" ? `<p class="sub">${ic("stop")} Stopped by you.</p>` : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Report this</button></div>` : ""}${j.ai?.note && !j.find ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}
+    ${findHtml(j)}
     ${j.clips.length ? `<div class="grid">${j.clips.map(c => clipHtml(j, c)).join("")}${lockedHtml(j)}</div>` : ""}`;
+}
+/* ---- Find Moments: type the moment you want; the moments found are listed to pick from, then made into clips */
+const FM_CHIPS = [["😂", "Funny reactions"], ["🏆", "Clutch wins"], ["💥", "Epic fails"], ["🥹", "Emotional moments"], ["⚡", "High-energy scenes"]];
+const FM_TRIES = ["jab police ne pakda", "when he crashed the plane", "the moment she won the race"];
+function findAsk() {
+  const v = S.findDraft || "";
+  return `<div class="fm-ask">
+    <label class="fm-q" for="o_find">What happened?</label>
+    <div class="fm-box"><textarea id="o_find" rows="2" maxlength="200" placeholder="Say it how you'd say it: mizo doing the shark mission, jab police ne pakda, every clutch win" aria-label="The moment you want">${esc(v)}</textarea>
+      ${v ? `<button type="button" class="fm-clear" data-act="fmclear" aria-label="Clear">${ic("x")}</button>` : ""}</div>
+    <div class="fm-chips">${FM_CHIPS.map(([e, t]) => `<button type="button" class="fm-chip${v.toLowerCase() === t.toLowerCase() ? " on" : ""}" data-act="fmchip" data-v="${esc(t)}">${e} ${esc(t)}</button>`).join("")}</div>
+    <div class="fm-tries">${FM_TRIES.map(t => `<button type="button" data-act="fmchip" data-v="${esc(t)}">${ic("chat")}Try <b>“${esc(t)}”</b></button>`).join("")}</div>
+    <div class="fm-how"><span>${ic("chat")}<b>Said</b> the whole video</span><span>${ic("users")}<b>Chat</b> what viewers typed</span><span>${ic("folder")}<b>Chapters</b> and description</span><span>${ic("eye")}<b>Screen</b> checked by the AI</span></div>
+    ${proFree() ? `<p class="fm-free">${ic("crown")}Find Moments is Pro. The free plan gets one find a day to try it.</p>` : ""}
+  </div>`;
+}
+const fmSel = j => { S.fm = S.fm || {}; if (!S.fm[j.id]) S.fm[j.id] = new Set((j.moments || []).filter(m => m.picked && !m.clip).map(m => m.id)); return S.fm[j.id]; };
+function fmStep(j) {
+  const st = String(j.stage || "");
+  if (/transcript|heard|audio|speech model/i.test(st)) return "Hearing the whole video, so nothing is missed";
+  if (/^Finding/i.test(st)) return "Reading the speech, chat and chapters, and pinning down the moment";
+  return st;
+}
+function findHtml(j) {
+  const F = j.find, q = (F && F.query) || j.options?.find || "";
+  if (!q || j.kind === "live") return "";
+  const busy = j.status === "queued" || j.status === "running";
+  if (busy) return `<div class="fm-run"><span class="fm-spin"></span><div><b>Finding “${esc(q)}”</b><span>${esc(fmStep(j))}</span></div></div>`;
+  if (!F) return "";
+  const M = j.moments || [], off = F.offset || 0, base = F.base || 0, dur = Math.max(1, F.searched?.seconds || j.duration || 1);
+  const sel = fmSel(j), open = M.filter(m => !m.clip), n = [...sel].filter(id => open.some(m => m.id === id)).length;
+  const yid = j.source?.type === "url" ? ytId(j.source.url) : "";
+  const map = (F.map || []).length ? `<div class="fm-map" aria-hidden="true">${F.map.map(v => `<i style="height:${Math.round(8 + v * 92)}%${v > 0.6 ? ";background:var(--brand)" : v > 0.25 ? ";background:#6B7A2A" : ""}"></i>`).join("")}
+      ${M.map(m => `<span class="fm-pin${m.picked || m.clip ? " on" : ""}" style="left:${Math.min(99.5, Math.max(0.5, (m.start - base) / dur * 100)).toFixed(2)}%" title="${esc(hms(m.start + off))} · ${m.score}% sure"></span>`).join("")}</div>
+      <div class="fm-ticks"><span>0:00</span><span>${hms(dur / 2)}</span><span>${hms(dur)}</span></div>` : "";
+  const ev = m => { const e = m.evidence || {}; return [e.said ? `<span class="fm-ev"><b>SAID</b>“${esc(e.said.slice(0, 60))}”</span>` : "",
+      e.chat_n ? `<span class="fm-ev"><b>CHAT</b>${esc((e.chat[0] || "").slice(0, 24))}${e.chat_n > 1 ? ` ×${e.chat_n}` : ""}</span>` : "",
+      e.chapter ? `<span class="fm-ev"><b>CHAPTER</b>${esc(e.chapter)}</span>` : "", e.screen === "yes" ? `<span class="fm-ev"><b>SCREEN</b>${ic("check")}</span>` : ""].join(""); };
+  const row = m => { const c = m.clip ? j.clips.find(x => x.id === m.clip) : null, weak = m.score < 55 && !m.picked;
+    const st = c ? (c.status === "done" ? `<span class="fm-made">${ic("check")}Made</span>` : c.status === "error" ? `<span class="fm-made bad">Couldn't be made</span>` : `<span class="fm-made">${ic("clock")}Making…</span>`) : "";
+    return `<div class="fm-row${sel.has(m.id) && !c ? " sel" : ""}${weak ? " weak" : ""}">
+      ${c ? `<span class="fm-cb done">${ic("check")}</span>` : `<label class="fm-cb"><input type="checkbox" data-fmsel="${j.id}:${m.id}" ${sel.has(m.id) ? "checked" : ""} aria-label="Clip this moment"><span>${ic("check")}</span></label>`}
+      <div class="fm-main"><div class="fm-t">${esc(m.title || m.hook || "A moment")}</div>
+        <div class="fm-time">${hms(m.start + off)} → ${hms(m.end + off)} · ${Math.round(m.end - m.start)}s${weak ? " · only a mention, maybe not it" : ""}
+          ${yid ? `<a href="https://youtu.be/${yid}?t=${Math.max(0, Math.floor(m.start + off - 2))}" target="_blank" rel="noopener" class="fm-watch">${ic("play")}Watch</a>` : ""}</div>
+        <div class="fm-evs">${ev(m)}</div></div>
+      ${st || `<span class="fm-ring" style="--p:${m.score}" title="${m.score}% sure it's the moment you asked for"><b>${m.score}</b></span>`}</div>`; };
+  const head = M.length ? `<b>${M.filter(m => m.score >= 55 || m.picked).length || M.length} moment${(M.filter(m => m.score >= 55 || m.picked).length || M.length) === 1 ? "" : "s"} match “${esc(q)}”</b><span>Pick the ones to turn into clips</span>`
+    : `<b>Couldn't find “${esc(q)}” in this video</b><span>No random clips instead.</span>`;
+  const searched = F.searched || {}, what = [searched.seconds ? `the whole ${hms(searched.seconds)}` : "", searched.chat ? `${searched.chat.toLocaleString()} chat messages` : "",
+    searched.chapters ? `${searched.chapters} chapters` : "", searched.screen ? "the screen" : ""].filter(Boolean).join(", ");
+  return `<div class="fm-res${F.status === "searching" ? " busy" : ""}">
+    <div class="fm-head"><div>${head}</div>${F.status === "searching" ? `<span class="fm-again"><span class="fm-spin"></span>Looking again…</span>` : ""}</div>
+    ${what ? `<p class="fm-what">${ic("search")}Searched ${esc(what)}.</p>` : ""}
+    ${F.closest && M.length ? `<p class="fm-warn">${ic("warn")}Nothing matched for sure, so the closest one is picked. Watch it before you post.</p>` : ""}
+    ${!M.length && F.note ? `<p class="fm-warn">${ic("bulb")}${esc(F.note.replace(/^Couldn't find “[^”]*” in this video\.\s*/, ""))}</p>` : ""}
+    ${searched.ai === false ? `<p class="fm-what">${ic("warn")}No AI was answering, so this was found from the words, chat and chapters only. Add an AI key in Settings for sharper results.</p>` : ""}
+    ${map}
+    ${M.length ? `<div class="fm-list">${M.map(row).join("")}</div>` : ""}
+    <div class="fm-foot"><div class="fm-refine">${ic("search")}<input id="fmq-${j.id}" maxlength="200" placeholder="${M.length ? "Not it? Add a detail: when the shark eats the boat" : "Try other words: the mission's name, a line someone said"}" aria-label="Look again" data-fmq="${j.id}"><button type="button" class="btn sm" data-act="fmrefine" data-j="${j.id}">Look again</button></div>
+      ${open.length ? `<button type="button" class="btn primary" data-act="fmmake" data-j="${j.id}" ${n ? "" : "disabled"}>${ic("scissors")}Make ${n || ""} clip${n === 1 ? "" : "s"}</button>` : ""}</div>
+  </div>`;
 }
 // On the free plan: the good moments the AI found past the 5th clip, shown as locked cards (nothing is made from them).
 // The count is real: the engine keeps them in j.locked. A click opens the upgrade card.
@@ -4471,6 +4619,11 @@ document.addEventListener("change", async e => {
   }
   if (t.id === "auto_reports") { try { await send("/api/settings", {auto_reports: t.checked}, "PUT"); toast(t.checked ? "Problems will be reported by themselves. Thank you!" : "Automatic reports are off.", "ok"); } catch (err) { toast(err.message, "bad"); t.checked = !t.checked; } return; }
   if (t.id === "ai_provider") { $("#ai_models").innerHTML = ""; if (S.ai && t.value !== S.ai.provider) { $("#ai_model").value = ""; $("#ai_base").value = ""; } return aiHints(); }
+  if (t.dataset.fmsel) {                    // Find Moments: ticking the moments to clip
+    const [jid, mid] = t.dataset.fmsel.split(":"), j = jobOf(jid); if (!j) return;
+    const st = fmSel(j); if (t.checked) st.add(mid); else st.delete(mid);
+    return render();
+  }
   if (t.dataset.sel) {
     const k = t.dataset.sel;
     if (t.checked) sel().add(k); else sel().delete(k);
@@ -4646,6 +4799,24 @@ document.addEventListener("click", async e => {
       if (!typed) return;
       await send("/api/account/delete", {confirm: typed});
       location.href = "/"; return;
+    }
+    if (a === "fmchip") { S.findDraft = d.v; const t = $("#o_find"); if (t) t.value = d.v; return drawAdd(S.view === "overview" ? "hero" : "compact"); }
+    if (a === "fmclear") { S.findDraft = ""; return drawAdd(S.view === "overview" ? "hero" : "compact"); }
+    if (a === "fmmake") {
+      const j = jobOf(d.j); if (!j) return;
+      const ids = [...fmSel(j)].filter(id => (j.moments || []).some(m => m.id === id && !m.clip));
+      if (!ids.length) return toast("Tick at least one moment to clip.", "bad");
+      b.disabled = true;
+      try { const r = await send(`/api/jobs/${d.j}/moments`, {ids}); S.fm[d.j] = new Set(); toast(`Making ${r.made.length} clip${r.made.length === 1 ? "" : "s"}. They show up below.`, "ok"); }
+      catch (e) { if (!e.pro) toast(e.message, "bad"); b.disabled = false; }
+      return tick();
+    }
+    if (a === "fmrefine") {
+      const inp = $("#fmq-" + d.j), q = (inp?.value || "").trim();
+      if (q.length < 3) { inp?.focus(); return toast("Say a little more about the moment (a few words).", "bad"); }
+      try { await send(`/api/jobs/${d.j}/find`, {query: q}); S.fm && delete S.fm[d.j]; toast(`Looking again for “${q.slice(0, 50)}”…`, "ok"); }
+      catch (e) { if (!e.pro) toast(e.message, "bad"); }
+      return tick();
     }
     if (a === "stopjob") {
       if (!await ask("Stop making this video?", "Clips already made stay. The rest won't be made; you can re-make any of them later.", "Stop", true)) return;

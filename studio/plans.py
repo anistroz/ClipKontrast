@@ -29,10 +29,12 @@ FEATURES = {
     "tag": "The creator tag: the streamer's handle and logo on every clip",
     "frame": "Frame and timing: the facecam size, drawing the webcam and the game, and exact start and end times",
     "creators": "Unlimited creators (3 on the free plan)",
+    "find": "Find Moments: type the moment you want and get clips of exactly that (one a day on the free plan)",
 }
 PRO = tuple(FEATURES)
 # made Pro after licences were already given out: a Pro licence from before has every one of them too
-ADDED_LATER = ("tag", "frame", "creators")
+ADDED_LATER = ("tag", "frame", "creators", "find")
+FREE_FINDS_PER_DAY = 1         # Find Moments on the free plan: one search a day, to try it
 
 # the parts of an edit that are Pro (cutting words, fixing captions, moving text and the volume stay free)
 PRO_EDIT_KEYS = {"fx": "hype_edit", "sfx": "hype_edit", "punch": "hype_edit", "look": "hype_edit", "hook_fx": "hype_edit",
