@@ -21,6 +21,7 @@
 <script src="/assets/openapp.js?v=1" defer></script>
 <script src="/assets/creators.js?v=10" defer></script>
 <script src="/assets/badges.js?v=1"></script>
+<script src="/assets/sitenav.js?v=1"></script>
 <style>
 :root{--brand:#C6F432;--brand-hi:#D4FA5A;--ink:#1A2100;--soft:#F5FDE0;--line-b:#E3F7A8;--deep:#4E6B00;
   --frame:#1E1612;--frame-2:#2C221D;--frame-3:#382B25;--frame-line:rgba(255,255,255,.09);--frame-text:#F4EEEA;--frame-dim:#A99A91;
@@ -61,43 +62,8 @@ section{padding:80px 0;position:relative}
 @keyframes slide{to{transform:translateX(-50%)}}
 
 /* nav */
-/* header: a floating dark pill, like the launch page's. It sits over the top of the hero (which starts 74px higher). */
-header.nav{position:sticky;top:0;z-index:30;padding-top:14px;margin-bottom:-76px;pointer-events:none}
-header.nav .wrap{pointer-events:auto;display:flex;align-items:center;gap:14px;height:62px;width:calc(100% - 48px);max-width:1112px;margin:0 auto;padding:0 9px 0 20px;
-  border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(21,16,13,.88);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
-  box-shadow:0 12px 40px -14px rgba(0,0,0,.45);transition:box-shadow .2s ease}
-header.nav.stuck .wrap{box-shadow:0 16px 44px -12px rgba(0,0,0,.55)}
-header.nav img{height:30px;display:block}
-header.nav nav{display:flex;gap:2px;margin-left:10px;font-size:14.5px;font-weight:500}
-header.nav nav a{white-space:nowrap;text-decoration:none;color:#B9ABA2;padding:8px 13px;border-radius:999px;transition:color .15s ease,background-color .15s ease}
-header.nav nav a:hover{color:#fff;background:rgba(255,255,255,.07)}
-header.nav nav a.on{color:#C6F432;background:rgba(198,244,50,.1)}
-header.nav .sp{flex:1}
-header.nav .who{display:flex;padding:4px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.28);flex:none}
-header.nav .who a{text-decoration:none;font-size:13.5px;font-weight:600;padding:7px 14px;border-radius:999px;color:#B9ABA2;display:flex;align-items:center;gap:7px;white-space:nowrap}
-header.nav .who a:hover{color:#fff}
-header.nav .who a i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.6}
-header.nav .who a.on{background:rgba(198,244,50,.14);color:#C6F432;box-shadow:inset 0 0 0 1px rgba(198,244,50,.35)}
-header.nav .who a.on i{opacity:1;box-shadow:0 0 10px #C6F432}
-header.nav .right{display:flex;align-items:center;gap:6px;flex:none;white-space:nowrap}
-header.nav .signin{text-decoration:none;font-weight:500;font-size:14.5px;color:#F4EEEA;padding:8px 12px;border-radius:999px;transition:background-color .15s ease}
-header.nav .signin:hover{background:rgba(255,255,255,.07)}
-header.nav .btn{height:44px;border-radius:999px}
-header.nav .btn.primary{box-shadow:0 10px 30px -8px rgba(198,244,50,.55)}
-@media (max-width:1180px){header.nav nav a{padding:8px 10px}header.nav nav .nv-x{display:none}}
-@media (max-width:1060px){header.nav nav{display:none!important}header.nav .menu-btn{display:inline-flex}}
-/* an admin has one more link on the right: the section links go to the menu sooner */
-@media (max-width:1500px){header.nav.more nav{display:none!important}header.nav.more .menu-btn{display:inline-flex}}
-@media (max-width:900px){header.nav.more .right .signin{display:none}}
-@media (max-width:760px){header.nav .wrap{padding-left:14px;gap:8px;width:calc(100% - 32px)}header.nav img{height:26px}header.nav .who a{padding:7px 10px;font-size:13px}header.nav .who .long{display:none}header.nav .right .signin{display:none}}
-.menu-btn{display:none;width:44px;height:44px;border:1px solid rgba(255,255,255,.14);border-radius:50%;background:transparent;flex-direction:column;justify-content:center;align-items:center;gap:5px;cursor:pointer;flex:none}
-.menu-btn span{display:block;width:16px;height:2px;border-radius:2px;background:#fff;transition:transform .2s ease}
-.menu-btn[aria-expanded="true"] span:first-child{transform:translateY(3.5px) rotate(45deg)}.menu-btn[aria-expanded="true"] span:last-child{transform:translateY(-3.5px) rotate(-45deg)}
-.mnav{pointer-events:auto;position:absolute;left:16px;right:16px;top:84px;max-width:1112px;margin:0 auto;max-height:calc(100vh - 100px);overflow:auto;border-radius:22px;border:1px solid rgba(255,255,255,.12);background:#15100D;padding:6px 20px 18px;display:grid;box-shadow:0 20px 50px -12px rgba(0,0,0,.5)}
-.mnav[hidden]{display:none}
-.mnav > a{padding:14px 2px;border-bottom:1px solid rgba(255,255,255,.08);text-decoration:none;color:#F4EEEA;font-weight:550;font-size:17px}
-.mnav-auth{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
-.mnav-auth .btn{height:48px;border-radius:999px;justify-content:center}
+/* the top bar's look and fitting are in /assets/sitenav.js (shared with /launch and the clip maker); here it floats over the top of the hero */
+header.nav{margin-bottom:-76px;z-index:30}
 .badge-new{font-size:10px;font-weight:700;background:var(--brand);color:var(--ink);padding:2px 6px;border-radius:999px;margin-left:4px;vertical-align:2px}
 
 /* hero */
@@ -549,7 +515,6 @@ footer.site .fbottom{display:flex;justify-content:space-between;gap:12px;flex-wr
   .hero{padding-top:120px}
   .checks,.steps,.row2{grid-template-columns:1fr}
   .camps{grid-template-columns:1fr}
-  header.nav .right{display:none}
   .chip.c1,.chip.c3{display:none}.chip.c2{right:-2%;top:52%}
   .paths{grid-template-columns:1fr}
   .reel3{gap:8px}.reel3 .ph{border-width:4px;border-radius:16px}.reel3 figure.mid{transform:translateY(-14px)}
@@ -773,19 +738,6 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
 .lb.week .lb-row{grid-template-columns:44px minmax(0,1fr) auto 110px 90px}
 @media (max-width:900px){.lvbox{grid-template-columns:1fr}.lvbadges{justify-content:flex-start}.bgrid,.ladder{grid-template-columns:repeat(2,1fr)}.lb.week .lb-row{grid-template-columns:36px minmax(0,1fr) auto 80px}.lb.week .hide-s{display:none}}
 /* India or Global: the switch in the header and what only the global version shows */
-header.nav .rg{position:relative;flex:none}
-header.nav .rg>button{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.28);color:#E9E0DA;font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
-header.nav .rg>button:hover{color:#fff;border-color:rgba(255,255,255,.24)}
-header.nav .rg>button svg{width:16px;height:16px;fill:currentColor;opacity:.85}
-header.nav .rg-menu{position:absolute;right:0;top:44px;min-width:230px;background:#1E1612;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:6px;box-shadow:0 20px 50px rgba(0,0,0,.45);z-index:60}
-header.nav .rg-menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:0;background:none;color:#F4EEEA;font-family:inherit;cursor:pointer}
-header.nav .rg-menu button:hover{background:rgba(255,255,255,.06)}
-header.nav .rg-menu button b{font-size:14px}header.nav .rg-menu button span{font-size:12px;color:#A99A91}
-header.nav .rg-menu button.on b:after{content:" ✓";color:#C6F432}
-@media (max-width:1060px){header.nav .rg>button{padding:0 9px}header.nav .rg>button .rgl{display:none}}
-@media (max-width:760px){header.nav .rg{display:none}}   /* on a phone it is in the menu and the footer */
-.mnav-rg{display:flex;gap:8px;padding:12px 0 4px}.mnav-rg button{flex:1;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:none;color:#F4EEEA;font:600 14px inherit;font-family:inherit}
-.mnav-rg button.on{background:rgba(198,244,50,.14);color:#C6F432;border-color:rgba(198,244,50,.4)}
 .nf-rg{display:inline-flex;gap:6px;align-items:center}.nf-rg button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.nf-rg button.on{color:#C6F432;text-decoration:none;font-weight:600}
 .gwait{margin-top:36px;display:grid;grid-template-columns:1.25fr 1fr;gap:0;border-radius:var(--r-lg);overflow:hidden;background:var(--frame);color:var(--frame-text);border:1px solid var(--frame-3)}
 .gwait-l{padding:40px 40px 36px}.gwait-l .kicker{color:var(--brand)}
@@ -807,12 +759,12 @@ header.nav .rg-menu button.on b:after{content:" ✓";color:#C6F432}
 <body>
 <header class="nav" id="nav"><div class="wrap">
   <a href="/" aria-label="ClipKontrast home"><img src="/brand/logo-light.svg" alt="ClipKontrast"></a>
+  <div class="who" role="navigation" aria-label="Who you are"><a class="on" href="/earn" aria-current="page"><i></i><span><span class="long">For </span>Clippers</span></a><a href="/launch"><i></i><span><span class="long">For </span>Brands</span></a></div>
   <nav aria-label="Sections">
     <a href="#how">How it works</a><a href="#campaigns">Campaigns</a><a class="nv-x" href="#leaderboard">Leaderboard</a><a href="#faq">FAQ</a><a href="/pro">Pro</a>
   </nav>
   <span class="sp"></span>
   <div class="rg" id="rg"></div>
-  <div class="who" role="navigation" aria-label="Who you are"><a class="on" href="/earn" aria-current="page"><i></i><span><span class="long">For </span>Clippers</span></a><a href="/launch"><i></i><span><span class="long">For </span>Brands</span></a></div>
   <div class="right" id="navRight">
     <a class="signin" href="/login?next=%2Fearn">Sign in</a>
     <a class="btn primary" href="/signup?next=%2Fearn%23me">Start earning</a>

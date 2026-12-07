@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <script src="/assets/creators.js?v=10" defer></script>
+<script src="/assets/sitenav.js?v=1"></script>
 <style>
 :root{--lime:#C6F432;--lime-hi:#D9FF5C;--ink:#1A2100;--bg:#0D0A08;--bg2:#15100D;--card:#1B1511;--card2:#231B16;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
   --text:#F5EFEA;--dim:#B3A69D;--faint:#7E7169;--good:#3DDC84;--bad:#FF6B6B;--r:16px;--ease:cubic-bezier(.2,.7,.2,1)}
@@ -40,31 +41,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn.primary:hover{background:var(--lime-hi);transform:translateY(-1px);box-shadow:0 14px 48px -8px rgba(198,244,50,.7)}
 .btn svg{width:16px;height:16px;fill:currentColor}
 .btn.sm{height:40px;padding:0 16px;font-size:14px}
-/* nav */
-header{position:sticky;top:14px;z-index:40;margin-top:14px}
-.navbar{display:flex;align-items:center;gap:18px;height:62px;padding:0 10px 0 20px;border-radius:999px;border:1px solid var(--line2);
-  background:rgba(21,16,13,.72);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3)}
-.navbar .logo img{height:30px;display:block}
-.navbar nav{display:flex;gap:4px;margin-left:12px}
-.navbar nav a{text-decoration:none;font-size:14.5px;font-weight:500;color:var(--dim);padding:8px 14px;border-radius:999px;white-space:nowrap}
-/* the bar never wraps a link onto two lines: on narrower screens the switch shrinks to its globe and links make way */
-@media (max-width:1400px){.navbar nav a{padding:8px 10px}.rgb .rgl{display:none}.rgb{padding:0 9px}}
-@media (max-width:1359px){.navbar nav a[href="#handled"]{display:none}}
-@media (max-width:1280px){.navbar .who .long{display:none}}
-/* the bar holds more than the 1,160px column (region, both audiences, the button): on wide screens it reaches 80px past each side */
-@media (min-width:1360px){header{margin-left:-80px;margin-right:-80px}}
-@media (max-width:1120px){.navbar nav{display:none}}
-.navbar nav a:hover{color:var(--text);background:rgba(255,255,255,.06)}
-.navbar .sp{flex:1}
-.rgb{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:none;color:var(--dim);font:600 13px inherit;font-family:inherit;cursor:pointer;flex:none}
-.rgb:hover{color:var(--text)}.rgb svg{width:16px;height:16px;fill:currentColor}
+/* the top bar's look and fitting are in /assets/sitenav.js (shared with /earn and the clip maker) */
 .rgf button{background:none;border:0;padding:0;color:var(--dim);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;margin-left:6px}.rgf button.on{color:var(--text);text-decoration:none;font-weight:600}
-@media (max-width:640px){.rgb .rgl{display:none}.rgb{padding:0 9px}}
-.who{display:flex;padding:4px;border-radius:999px;border:1px solid var(--line2);background:rgba(0,0,0,.25)}
-.who a{text-decoration:none;font-size:13.5px;font-weight:600;padding:7px 14px;border-radius:999px;color:var(--dim);display:flex;align-items:center;gap:7px;white-space:nowrap}
-.who a i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.6}
-.who a.on{background:rgba(198,244,50,.14);color:var(--lime);box-shadow:inset 0 0 0 1px rgba(198,244,50,.35)}
-.who a.on i{opacity:1;box-shadow:0 0 10px var(--lime)}
 /* hero */
 .hero{position:relative;text-align:center;padding:84px 0 70px;isolation:isolate}
 /* the hero's glow and grid span the whole screen (inside the hero's box their edges showed as a lighter panel) */
@@ -251,24 +229,26 @@ footer{padding:50px 0 40px;color:var(--faint);font-size:14px;display:flex;justif
 footer a{color:var(--dim);text-decoration:none;margin-left:18px}
 .js .reveal{opacity:0;transform:translateY(18px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
 .js .reveal.in{opacity:1;transform:none}
-@media (max-width:980px){.steps{grid-template-columns:1fr 1fr}.inc,.launch,.live,.stage{grid-template-columns:1fr}.calc{position:static}.navbar nav{display:none}
+@media (max-width:980px){.steps{grid-template-columns:1fr 1fr}.inc,.launch,.live,.stage{grid-template-columns:1fr}.calc{position:static}
   .vs{grid-template-columns:1fr}.vs .mid{display:none}.live-r{min-height:220px}}
 @media (max-width:640px){.wrap{padding:0 16px}.reel{margin:10px -16px 0}.stats{grid-template-columns:1fr 1fr}.stats div:nth-child(3){border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}
-  .steps,.list,.row{grid-template-columns:1fr}.who a{padding:7px 11px;font-size:13px}.who .long{display:none}.navbar{padding-left:14px}.navbar .logo img{height:26px}.hide-s{display:none}
+  .steps,.list,.row{grid-template-columns:1fr}.hide-s{display:none}
   .hero{padding:56px 0 30px}section{padding-top:72px}form.card,.calc,.inc-card,.live-l,.stage{padding:22px}
   .reel{height:300px}.clip{width:130px;border-radius:16px}.dots{margin:0 10px 22px}.orb.ck{width:200px;height:200px}.orbw{height:220px;margin-bottom:12px}.pillbar{display:none}}
 </style>
 </head>
 <body>
+<header class="nav" id="nav"><div class="wrap">
+  <a class="logo" href="/" aria-label="ClipKontrast home"><img src="/brand/logo-light.svg" alt="ClipKontrast"></a>
+  <div class="who" role="navigation" aria-label="Who you are"><a href="/earn" data-menu="For clippers: earn by clipping"><i></i><span><span class="long">For </span>Clippers</span></a><a class="on" href="/launch" aria-current="page"><i></i><span><span class="long">For </span>Brands</span></a></div>
+  <nav aria-label="Sections"><a href="#creators">Results</a><a href="#how">How it works</a><a href="#handled">What we handle</a><a href="#faq">FAQ</a></nav>
+  <span class="sp"></span>
+  <div class="rg"><button type="button" id="rgb" title="India or Global"></button></div>
+  <div class="right"><a class="btn primary" href="#start">Launch a campaign</a></div>
+  <button class="menu-btn" type="button" data-navmenu aria-label="Menu" aria-expanded="false" aria-controls="mnav"><span></span><span></span></button>
+</div>
+<div class="mnav" id="mnav" data-auto data-region hidden></div></header>
 <div class="wrap">
-  <header><div class="navbar">
-    <a class="logo" href="/" aria-label="ClipKontrast home"><img src="/brand/logo-light.svg" alt="ClipKontrast"></a>
-    <nav aria-label="Sections"><a href="#creators">Results</a><a href="#how">How it works</a><a href="#handled">What we handle</a><a href="#faq">FAQ</a></nav>
-    <span class="sp"></span>
-    <button class="rgb" type="button" id="rgb" title="India or Global"></button>
-    <div class="who" role="navigation" aria-label="Who you are"><a href="/earn"><i></i><span><span class="long">For </span>Clippers</span></a><a class="on" href="/launch" aria-current="page"><i></i><span><span class="long">For Creators &amp; </span>Brands</span></a></div>
-    <a class="btn sm hide-s talk" href="#start" hidden>Talk to us</a><a class="btn sm primary hide-s" href="#start">Launch a campaign</a>
-  </div></header>
 
   <section class="hero" style="padding-top:84px">
     <div class="proof reveal" id="proof" hidden><span class="pmark" aria-hidden="true"><svg viewBox="0 0 256 256"><path d="M232,208a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V48a8,8,0,0,1,16,0v94.37L90.73,98a8,8,0,0,1,10.07-.38l58.81,44.11L218.73,90a8,8,0,1,1,10.54,12l-64,56a8,8,0,0,1-10.07.38L96.39,114.29,40,163.63V200H224A8,8,0,0,1,232,208Z"/></svg></span>
@@ -438,6 +418,12 @@ $("#rgb").title = G ? "Showing the global version (US dollars). Switch to India"
 $("#rgb").addEventListener("click", () => goRegion(G ? "in" : "global"));
 $("#rgf").innerHTML = [["in", "India"], ["global", "Global"]].map(([r, l]) => `<button type="button" class="${(r === "global") === G ? "on" : ""}" data-r="${r}">${l}</button>`).join(" · ");
 $("#rgf").addEventListener("click", e => { const b = e.target.closest("button"); if (b && (b.dataset.r === "global") !== G) goRegion(b.dataset.r); });
+// the phone menu (filled by /assets/sitenav.js from the bar) gets the same India · Global choice
+document.addEventListener("sitenav:menu", e => {
+  const box = e.detail.querySelector("[data-mnav-rg]"); if (!box) return;
+  box.innerHTML = [["in", "India"], ["global", "Global"]].map(([r, l]) => `<button type="button" class="${(r === "global") === G ? "on" : ""}" data-r="${r}">${l}</button>`).join("");
+  box.addEventListener("click", ev => { const b = ev.target.closest("button"); if (b && (b.dataset.r === "global") !== G) goRegion(b.dataset.r); });
+});
 const shortG = n => n >= 1e9 ? (n / 1e9).toFixed(1).replace(/\.0$/, "") + "B" : n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n || 0));
 const usd = n => "$" + (n >= 1e5 ? shortG(n) : Math.round(Number(n) || 0).toLocaleString("en-US"));
 // a budget or rate the visitor types (dollars on the global version)
