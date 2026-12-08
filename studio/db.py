@@ -309,6 +309,17 @@ earn_payouts = sa.Table(                                                      # 
     sa.Column("admin_id", sa.String(40), nullable=False, server_default=""),
 )
 
+earn_stories = sa.Table(                                                      # a paid clipper's own video about how it went
+    "earn_stories", meta,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("user_id", sa.String(40), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+    sa.Column("video_url", sa.String(400), nullable=False),
+    sa.Column("line", sa.String(140), nullable=False, server_default=""),
+    sa.Column("consent", sa.Boolean, nullable=False, server_default=sa.false()),   # may be shown on the website and social media
+    sa.Column("status", sa.String(10), nullable=False, server_default="new", index=True),   # new | featured | hidden
+    sa.Column("created_at", sa.Float, nullable=False),
+    sa.Column("reviewed_at", sa.Float),
+)
 
 def init():
     meta.create_all(engine)

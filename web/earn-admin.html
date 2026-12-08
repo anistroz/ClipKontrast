@@ -189,6 +189,7 @@ const TABS = {overview: ["Overview", "home", "Campaigns, clips waiting for revie
   review: ["Review clips", "check", "Check each clip, set its views, then approve or reject it"],
   clippers: ["Clippers", "users", "Everyone who signed up: payout details, account handles and campaigns"],
   levels: ["Premium clippers", "check", "Who applied for premium campaigns: look at their page, recording and best edit, then approve them at a level"],
+  stories: ["Clipper stories", "users", "Videos clippers sent after a payout, in their own words: feature the ones they agreed to show on the Earn page"],
   payouts: ["Payouts", "money", "What each clipper is owed, and the record of what was sent"],
   requests: ["Campaign requests", "flag", "Creators, brands and agencies who asked to launch a campaign (clipkontrast.com/launch)"],
   bugs: ["Bug reports", "bug", "Problems people reported from the app and the website, with what their app sent along"],
@@ -664,6 +665,24 @@ function drawLevels() {
       <p class="hint" style="margin-top:10px">Look at average views more than followers. The recording should show views mostly from the Shorts/Reels feed and from India. A clipper hears your decision by email and on their Earn page.</p>`
       : `<div class="empty"><b>${st === "pending" ? "No applications waiting" : "Nobody here"}</b>Clippers apply from their Earn page (Level &amp; badges). Turn on Premium on a campaign to open it to approved clippers only.</div>`}`;
 }
+// ---------------------------------------------------------------- clippers' stories (optional, after a payout)
+const inrA = n => "₹" + Number(n || 0).toLocaleString("en-IN", {maximumFractionDigits: 2});
+function drawStories() {
+  const L = S.stories; if (!L) return "Loading…";
+  const st = S.sStatus || "new", names = {new: "New", featured: "On the Earn page", hidden: "Hidden", all: "All"};
+  const items = L.filter(x => st === "all" || x.status === st), n = k => L.filter(x => x.status === k).length;
+  return `<div class="filters"><div class="seg">${Object.keys(names).map(k => `<button class="${st === k ? "on" : ""}" data-act="sstatus" data-s="${k}">${names[k]}<span class="c">${k === "all" ? L.length : n(k)}</span></button>`).join("")}</div>
+      <span style="color:var(--faint);font-size:13px">Only stories whose clipper ticked "can show" can go on the Earn page. The rest are feedback for you.</span></div>
+    ${items.length ? `<div class="card" style="margin-top:0;padding:0;overflow:auto"><table><thead><tr><th>Clipper</th><th class="num">Earned</th><th>Story</th><th>Can show</th><th></th></tr></thead><tbody>
+      ${items.map(x => `<tr><td><b>${esc(x.name)}</b><div style="color:var(--faint);font-size:12px">${esc(x.handle || "")}${x.handle ? " · " : ""}${esc(x.email)} · ${esc(ago(x.created_at))}</div></td>
+        <td class="num">${inrA(x.earned)}</td>
+        <td>${x.line ? `“${esc(x.line)}” · ` : ""}<a href="${esc(safeUrl(x.video_url))}" target="_blank" rel="noopener noreferrer">▶ Watch</a></td>
+        <td>${x.consent ? "✓ Yes" : `<span style="color:var(--faint)">No, team only</span>`}</td>
+        <td><div style="display:flex;gap:6px;flex-wrap:wrap">${x.status === "featured" ? `<button class="btn xs" data-act="sset" data-id="${x.id}" data-s="hidden">Take off the Earn page</button>`
+          : `${x.consent ? `<button class="btn xs primary" data-act="sset" data-id="${x.id}" data-s="featured">Feature</button>` : ""}${x.status !== "hidden" ? `<button class="btn xs" data-act="sset" data-id="${x.id}" data-s="hidden">Hide</button>` : `<button class="btn xs" data-act="sset" data-id="${x.id}" data-s="new">Move back to new</button>`}`}</div></td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="empty"><b>${st === "new" ? "No new stories" : "Nothing here"}</b>After a payout, clippers see a card on their Earn page and can send a short video about how it went. It's optional and never tied to their money.</div>`}`;
+}
+async function loadStories() { S.stories = (await api("/api/admin/earn/stories")).stories; }
 async function loadLevels() { S.levels = await api(`/api/admin/earn/levels?status=${S.lStatus === "all" ? "" : (S.lStatus || "pending")}`); }
 
 function drawBugs() {
@@ -696,7 +715,7 @@ function drawBugs() {
 // ---------------------------------------------------------------- drawing and loading
 function draw() {
   nav();
-  $("#view").innerHTML = !S.sum ? "Loading…" : {overview: drawOverview, campaigns: drawCampaigns, review: drawReview, clippers: drawClippers, payouts: drawPayouts, requests: drawRequests, bugs: drawBugs, levels: drawLevels, settings: drawSettings}[S.tab]();
+  $("#view").innerHTML = !S.sum ? "Loading…" : {overview: drawOverview, campaigns: drawCampaigns, review: drawReview, clippers: drawClippers, payouts: drawPayouts, requests: drawRequests, bugs: drawBugs, levels: drawLevels, stories: drawStories, settings: drawSettings}[S.tab]();
 }
 async function loadQueue() { S.queue = await api(`/api/admin/earn/submissions?status=${S.qStatus === "all" ? "" : S.qStatus}&campaign=${encodeURIComponent(S.qCamp)}&q=${encodeURIComponent(S.q)}`); }
 async function load() {
@@ -704,6 +723,7 @@ async function load() {
   if (S.tab === "review") await loadQueue();
   if (S.tab === "payouts") S.owed = await api("/api/admin/earn/owed");
   if (S.tab === "levels") await loadLevels();
+  if (S.tab === "stories") await loadStories();
   if (S.tab === "clippers") S.clippers = (await api("/api/admin/earn/clippers")).clippers;
   if (S.tab === "requests") S.reqs = await api("/api/admin/earn/requests");
   else if (!S.reqs) api("/api/admin/earn/requests").then(r => { S.reqs = r; nav(); }).catch(() => {});
@@ -726,6 +746,8 @@ document.addEventListener("click", async e => {
     if (act === "ccsv") { clippersCsv(clippersShown()); toast("CSV downloaded."); return; }
     if (act === "rstatus") { S.rStatus = a.dataset.s; draw(); return; }
     if (act === "lstatus") { S.lStatus = a.dataset.s; await loadLevels(); draw(); return; }
+    if (act === "sstatus") { S.sStatus = a.dataset.s; draw(); return; }
+    if (act === "sset") { await api(`/api/admin/earn/stories/${a.dataset.id}`, {method: "POST", body: {status: a.dataset.s}}); await loadStories(); draw(); toast(a.dataset.s === "featured" ? "It's on the Earn page now." : "Saved."); return; }
     if (act === "lapprove" || act === "lset") {
       const note = act === "lset" ? (prompt("Why? The clipper sees this (optional).", "") || "") : "";
       await api(`/api/admin/earn/levels/${encodeURIComponent(a.dataset.uid)}`, {method: "POST", body: {action: act === "lapprove" ? "approve" : "level", level: a.dataset.level, note}});

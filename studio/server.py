@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 
 from . import admin as admins
 from . import account, billing, geo, license, load, plans, pro
-from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, earn, jobs, levels, library, live, media, moments, posting,
+from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, earn, jobs, levels, library, live, media, moments, posting, stories,
                profiles, render, safe, transcribe, usage, whisper)
 
 from . import tools as _tools  # noqa: E402
@@ -2440,7 +2440,7 @@ def _earn(fn, *a, **k):
     """Runs an Earn action; problems the person can fix come back as a plain message."""
     try:
         out = fn(*a, **k)
-    except (earn.EarnError, levels.LevelError) as e:
+    except (earn.EarnError, levels.LevelError, stories.StoryError) as e:
         raise HTTPException(400, str(e))
     if fn in (earn.save_campaign, earn.delete_campaign, earn.set_order, earn.save_cover):
         _APP_FEED.clear()                    # what the app shows follows the admin's change at once
@@ -2894,6 +2894,52 @@ def earn_proof_file(request: Request, sid: int):
     u = _me(request)
     p = _earn(earn.proof_path, sid, u.id, bool(u.is_admin))
     return FileResponse(p, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=300"})
+
+
+# ---------------------------------------------------------------- clippers' stories (studio/stories.py): optional, after a payout
+@app.post("/api/earn/stories")
+def earn_story(request: Request, body: dict = Body(...)):
+    _need_verified()
+    uid = _me(request).id
+    try:
+        auth.throttle("earn-story:" + uid, 10, 86400)
+    except auth.AuthError:
+        raise HTTPException(429, "That's a lot of stories for one day. Try again tomorrow.")
+    return _earn(stories.submit, uid, body)
+
+
+@app.delete("/api/earn/stories/{sid}")
+def earn_story_remove(request: Request, sid: int):
+    _earn(stories.remove, _me(request).id, sid)
+    _STORIES.clear()
+    return {"ok": True}
+
+
+_STORIES: dict = {}
+
+
+@app.get("/api/earn/public/stories")
+def earn_public_stories():
+    """Stories clippers agreed to show and an admin featured. The same for everyone, kept a minute."""
+    hit = _STORIES.get("v")
+    if not hit or time.time() - hit[0] > 60:
+        hit = (time.time(), stories.public())
+        _STORIES["v"] = hit
+    return {"stories": hit[1]}
+
+
+@app.get("/api/admin/earn/stories")
+def earn_admin_stories(request: Request, status: str = ""):
+    _admin(request)
+    return {"stories": stories.admin_list(status)}
+
+
+@app.post("/api/admin/earn/stories/{sid}")
+def earn_admin_story(request: Request, sid: int, body: dict = Body(...)):
+    _admin(request)
+    out = _earn(stories.decide, sid, str(body.get("status", "")))
+    _STORIES.clear()
+    return out
 
 
 @app.get("/api/admin/earn/levels")

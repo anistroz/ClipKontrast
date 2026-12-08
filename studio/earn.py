@@ -1048,6 +1048,17 @@ def mine(uid: str) -> dict:
         joined = [r[0] for r in c.execute(sa.select(db.earn_members.c.campaign_id).where(db.earn_members.c.user_id == uid))]
         payouts = [{"id": p.id, "amount": p.amount, "ref": p.ref, "clips": p.clips, "created_at": p.created_at, "upi": p.upi}
                    for p in c.execute(sa.select(db.earn_payouts).where(db.earn_payouts.c.user_id == uid).order_by(db.earn_payouts.c.created_at.desc()))]
+    # what each payout was for, for the card a clipper can share: the views and the campaigns of its clips
+    per = {}
+    for r in rows:
+        if r.payout_id:
+            x = per.setdefault(r.payout_id, {"views": 0, "campaigns": []})
+            x["views"] += int(r.views or 0)
+            t = camps[r.campaign_id].title if r.campaign_id in camps else ""
+            if t and t not in x["campaigns"]:
+                x["campaigns"].append(t)
+    for p in payouts:
+        p.update(per.get(p["id"], {"views": 0, "campaigns": []}))
     lv = levels.info(uid)
     subs = [_sub_dict(r, camps.get(r.campaign_id), level=lv["level"]) for r in rows]
     tot = {"pending_estimate": round(sum(x["estimate"] for x in subs if x["status"] == "pending"), 2),
@@ -1055,8 +1066,9 @@ def mine(uid: str) -> dict:
            "paid": round(sum(x["amount"] for x in subs if x["status"] == "paid"), 2),
            "views": sum(x["views"] for x in subs if x["status"] != "rejected"),
            "clips": len([x for x in subs if x["status"] != "rejected"])}
+    from . import stories
     return {"profile": profile(uid), "joined": joined, "submissions": subs, "totals": tot, "payouts": payouts, "level": lv,
-            "week": levels.week_place(uid)}
+            "week": levels.week_place(uid), "stories": stories.mine(uid)}
 
 
 def withdraw(uid: str, sid: int):

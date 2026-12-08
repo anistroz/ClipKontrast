@@ -754,6 +754,49 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
 .pf small{color:var(--faint);font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase}.pf h4{margin:4px 0 8px;font-size:17px;line-height:1.2}
 .pf .pfs{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--dim)}.pf .pfs b{color:var(--text);font-size:15px;margin-right:3px}
 @media (max-width:860px){.gwait{grid-template-columns:1fr}.gwait-r{border-left:0;border-top:1px solid var(--frame-line);grid-template-columns:repeat(3,1fr);padding:24px}.gwait-r div b{font-size:24px}.gwait-l{padding:28px 24px}.gwait-l h3{font-size:27px}}
+
+/* ---------- after a payout: the card a clipper can share, and their story (optional) */
+.pc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:26px;align-items:center;background:var(--frame);color:#fff;border-radius:22px;padding:24px 26px;margin:20px 0 4px;position:relative}
+.pc small{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--frame-dim)}
+.pc .amt{font-size:clamp(34px,4.6vw,52px);font-weight:800;letter-spacing:-.04em;line-height:1;margin:8px 0}
+.pc .amt em{font-style:normal;color:var(--brand)}
+.pc p{color:var(--frame-dim);font-size:14.5px;margin:0}
+.pc .acts{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.pc .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.22)}
+.pc .x{position:absolute;right:12px;top:12px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--frame-dim);cursor:pointer;display:grid;place-items:center}
+.pc .x svg{width:14px;height:14px}
+.pc-l{font-size:12.5px;font-weight:600;color:var(--frame-dim);margin:14px 0 8px}
+.tpls{display:flex;gap:10px}
+.tpls button{width:84px;padding:0;border:2px solid rgba(255,255,255,.14);border-radius:12px;background:#0d0a08;cursor:pointer;overflow:hidden;display:flex;flex-direction:column}
+.tpls button img,.tpls button .ph{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;background:#211915}
+.tpls button span{font-size:11.5px;font-weight:600;color:var(--frame-dim);padding:5px 0}
+.tpls button.on{border-color:var(--brand)}.tpls button.on span{color:var(--brand)}
+.pc-big{width:150px;aspect-ratio:9/16;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#211915}
+.pc-big img{display:block;width:100%;height:100%}
+@media (max-width:760px){.pc{grid-template-columns:1fr}.pc-big{display:none}}
+.sask{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;margin-top:10px;background:var(--muted)}
+.sask b{display:block}.sask span{font-size:14px;color:var(--dim)}
+.sask .st{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;margin-left:6px;vertical-align:1px}
+.st.new{background:var(--warn-soft);color:var(--warn)}.st.featured{background:var(--good-soft);color:var(--good)}.st.hidden{background:#fff;color:var(--dim);border:1px solid var(--line)}
+.smodal{position:fixed;inset:0;z-index:80;background:rgba(15,11,9,.6);display:grid;place-items:center;padding:18px}
+.smodal form{width:min(560px,100%);max-height:calc(100vh - 36px);overflow:auto;background:#fff;border-radius:22px;padding:24px;box-shadow:0 30px 70px -20px rgba(0,0,0,.5)}
+.smodal h3{font-size:22px;letter-spacing:-.02em}.smodal .sub2{color:var(--dim);font-size:14.5px;margin:4px 0 14px}
+.smodal .prompts{display:grid;gap:4px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--muted);font-size:13.5px;color:var(--dim)}
+.smodal .prompts b{color:var(--text)}
+.smodal .consent{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--dim);margin:4px 0 16px;cursor:pointer}
+.smodal .consent input{margin-top:3px;accent-color:#4E6B00;width:16px;height:16px;flex:none}
+.smodal .row-b{display:flex;gap:10px}.smodal .row-b .btn{flex:1;height:46px}
+.smodal .fine2{font-size:12.5px;color:var(--faint);margin-top:10px}
+#stories .rv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:26px}
+#stories .rvc{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff;text-decoration:none;color:inherit;display:flex;flex-direction:column;transition:transform .2s var(--ease),box-shadow .2s var(--ease)}
+#stories .rvc:hover{transform:translateY(-3px);box-shadow:0 18px 40px -24px rgba(0,0,0,.35)}
+#stories .vid{aspect-ratio:4/5;background:radial-gradient(70% 50% at 50% 40%,rgba(198,244,50,.18),transparent 70%),linear-gradient(160deg,#2C221D,#15100D);display:grid;place-items:center;position:relative}
+#stories .vid i{width:58px;height:58px;border-radius:50%;background:var(--brand);display:grid;place-items:center;color:var(--ink)}
+#stories .vid em{position:absolute;left:12px;bottom:12px;font-style:normal;font-size:12px;font-weight:700;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:4px 10px}
+#stories .tx{padding:14px 16px 16px}#stories q{display:block;font-size:15.5px;font-weight:600;line-height:1.4;color:var(--ink)}
+#stories .who2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+#stories .who2 b{color:var(--text)}#stories .earn{font-size:12px;font-weight:700;color:var(--deep);background:var(--soft);border-radius:999px;padding:3px 9px;white-space:nowrap}
+@media (max-width:860px){#stories .rv{grid-template-columns:1fr 1fr}}@media (max-width:560px){#stories .rv{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -924,6 +967,14 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
     </ul>
   </div>
 </div></section>
+
+<section id="stories" hidden>
+  <div class="wrap">
+    <div class="kicker reveal"><i></i>Clippers who got paid</div>
+    <h2 class="reveal">In their own words. <span>Every story is from a clipper who earned on ClipKontrast.</span></h2>
+    <div class="rv" id="storyWall"></div>
+  </div>
+</section>
 
 <section id="faq">
   <div class="wrap faq-grid">
@@ -1503,8 +1554,10 @@ function drawDash() {
   $("#dash").innerHTML = `
     ${verifyNote}
     ${gw ? "" : levelBox(m.level)}
+    ${paidCard()}
     <div class="tabs"${verifyNote || m.level ? "" : ' style="margin-top:0"'}>${tabs.map(([k, l, n, sh]) => `<button class="${S.tab === k ? "on" : ""}" data-act="tab" data-t="${k}"><span class="tl">${esc(l)}</span><span class="ts">${esc(sh)}</span>${n ? `<span class="cnt">${n}</span>` : ""}</button>`).join("")}</div>
     <div class="panel">${body}</div>`;
+  paintPaidCard();
   if (setupWanted()) openSetup(); else maybeUnlock();
 }
 
@@ -2009,6 +2062,7 @@ async function load() {
   await loadWeek();
   await domReady();                       // /assets/creators.js (deferred) has run: the hero adds up its views
   S.user = S.data.user;
+  loadStories();
   if (S.user) { try { S.me = await api("/api/earn/me"); } catch { S.me = null; S.user = null; } }
   // signed in and never picked here: the version saved with the profile; someone already clipping in a rupee
   // campaign stays on the India version whatever their time zone says
@@ -2026,6 +2080,202 @@ async function load() {
   else { $("#dlBtn").textContent = "Open the clip maker"; $("#dlHelp").hidden = true; }
   drawNav(); drawHero(); drawCamps(); drawLb(); drawDash();
 }
+
+// ---------------------------------------------------------------- after a payout: the card to share, and a story
+// The money is sent first; everything here is optional and changes nothing about it. The card is drawn here in the
+// browser, 1080x1920 for a story, in the template the clipper picks: a receipt, the big number, or no amount at all.
+if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {      // older Safari
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { const k = Math.min(Array.isArray(r) ? r[0] : r, w / 2, h / 2);
+    this.moveTo(x + k, y); this.arcTo(x + w, y, x + w, y + h, k); this.arcTo(x + w, y + h, x, y + h, k); this.arcTo(x, y + h, x, y, k); this.arcTo(x, y, x + w, y, k); this.closePath(); };
+}
+const PC_TPL = [["receipt", "Receipt"], ["big", "Big number"], ["noamt", "No amount"]];
+const PC = {tpl: (() => { try { return localStorage.getItem("ck-pc-tpl") || "receipt"; } catch { return "receipt"; } })(), thumbs: {}, imgs: {}};
+const XS = '<svg viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg>';
+function lastPaid() {
+  const p = S.me && S.me.payouts && S.me.payouts[0];
+  if (!p || Date.now() / 1000 - p.created_at > 60 * DAY) return null;
+  try { if (localStorage.getItem("ck-pc-hide") === String(p.id)) return null; } catch {}
+  return p;
+}
+function paidCard() {
+  const p = lastPaid(), m = S.me;
+  if (!p) return "";
+  const camps = (p.campaigns || []).join(", ");
+  const st = (m.stories || [])[0];
+  const stLabel = st ? {new: "We'll watch it soon", featured: "On the Earn page", hidden: "Kept with our team"}[st.status] || "" : "";
+  return `<div class="pc"><button class="x" data-act="pc-hide" aria-label="Hide this card">${XS}</button>
+    <div><small>Paid · ${esc(date(p.created_at))}</small><div class="amt">You earned <em>${inr2(p.amount)}</em></div>
+      <p>Sent to your UPI for ${p.clips} clip${p.clips === 1 ? "" : "s"}${camps ? " in " + esc(camps) : ""}.${p.ref ? " Reference " + esc(p.ref) + "." : ""}</p>
+      <div class="pc-l">Share it on your story. Pick a look:</div>
+      <div class="tpls">${PC_TPL.map(([k, l]) => `<button type="button" class="${PC.tpl === k ? "on" : ""}" data-act="pc-tpl" data-t="${k}" aria-label="${esc(l)}">${PC.thumbs[p.id + k] ? `<img alt="" src="${PC.thumbs[p.id + k]}">` : '<i class="ph"></i>'}<span>${esc(l)}</span></button>`).join("")}</div>
+      <div class="acts"><button type="button" class="btn primary" data-act="pc-share">${SHARE_I} Share to your story</button><button type="button" class="btn ghost" data-act="pc-dl">${DL_I} Download</button></div></div>
+    <div class="pc-big">${PC.thumbs[p.id + PC.tpl] ? `<img alt="Your card" src="${PC.thumbs[p.id + PC.tpl]}">` : ""}</div></div>
+    <div class="sask">${st ? `<div><b>Your story${stLabel ? `<span class="st ${esc(st.status)}">${esc(stLabel)}</span>` : ""}</b><span>${st.line ? "“" + esc(st.line) + "” · " : ""}<a href="${esc(st.video_url)}" target="_blank" rel="noopener noreferrer">watch</a>. You can take it down any time.</span></div>
+        <div style="display:flex;gap:8px"><button type="button" class="btn sm" data-act="story-remove" data-id="${st.id}">Take it down</button>${(m.stories || []).length < 3 ? `<button type="button" class="btn sm" data-act="story-open">Send another</button>` : ""}</div>`
+      : `<div><b>Got paid? Tell other clippers how it went</b><span>A 30–50 second video, in your own words. Good or bad, we want the real story. Totally optional.</span></div><button type="button" class="btn" data-act="story-open">Share your story</button>`}</div>`;
+}
+const SHARE_I = '<svg viewBox="0 0 256 256"><path d="M229.66,109.66l-48,48a8,8,0,0,1-11.32-11.32L204.69,112H165a88,88,0,0,0-85.23,66,8,8,0,0,1-15.5-4A103.94,103.94,0,0,1,165,96h39.71L170.34,61.66a8,8,0,0,1,11.32-11.32l48,48A8,8,0,0,1,229.66,109.66Z"/></svg>';
+const DL_I = '<svg viewBox="0 0 256 256"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></svg>';
+function pcImg(src) {
+  if (!PC.imgs[src]) PC.imgs[src] = new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+  return PC.imgs[src];
+}
+async function pcFonts() {
+  if (!document.fonts) return;
+  await Promise.all(['800 100px Geist', '600 50px Geist', '500 40px Geist', '400 40px Geist', 'italic 400 60px "Instrument Serif"', '500 30px "Geist Mono"']
+    .map(f => document.fonts.load(f).catch(() => null)));
+}
+const pcShort = n => n >= 1e7 ? (n / 1e7).toFixed(1).replace(/\.0$/, "") + " Cr" : n >= 1e5 ? (n / 1e5).toFixed(1).replace(/\.0$/, "") + "L" : n >= 1e3 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, "") + "K" : String(n || 0);
+// words in a row, each with its own font and colour, centred on x
+function pcRun(g, parts, x, y) {
+  let w = 0; for (const [t, f] of parts) { g.font = f; w += g.measureText(t).width; }
+  let cx = x - w / 2;
+  for (const [t, f, c] of parts) { g.font = f; g.fillStyle = c; g.fillText(t, cx, y); cx += g.measureText(t).width; }
+}
+function pcFit(g, t, f, max) { g.font = f; if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; }
+function pcFoot(g, dark) {
+  g.textAlign = "left"; g.textBaseline = "alphabetic";
+  pcRun(g, [["clip for free. ", '400 40px Geist', dark ? "rgba(26,33,0,.75)" : "rgba(255,255,255,.72)"], ["get paid for views.", 'italic 400 48px "Instrument Serif"', dark ? "#1A2100" : "#fff"]], 540, 1600);
+  g.font = '800 40px Geist'; const t = "clipkontrast.com/earn", w = g.measureText(t).width;
+  g.fillStyle = dark ? "#1A2100" : "#C6F432"; g.beginPath(); g.roundRect(540 - w / 2 - 22, 1636, w + 44, 64, 12); g.fill();
+  g.fillStyle = dark ? "#C6F432" : "#1A2100"; g.fillText(t, 540 - w / 2, 1682);
+}
+async function pcDraw(tpl, p) {
+  await pcFonts();
+  const [light, darkLogo] = await Promise.all([pcImg("/brand/logo-light.svg"), pcImg("/brand/logo.svg")]);
+  const cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1920;
+  const g = cv.getContext("2d"); g.textBaseline = "alphabetic";
+  const camp = (p.campaigns || [])[0] || "", views = p.views || 0;
+  const logo = (img, y, h) => { if (img) { const w = h * 797 / 220; g.drawImage(img, 540 - w / 2, y, w, h); } };
+  const glow = (y, r, a) => { const gr = g.createRadialGradient(540, y, 0, 540, y, r); gr.addColorStop(0, `rgba(198,244,50,${a})`); gr.addColorStop(1, "rgba(198,244,50,0)"); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920); };
+  if (tpl === "big") {
+    g.fillStyle = "#C6F432"; g.fillRect(0, 0, 1080, 1920); logo(darkLogo, 150, 64);
+    g.textAlign = "center"; g.fillStyle = "#1A2100";
+    g.font = '500 30px "Geist Mono"'; g.letterSpacing = "4px"; g.fillText("I JUST GOT PAID", 540, 600); g.letterSpacing = "0px";
+    let fs = 250; const amt = inr2(p.amount); do { g.font = `800 ${fs}px Geist`; fs -= 10; } while (g.measureText(amt).width > 980 && fs > 80);
+    g.fillText(amt, 540, 860);
+    g.font = 'italic 400 80px "Instrument Serif"'; g.fillText("for clipping streams", 540, 970);
+    const boxes = [[String(p.clips), p.clips === 1 ? "clip" : "clips"]]; if (views) boxes.push([pcShort(views), "views"]);
+    const bw = 260, gap = 20, x0 = 540 - (boxes.length * bw + (boxes.length - 1) * gap) / 2;
+    boxes.forEach(([n, l], i) => { const x = x0 + i * (bw + gap); g.fillStyle = "#1A2100"; g.beginPath(); g.roundRect(x, 1040, bw, 170, 26); g.fill();
+      g.fillStyle = "#C6F432"; g.font = '800 70px Geist'; g.fillText(n, x + bw / 2, 1130); g.fillStyle = "rgba(255,255,255,.7)"; g.font = '400 28px Geist'; g.fillText(l, x + bw / 2, 1176); });
+    if (camp) { g.fillStyle = "#1A2100"; g.font = '600 34px Geist'; g.fillText(pcFit(g, camp, '600 34px Geist', 900), 540, 1290); }
+    pcFoot(g, true);
+  } else if (tpl === "noamt") {
+    g.fillStyle = "#15100D"; g.fillRect(0, 0, 1080, 1920); glow(880, 700, .22); logo(light, 150, 64);
+    g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.8)"; g.font = '500 46px Geist'; g.fillText("My clips just paid out", 540, 520);
+    g.fillStyle = "#fff"; g.font = '800 150px Geist'; g.fillText("Clipping", 540, 680);
+    g.textAlign = "left"; pcRun(g, [["is ", '800 150px Geist', "#fff"], ["a job", 'italic 400 160px "Instrument Serif"', "#C6F432"], [" now", '800 150px Geist', "#fff"]], 540, 830);
+    const tiles = [[300, 960, 180, 320], [450, 940, 180, 360], [600, 960, 180, 320]];
+    tiles.forEach(([x, y, w, h], i) => { const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, "#3A2E27"); gr.addColorStop(1, "#1C1512");
+      if (i === 1) { g.save(); g.shadowColor = "rgba(198,244,50,.6)"; g.shadowBlur = 60; }
+      g.fillStyle = gr; g.beginPath(); g.roundRect(x, y, w, h, 26); g.fill(); if (i === 1) g.restore();
+      g.lineWidth = 3; g.strokeStyle = i === 1 ? "#C6F432" : "rgba(255,255,255,.14)"; g.stroke();
+      g.fillStyle = "rgba(255,255,255,.4)"; g.beginPath(); g.roundRect(x + 16, y + h - 32, w - 32, 10, 5); g.fill();
+      g.fillStyle = "rgba(255,255,255,.25)"; g.beginPath(); g.roundRect(x + 16, y + h - 52, w - 76, 10, 5); g.fill(); });
+    g.fillStyle = "#C6F432"; g.beginPath(); g.roundRect(466, 956, 124, 40, 20); g.fill(); g.fillStyle = "#1A2100"; g.font = '800 22px Geist'; g.textAlign = "center"; g.fillText("PAID ✓", 528, 984);
+    const meta = [`${p.clips} clip${p.clips === 1 ? "" : "s"}`]; if (views) meta.push(pcShort(views) + " views"); if (camp) meta.push(camp);
+    g.fillStyle = "rgba(255,255,255,.8)"; g.fillText(pcFit(g, meta.join(" · "), '500 36px Geist', 960), 540, 1420);
+    pcFoot(g, false);
+  } else {
+    g.fillStyle = "#15100D"; g.fillRect(0, 0, 1080, 1920); glow(800, 760, .26); logo(light, 150, 64);
+    g.textAlign = "left"; pcRun(g, [["I got ", '600 56px Geist', "rgba(255,255,255,.85)"], ["paid", 'italic 400 70px "Instrument Serif"', "#C6F432"], [" for clipping", '600 56px Geist', "rgba(255,255,255,.85)"]], 540, 470);
+    g.save(); g.translate(540, 980); g.rotate(-2.5 * Math.PI / 180);
+    const W = 780, rows = [["Campaign", camp || "ClipKontrast Earn"], ["Clips", String(p.clips)]];
+    if (views) { rows.push(["Views", views.toLocaleString("en-IN")]); rows.push(["Rate", inr2(Math.round(p.amount / views * 1000 * 2) / 2) + " / 1K views"]); }
+    const H = 330 + rows.length * 66 + 120, top = -H / 2, L = -W / 2;
+    g.save(); g.shadowColor = "rgba(0,0,0,.7)"; g.shadowBlur = 80; g.shadowOffsetY = 40; g.fillStyle = "#FAF8F3"; g.beginPath(); g.roundRect(L, top, W, H, [22, 22, 6, 6]); g.fill(); g.restore();
+    g.fillStyle = "#FAF8F3"; for (let x = L; x < -L; x += 32) { g.beginPath(); g.moveTo(x, top + H); g.lineTo(x + 16, top + H + 20); g.lineTo(x + 32, top + H); g.fill(); }
+    if (darkLogo) { const h = 50, w = h * 797 / 220; g.drawImage(darkLogo, -w / 2, top + 44, w, h); }
+    g.textAlign = "center"; g.fillStyle = "#8a8178"; g.font = '500 22px "Geist Mono"'; g.fillText("PAYOUT · " + new Date(p.created_at * 1000).toLocaleDateString("en-IN", {day: "numeric", month: "short", year: "numeric"}).toUpperCase(), 0, top + 134);
+    let y = top + 200;
+    for (const [k, v] of rows) { g.textAlign = "left"; g.fillStyle = "#4a433c"; g.font = '500 32px "Geist Mono"'; g.fillText(k, L + 48, y);
+      g.textAlign = "right"; g.fillStyle = "#1d1a16"; g.fillText(pcFit(g, v, '500 32px "Geist Mono"', W - 300), -L - 48, y);
+      g.strokeStyle = "#e1dad2"; g.lineWidth = 2; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(L + 48, y + 22); g.lineTo(-L - 48, y + 22); g.stroke(); g.setLineDash([]); y += 66; }
+    g.textAlign = "left"; g.fillStyle = "#8a8178"; g.font = '500 28px "Geist Mono"'; g.fillText("PAID", L + 48, y + 70);
+    g.textAlign = "right"; g.fillStyle = "#1d1a16"; let fs = 120; const amt = inr2(p.amount); do { g.font = `800 ${fs}px Geist`; fs -= 6; } while (g.measureText(amt).width > W - 220 && fs > 50); g.fillText(amt, -L - 48, y + 86);
+    g.fillStyle = "#1d1a16"; let bx = L + 48; const by = y + 120; let i = 0; while (bx < -L - 48) { const bw = [4, 2, 6, 3][i++ % 4]; g.fillRect(bx, by, bw, 70); bx += bw + [5, 6, 4, 7][i % 4]; }
+    g.save(); g.translate(-L - 70, top + 10); g.rotate(12 * Math.PI / 180); g.fillStyle = "#E8F5E1"; g.strokeStyle = "#2E7D32"; g.lineWidth = 7;
+    g.beginPath(); g.roundRect(-110, -45, 220, 90, 14); g.fill(); g.stroke(); g.fillStyle = "#2E7D32"; g.font = '800 62px Geist'; g.textAlign = "center"; g.fillText("PAID", 0, 22); g.restore();
+    g.restore();
+    pcFoot(g, false);
+  }
+  return cv;
+}
+async function paintPaidCard() {
+  const p = lastPaid(); if (!p || !$(".pc")) return;
+  const todo = PC_TPL.map(([k]) => k).filter(k => !PC.thumbs[p.id + k]);
+  if (!todo.length) return;
+  for (const k of todo) { try { PC.thumbs[p.id + k] = (await pcDraw(k, p)).toDataURL("image/jpeg", .82); } catch { return; } }
+  drawDash();
+}
+async function pcFile(p) {
+  const cv = await pcDraw(PC.tpl, p);
+  const blob = await new Promise(ok => cv.toBlob(ok, "image/png"));
+  return new File([blob], `clipkontrast-paid-${p.id}.png`, {type: "image/png"});
+}
+function pcDownload(file) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function storyModal() {
+  const d = document.createElement("div"); d.className = "smodal"; d.id = "storyModal"; d.dataset.act = "story-bg";
+  d.innerHTML = `<form id="storyForm" autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="stH">
+    <h3 id="stH">Share your story</h3><p class="sub2">Your payout is already sent. This is completely optional.</p>
+    <div class="prompts"><b>Not sure what to say? Try:</b><span>· What you clip, and how you found ClipKontrast</span><span>· How long a clip takes you now</span><span>· What you got paid, and what you'd change</span></div>
+    <div class="field"><label>Your video (30–50 seconds) *</label><input name="video_url" placeholder="A Google Drive, YouTube or Instagram link" required>
+      <div class="hint">On Google Drive, set it to "Anyone with the link".</div></div>
+    <div class="field"><label>One line about it <span style="color:var(--faint);font-weight:500">optional</span></label><input name="line" maxlength="140" placeholder="e.g. My first paid clip took 10 minutes"></div>
+    <label class="consent"><input type="checkbox" name="consent"> <span>ClipKontrast can show my video, my name, my handle and what I earned on its website and social media, marked as a clipper who earned on ClipKontrast. I can take it down any time.</span></label>
+    <div class="row-b"><button type="button" class="btn" data-act="story-close">Cancel</button><button class="btn primary">Send ${ARROW}</button></div>
+    <p class="fine2">Without the tick, only our team sees it. We never edit what you say.</p></form>`;
+  document.body.appendChild(d); document.body.style.overflow = "hidden"; d.querySelector("input").focus();
+}
+function closeStory() { $("#storyModal")?.remove(); document.body.style.overflow = ""; }
+async function loadStories() {
+  let list = [];
+  try { list = (await api("/api/earn/public/stories")).stories || []; } catch { return; }
+  const sec = $("#stories"); if (!sec) return;
+  sec.hidden = !list.length; if (!list.length) return;
+  const PLAY = '<svg viewBox="0 0 256 256"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg>';
+  $("#storyWall").innerHTML = list.map(x => `<a class="rvc" href="${esc(x.video_url)}" target="_blank" rel="noopener noreferrer">
+    <div class="vid"><i>${PLAY}</i><em>Watch</em></div>
+    <div class="tx">${x.line ? `<q>${esc(x.line)}</q>` : ""}<div class="who2"><span><b>${esc(x.name)}</b>${x.handle ? " · " + esc(x.handle) : ""}</span>${x.earned > 0 ? `<span class="earn">Earned ${inr2(x.earned)}</span>` : ""}</div></div></a>`).join("");
+}
+document.addEventListener("click", async e => {
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  const act = a.dataset.act, p = lastPaid();
+  if (act === "pc-tpl") { PC.tpl = a.dataset.t; try { localStorage.setItem("ck-pc-tpl", PC.tpl); } catch {} drawDash(); return; }
+  if (act === "pc-hide" && p) { try { localStorage.setItem("ck-pc-hide", String(p.id)); } catch {} drawDash(); return; }
+  if ((act === "pc-share" || act === "pc-dl") && p) {
+    a.disabled = true;
+    try {
+      const f = await pcFile(p);
+      if (act === "pc-share" && navigator.canShare && navigator.canShare({files: [f]})) {
+        try { await navigator.share({files: [f]}); } catch (err) { if (err && err.name !== "AbortError") pcDownload(f); }
+      } else { pcDownload(f); if (act === "pc-share") toast("Saved. Add it to your story from your gallery.", "good"); }
+    } catch { toast("Couldn't make the image. Try again.", "bad"); }
+    a.disabled = false; return;
+  }
+  if (act === "story-open") return storyModal();
+  if (act === "story-close" || (act === "story-bg" && e.target === a)) return closeStory();
+  if (act === "story-remove") {
+    if (!confirm("Take your story down? It comes off the Earn page too.")) return;
+    try { await api("/api/earn/stories/" + a.dataset.id, {method: "DELETE"}); S.me = await api("/api/earn/me"); drawDash(); loadStories(); toast("Taken down.", "good"); }
+    catch (err) { toast(err.message, "bad"); }
+  }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#storyModal")) closeStory(); });
+document.addEventListener("submit", async e => {
+  if (e.target.id !== "storyForm") return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const f = e.target, b = f.querySelector(".btn.primary");
+  const body = {video_url: f.video_url.value.trim(), line: f.line.value.trim(), consent: f.consent.checked};
+  b.disabled = true;
+  try { await api("/api/earn/stories", {method: "POST", body}); closeStory(); S.me = await api("/api/earn/me"); drawDash(); toast("Thank you! We'll watch it soon.", "good"); }
+  catch (err) { toast(err.message, "bad"); b.disabled = false; }
+}, true);
+
 async function refresh() {
   S.data = await api("/api/earn/public/overview");
   await loadWeek();
