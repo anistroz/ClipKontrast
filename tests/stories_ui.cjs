@@ -18,19 +18,19 @@ const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ?
     const card = await p.innerText("#dash .pc");
     check("after a payout the clipper sees You earned, with the amount, clips and campaign", /You earned/.test(card) && /₹2,450/.test(card) && /2 clips/.test(card) && /Mizo Plays/.test(card), card.slice(0, 300));
     await p.waitForFunction(() => document.querySelectorAll("#dash .tpls img").length === 3, null, { timeout: 20000 });
-    check("three looks to pick from, each drawn as a preview", (await p.$$eval("#dash .tpls button", xs => xs.map(x => x.innerText.trim()))).join(",") === "Receipt,Big number,No amount");
-    check("...Receipt picked first, with a big preview beside it", (await p.getAttribute("#dash .tpls button.on", "data-t")) === "receipt" && !!(await p.$("#dash .pc-big img")));
+    check("three looks to pick from, each drawn as a preview", (await p.$$eval("#dash .tpls button", xs => xs.map(x => x.innerText.trim()))).join(",") === "Payslip,Cover,Pass · no amount");
+    check("...Payslip picked first, with a big preview beside it", (await p.getAttribute("#dash .tpls button.on", "data-t")) === "payslip" && !!(await p.$("#dash .pc-big img")));
     await p.locator("#dash .pc").scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
     { const r = await p.locator("#dash .pc").boundingBox(); await p.screenshot({ path: OUT + "/card-receipt.png", clip: { x: r.x - 10, y: r.y - 10, width: r.width + 20, height: r.height + 110 } }); }
     // each look downloads as a 1080x1920 story image
-    for (const t of ["receipt", "big", "noamt"]) {
+    for (const t of ["payslip", "cover", "pass"]) {
       await p.click(`#dash .tpls [data-t="${t}"]`); await p.waitForTimeout(250);
       const [dl] = await Promise.all([p.waitForEvent("download"), p.click('#dash [data-act="pc-dl"]')]);
       const f = OUT + `/story-${t}.png`; await dl.saveAs(f);
       const buf = fs.readFileSync(f), w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
       check(`"${t}" downloads as a story image, 1080x1920 PNG`, buf.slice(1, 4).toString() === "PNG" && w === 1080 && h === 1920 && buf.length > 30000, [w, h, buf.length]);
     }
-    check("the look picked is remembered", (await p.evaluate(() => localStorage.getItem("ck-pc-tpl"))) === "noamt");
+    check("the look picked is remembered", (await p.evaluate(() => localStorage.getItem("ck-pc-tpl"))) === "pass");
     // the story: optional
     check("an optional ask to share a story, saying it's optional", /Got paid\? Tell other clippers/.test(await p.innerText("#dash .sask")) && /optional/i.test(await p.innerText("#dash .sask")));
     await p.click('#dash [data-act="story-open"]'); await p.waitForSelector("#storyForm");

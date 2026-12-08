@@ -88,5 +88,20 @@ sid = stories.mine(asha)[0]["id"]
 r = cl.delete(f"/api/earn/stories/{sid}")
 check("DELETE takes the clipper's own story down", r.status_code == 200 and len(stories.mine(asha)) == 1, r.text[:200])
 
+# ---- a campaign update reaches everyone who joined, once
+from studio import notices
+with db.engine.begin() as c:
+    c.execute(db.earn_members.insert().values(campaign_id=camp["id"], user_id=asha, joined_at=time.time()))
+def bell(uid):
+    with db.engine.connect() as c:
+        return [r.body for r in c.execute(sa.select(db.notices).where(db.notices.c.user_id == uid, db.notices.c.title.like("%update%")))]
+earn.save_campaign({"announce": "Payouts start on 10 December."}, camp["id"])
+check("a campaign update goes to the notifications of everyone who joined it", bell(asha) == ["Payouts start on 10 December."], bell(asha))
+check("...and not to someone who didn't join", bell(ravi) == [])
+earn.save_campaign({"announce": "Payouts start on 10 December.", "budget": 60000}, camp["id"])
+check("saving the campaign again without changing the update doesn't send it twice", len(bell(asha)) == 1, bell(asha))
+earn.save_campaign({"announce": ""}, camp["id"])
+check("clearing the update sends nothing", len(bell(asha)) == 1)
+
 print("\n" + ("ALL PASSED" if not fails else f"{fails} FAILED"))
 sys.exit(1 if fails else 0)

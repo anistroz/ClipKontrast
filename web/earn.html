@@ -15,7 +15,7 @@
 <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <script>document.documentElement.classList.add("js")</script>
 <script src="/assets/gradient-ascii.js" defer></script>
 <script src="/assets/openapp.js?v=1" defer></script>
@@ -2088,8 +2088,8 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { const k = Math.min(Array.isArray(r) ? r[0] : r, w / 2, h / 2);
     this.moveTo(x + k, y); this.arcTo(x + w, y, x + w, y + h, k); this.arcTo(x + w, y + h, x, y + h, k); this.arcTo(x, y + h, x, y, k); this.arcTo(x, y, x + w, y, k); this.closePath(); };
 }
-const PC_TPL = [["receipt", "Receipt"], ["big", "Big number"], ["noamt", "No amount"]];
-const PC = {tpl: (() => { try { return localStorage.getItem("ck-pc-tpl") || "receipt"; } catch { return "receipt"; } })(), thumbs: {}, imgs: {}};
+const PC_TPL = [["payslip", "Payslip"], ["cover", "Cover"], ["pass", "Pass · no amount"]];
+const PC = {tpl: (() => { let v = ""; try { v = localStorage.getItem("ck-pc-tpl") || ""; } catch {} return PC_TPL.some(t => t[0] === v) ? v : "payslip"; })(), thumbs: {}, imgs: {}};
 const XS = '<svg viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg>';
 function lastPaid() {
   const p = S.me && S.me.payouts && S.me.payouts[0];
@@ -2122,83 +2122,166 @@ function pcImg(src) {
 }
 async function pcFonts() {
   if (!document.fonts) return;
-  await Promise.all(['800 100px Geist', '600 50px Geist', '500 40px Geist', '400 40px Geist', 'italic 400 60px "Instrument Serif"', '500 30px "Geist Mono"']
+  await Promise.all(['900 100px Geist', '800 100px Geist', '700 50px Geist', '600 50px Geist', '500 40px Geist', '400 40px Geist', '400 60px "Instrument Serif"',
+    'italic 400 60px "Instrument Serif"', '400 30px "Geist Mono"', '500 30px "Geist Mono"', '600 30px "Geist Mono"']
     .map(f => document.fonts.load(f).catch(() => null)));
 }
 const pcShort = n => n >= 1e7 ? (n / 1e7).toFixed(1).replace(/\.0$/, "") + " Cr" : n >= 1e5 ? (n / 1e5).toFixed(1).replace(/\.0$/, "") + "L" : n >= 1e3 ? (n / 1e3).toFixed(n < 1e4 ? 1 : 0).replace(/\.0$/, "") + "K" : String(n || 0);
-// words in a row, each with its own font and colour, centred on x
-function pcRun(g, parts, x, y) {
-  let w = 0; for (const [t, f] of parts) { g.font = f; w += g.measureText(t).width; }
-  let cx = x - w / 2;
-  for (const [t, f, c] of parts) { g.font = f; g.fillStyle = c; g.fillText(t, cx, y); cx += g.measureText(t).width; }
-}
 function pcFit(g, t, f, max) { g.font = f; if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…"; }
-function pcFoot(g, dark) {
-  g.textAlign = "left"; g.textBaseline = "alphabetic";
-  pcRun(g, [["clip for free. ", '400 40px Geist', dark ? "rgba(26,33,0,.75)" : "rgba(255,255,255,.72)"], ["get paid for views.", 'italic 400 48px "Instrument Serif"', dark ? "#1A2100" : "#fff"]], 540, 1600);
-  g.font = '800 40px Geist'; const t = "clipkontrast.com/earn", w = g.measureText(t).width;
-  g.fillStyle = dark ? "#1A2100" : "#C6F432"; g.beginPath(); g.roundRect(540 - w / 2 - 22, 1636, w + 44, 64, 12); g.fill();
-  g.fillStyle = dark ? "#C6F432" : "#1A2100"; g.fillText(t, 540 - w / 2, 1682);
+// who the card is about: everything on it is the clipper's own
+function pcWho(p) {
+  const m = S.me, pr = m.profile || {}, u = S.user || {};
+  const name = ((pr.display_name || u.name || "").trim() || "Clipper").split(/\s+/).slice(0, 2).join(" ");
+  const h = ["instagram", "youtube", "x", "tiktok"].map(k => pr[k]).find(Boolean);
+  const subs = m.submissions || [], first = subs.length ? Math.min(...subs.map(x => x.submitted_at || Infinity)) : p.created_at;
+  const n = (m.payouts || []).length - (m.payouts || []).findIndex(x => x.id === p.id);
+  return {name, first: name.split(" ")[0], initial: name[0].toUpperCase(), handle: h ? "@" + String(h).replace(/^@/, "") : "",
+          level: ((m.level && m.level.name) || "Bronze"), no: String(n).padStart(2, "0"),
+          since: new Date((isFinite(first) ? first : p.created_at) * 1000), paid: new Date(p.created_at * 1000)};
+}
+const MON = d => d.toLocaleDateString("en-IN", {month: "short"});
+function pcText(g, t, x, y, font, color, align = "left", ls = 0) { g.font = font; g.fillStyle = color; g.textAlign = align; g.letterSpacing = ls + "px"; g.fillText(t, x, y); g.letterSpacing = "0px"; }
+function pcW(g, t, font, ls = 0) { g.font = font; g.letterSpacing = ls + "px"; const w = g.measureText(t).width; g.letterSpacing = "0px"; return w; }
+function pcSize(g, t, weight, size, max, fam = "Geist", ls = 0) { while (size > 20 && pcW(g, t, `${weight} ${size}px ${fam}`, ls * size) > max) size -= 4; return size; }
+function pcBars(g, x, y, w, h, color) { g.fillStyle = color; let i = 0; for (let bx = x; bx < x + w - 6;) { const bw = [3, 2, 6, 2, 4][i % 5]; g.fillRect(bx, y, bw, h); bx += bw + [5, 4, 6, 3, 5][i++ % 5]; } }
+function pcTag(g, y, dark) {   // "clip for free. get paid for views." and the link, centred at the foot
+  const a = "clip for free. ", b = "get paid for views.", fa = "400 40px Geist", fb = 'italic 400 50px "Instrument Serif"';
+  const w = pcW(g, a, fa) + pcW(g, b, fb); let x = 540 - w / 2;
+  pcText(g, a, x, y, fa, dark ? "rgba(20,26,0,.78)" : "#B4ACA2"); x += pcW(g, a, fa);
+  pcText(g, b, x, y, fb, dark ? "#141A00" : "#F6F2EA");
+  const u = "clipkontrast.com/earn", uw = pcW(g, u, "800 38px Geist");
+  g.fillStyle = dark ? "#141A00" : "#C6F432"; g.beginPath(); g.roundRect(540 - uw / 2 - 26, y + 36, uw + 52, 70, 14); g.fill();
+  pcText(g, u, 540, y + 84, "800 38px Geist", dark ? "#C6F432" : "#1A2100", "center");
 }
 async function pcDraw(tpl, p) {
   await pcFonts();
   const [light, darkLogo] = await Promise.all([pcImg("/brand/logo-light.svg"), pcImg("/brand/logo.svg")]);
   const cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1920;
   const g = cv.getContext("2d"); g.textBaseline = "alphabetic";
-  const camp = (p.campaigns || [])[0] || "", views = p.views || 0;
-  const logo = (img, y, h) => { if (img) { const w = h * 797 / 220; g.drawImage(img, 540 - w / 2, y, w, h); } };
-  const glow = (y, r, a) => { const gr = g.createRadialGradient(540, y, 0, 540, y, r); gr.addColorStop(0, `rgba(198,244,50,${a})`); gr.addColorStop(1, "rgba(198,244,50,0)"); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920); };
-  if (tpl === "big") {
-    g.fillStyle = "#C6F432"; g.fillRect(0, 0, 1080, 1920); logo(darkLogo, 150, 64);
-    g.textAlign = "center"; g.fillStyle = "#1A2100";
-    g.font = '500 30px "Geist Mono"'; g.letterSpacing = "4px"; g.fillText("I JUST GOT PAID", 540, 600); g.letterSpacing = "0px";
-    let fs = 250; const amt = inr2(p.amount); do { g.font = `800 ${fs}px Geist`; fs -= 10; } while (g.measureText(amt).width > 980 && fs > 80);
-    g.fillText(amt, 540, 860);
-    g.font = 'italic 400 80px "Instrument Serif"'; g.fillText("for clipping streams", 540, 970);
-    const boxes = [[String(p.clips), p.clips === 1 ? "clip" : "clips"]]; if (views) boxes.push([pcShort(views), "views"]);
-    const bw = 260, gap = 20, x0 = 540 - (boxes.length * bw + (boxes.length - 1) * gap) / 2;
-    boxes.forEach(([n, l], i) => { const x = x0 + i * (bw + gap); g.fillStyle = "#1A2100"; g.beginPath(); g.roundRect(x, 1040, bw, 170, 26); g.fill();
-      g.fillStyle = "#C6F432"; g.font = '800 70px Geist'; g.fillText(n, x + bw / 2, 1130); g.fillStyle = "rgba(255,255,255,.7)"; g.font = '400 28px Geist'; g.fillText(l, x + bw / 2, 1176); });
-    if (camp) { g.fillStyle = "#1A2100"; g.font = '600 34px Geist'; g.fillText(pcFit(g, camp, '600 34px Geist', 900), 540, 1290); }
-    pcFoot(g, true);
-  } else if (tpl === "noamt") {
-    g.fillStyle = "#15100D"; g.fillRect(0, 0, 1080, 1920); glow(880, 700, .22); logo(light, 150, 64);
-    g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,.8)"; g.font = '500 46px Geist'; g.fillText("My clips just paid out", 540, 520);
-    g.fillStyle = "#fff"; g.font = '800 150px Geist'; g.fillText("Clipping", 540, 680);
-    g.textAlign = "left"; pcRun(g, [["is ", '800 150px Geist', "#fff"], ["a job", 'italic 400 160px "Instrument Serif"', "#C6F432"], [" now", '800 150px Geist', "#fff"]], 540, 830);
-    const tiles = [[300, 960, 180, 320], [450, 940, 180, 360], [600, 960, 180, 320]];
-    tiles.forEach(([x, y, w, h], i) => { const gr = g.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, "#3A2E27"); gr.addColorStop(1, "#1C1512");
-      if (i === 1) { g.save(); g.shadowColor = "rgba(198,244,50,.6)"; g.shadowBlur = 60; }
-      g.fillStyle = gr; g.beginPath(); g.roundRect(x, y, w, h, 26); g.fill(); if (i === 1) g.restore();
-      g.lineWidth = 3; g.strokeStyle = i === 1 ? "#C6F432" : "rgba(255,255,255,.14)"; g.stroke();
-      g.fillStyle = "rgba(255,255,255,.4)"; g.beginPath(); g.roundRect(x + 16, y + h - 32, w - 32, 10, 5); g.fill();
-      g.fillStyle = "rgba(255,255,255,.25)"; g.beginPath(); g.roundRect(x + 16, y + h - 52, w - 76, 10, 5); g.fill(); });
-    g.fillStyle = "#C6F432"; g.beginPath(); g.roundRect(466, 956, 124, 40, 20); g.fill(); g.fillStyle = "#1A2100"; g.font = '800 22px Geist'; g.textAlign = "center"; g.fillText("PAID ✓", 528, 984);
-    const meta = [`${p.clips} clip${p.clips === 1 ? "" : "s"}`]; if (views) meta.push(pcShort(views) + " views"); if (camp) meta.push(camp);
-    g.fillStyle = "rgba(255,255,255,.8)"; g.fillText(pcFit(g, meta.join(" · "), '500 36px Geist', 960), 540, 1420);
-    pcFoot(g, false);
-  } else {
-    g.fillStyle = "#15100D"; g.fillRect(0, 0, 1080, 1920); glow(800, 760, .26); logo(light, 150, 64);
-    g.textAlign = "left"; pcRun(g, [["I got ", '600 56px Geist', "rgba(255,255,255,.85)"], ["paid", 'italic 400 70px "Instrument Serif"', "#C6F432"], [" for clipping", '600 56px Geist', "rgba(255,255,255,.85)"]], 540, 470);
-    g.save(); g.translate(540, 980); g.rotate(-2.5 * Math.PI / 180);
-    const W = 780, rows = [["Campaign", camp || "ClipKontrast Earn"], ["Clips", String(p.clips)]];
-    if (views) { rows.push(["Views", views.toLocaleString("en-IN")]); rows.push(["Rate", inr2(Math.round(p.amount / views * 1000 * 2) / 2) + " / 1K views"]); }
-    const H = 330 + rows.length * 66 + 120, top = -H / 2, L = -W / 2;
-    g.save(); g.shadowColor = "rgba(0,0,0,.7)"; g.shadowBlur = 80; g.shadowOffsetY = 40; g.fillStyle = "#FAF8F3"; g.beginPath(); g.roundRect(L, top, W, H, [22, 22, 6, 6]); g.fill(); g.restore();
-    g.fillStyle = "#FAF8F3"; for (let x = L; x < -L; x += 32) { g.beginPath(); g.moveTo(x, top + H); g.lineTo(x + 16, top + H + 20); g.lineTo(x + 32, top + H); g.fill(); }
-    if (darkLogo) { const h = 50, w = h * 797 / 220; g.drawImage(darkLogo, -w / 2, top + 44, w, h); }
-    g.textAlign = "center"; g.fillStyle = "#8a8178"; g.font = '500 22px "Geist Mono"'; g.fillText("PAYOUT · " + new Date(p.created_at * 1000).toLocaleDateString("en-IN", {day: "numeric", month: "short", year: "numeric"}).toUpperCase(), 0, top + 134);
-    let y = top + 200;
-    for (const [k, v] of rows) { g.textAlign = "left"; g.fillStyle = "#4a433c"; g.font = '500 32px "Geist Mono"'; g.fillText(k, L + 48, y);
-      g.textAlign = "right"; g.fillStyle = "#1d1a16"; g.fillText(pcFit(g, v, '500 32px "Geist Mono"', W - 300), -L - 48, y);
-      g.strokeStyle = "#e1dad2"; g.lineWidth = 2; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(L + 48, y + 22); g.lineTo(-L - 48, y + 22); g.stroke(); g.setLineDash([]); y += 66; }
-    g.textAlign = "left"; g.fillStyle = "#8a8178"; g.font = '500 28px "Geist Mono"'; g.fillText("PAID", L + 48, y + 70);
-    g.textAlign = "right"; g.fillStyle = "#1d1a16"; let fs = 120; const amt = inr2(p.amount); do { g.font = `800 ${fs}px Geist`; fs -= 6; } while (g.measureText(amt).width > W - 220 && fs > 50); g.fillText(amt, -L - 48, y + 86);
-    g.fillStyle = "#1d1a16"; let bx = L + 48; const by = y + 120; let i = 0; while (bx < -L - 48) { const bw = [4, 2, 6, 3][i++ % 4]; g.fillRect(bx, by, bw, 70); bx += bw + [5, 6, 4, 7][i % 4]; }
-    g.save(); g.translate(-L - 70, top + 10); g.rotate(12 * Math.PI / 180); g.fillStyle = "#E8F5E1"; g.strokeStyle = "#2E7D32"; g.lineWidth = 7;
-    g.beginPath(); g.roundRect(-110, -45, 220, 90, 14); g.fill(); g.stroke(); g.fillStyle = "#2E7D32"; g.font = '800 62px Geist'; g.textAlign = "center"; g.fillText("PAID", 0, 22); g.restore();
+  const W = pcWho(p), camp = (p.campaigns || [])[0] || "", views = p.views || 0, amt = inr2(p.amount);
+  const day = W.paid.toLocaleDateString("en-IN", {day: "numeric", month: "short"}).toUpperCase();
+  const logo = (img, cx, y, h) => { if (img) { const w = h * 797 / 220; g.drawImage(img, cx - w / 2, y, w, h); } };
+  const MONO = (wt, px) => `${wt} ${px}px "Geist Mono"`, SERIF = px => `400 ${px}px "Instrument Serif"`, ITAL = px => `italic 400 ${px}px "Instrument Serif"`;
+  if (tpl === "cover") {
+    const INK = "#141A00";
+    g.fillStyle = "#C6F432"; g.fillRect(0, 0, 1080, 1920);
+    pcText(g, "ISSUE " + W.no, 72, 182, MONO(500, 22), INK, "left", 4.4);
+    pcText(g, "PAYDAY EDITION", 540, 182, MONO(500, 22), INK, "center", 4.4);
+    pcText(g, MON(W.paid).toUpperCase() + " " + W.paid.getFullYear(), 1008, 182, MONO(500, 22), INK, "right", 4.4);
+    g.fillStyle = INK; g.fillRect(72, 204, 936, 3);
+    const ms = pcSize(g, "ClipKontrast", 900, 150, 936, "Geist", -0.06);
+    pcText(g, "ClipKontrast", 66, 214 + ms * 0.86, `900 ${ms}px Geist`, INK, "left", -0.06 * ms);
+    g.fillRect(72, 214 + ms * 0.86 + 34, 936, 3);
+    const top = 214 + ms * 0.86 + 37;
+    pcText(g, ("On the cover" + (W.handle ? " · " + W.handle : "")).toUpperCase(), 72, top + 140, MONO(600, 26), INK, "left", 4.7);
+    const hl = W.first + " just got paid", hs = pcSize(g, hl, "italic 400", 118, 936, '"Instrument Serif"');
+    pcText(g, hl, 72, top + 160 + hs * 0.95, ITAL(hs), INK);
+    const as = pcSize(g, amt, 400, 320, 950, '"Instrument Serif"', -0.05);
+    const ay = top + 190 + hs * 0.95 + as * 0.82; pcText(g, amt, 64, ay, SERIF(as), INK, "left", -0.05 * as);
+    const gy = ay + 100; g.fillRect(72, gy, 936, 3);
+    const cols = [[String(p.clips), p.clips === 1 ? "clip posted" : "clips posted"], [views ? pcShort(views) : String(p.clips), views ? "views brought" : "paid"], [W.level, "clipper level"]];
+    cols.forEach(([n, l], i) => { const x = 72 + i * 312 + (i ? 30 : 0);
+      pcText(g, n, x, gy + 100, `800 ${pcSize(g, n, 800, 76, 270)}px Geist`, INK, "left", -3); pcText(g, l, x, gy + 148, "500 26px Geist", INK);
+      if (i) { g.fillStyle = "rgba(20,26,0,.35)"; g.fillRect(72 + i * 312, gy + 3, 2, 170); g.fillStyle = INK; } });
+    g.fillRect(72, gy + 176, 936, 3);
+    const ly = gy + 240;
+    if (camp) { pcText(g, "Clipping ", 72, ly, "600 34px Geist", INK); const cx = 72 + pcW(g, "Clipping ", "600 34px Geist");
+      const cs = pcSize(g, camp + ",", "italic 400", 44, 600 - cx, '"Instrument Serif"'); pcText(g, camp + ",", cx, ly, ITAL(cs), INK); }
+    pcText(g, camp ? "paid straight to UPI." : "Paid straight to UPI.", 72, ly + (camp ? 46 : 0), "600 34px Geist", INK);
+    pcText(g, "PAID " + day, 1008, ly - 6, MONO(500, 22), INK, "right", 1.3);
+    if (views) pcText(g, inr2(Math.round(p.amount / views * 1000 * 2) / 2) + " / 1K VIEWS", 1008, ly + 28, MONO(500, 22), INK, "right", 1.3);
+    // foot: the line and link on the left, a barcode on the right
+    const a1 = "clip for free. ", fa = "400 38px Geist", fb = 'italic 400 48px "Instrument Serif"';
+    pcText(g, a1, 72, 1600, fa, "rgba(20,26,0,.78)"); pcText(g, "get paid for views.", 72 + pcW(g, a1, fa), 1600, fb, INK);
+    const u = "clipkontrast.com/earn", uw = pcW(g, u, "800 36px Geist");
+    g.fillStyle = INK; g.beginPath(); g.roundRect(72, 1630, uw + 48, 66, 14); g.fill(); pcText(g, u, 96, 1676, "800 36px Geist", "#C6F432");
+    g.fillStyle = "#F6F2EA"; g.fillRect(830, 1588, 178, 130); pcBars(g, 844, 1602, 150, 80, INK);
+    pcText(g, "0 " + W.no + " " + String(Math.round(p.amount)).slice(0, 5) + " 8", 919, 1706, MONO(500, 15), INK, "center", 1.8);
+  } else if (tpl === "pass") {
+    g.fillStyle = "#120D0A"; g.fillRect(0, 0, 1080, 1920);
+    logo(light, 540, 150, 56);
+    const p1 = "Clipping is ", p2 = "a job", p3 = " now.";
+    let hs = 104; while (hs > 60 && pcW(g, p1 + p3, SERIF(hs)) + pcW(g, p2, ITAL(hs)) > 1000) hs -= 4;
+    let x = 540 - (pcW(g, p1 + p3, SERIF(hs)) + pcW(g, p2, ITAL(hs))) / 2;
+    pcText(g, p1, x, 380, SERIF(hs), "#F6F2EA"); x += pcW(g, p1, SERIF(hs)); pcText(g, p2, x, 380, ITAL(hs), "#C6F432"); x += pcW(g, p2, ITAL(hs)); pcText(g, p3, x, 380, SERIF(hs), "#F6F2EA");
+    const CW = 720, CH = 930; g.save(); g.translate(540, 490 + CH / 2); g.rotate(2 * Math.PI / 180);
+    const L = -CW / 2, T = -CH / 2, R = CW / 2, D = "#1A1612";
+    g.save(); g.shadowColor = "rgba(0,0,0,.85)"; g.shadowBlur = 110; g.shadowOffsetY = 50; g.fillStyle = "#F6F2EA"; g.beginPath(); g.roundRect(L, T, CW, CH, 40); g.fill(); g.restore();
+    g.save(); g.beginPath(); g.roundRect(L, T, CW, CH, 40); g.clip(); g.fillStyle = "#C6F432"; g.fillRect(L, T, CW, 132); g.restore();
+    g.fillStyle = "#120D0A"; g.beginPath(); g.roundRect(-55, T + 16, 110, 18, 9); g.fill();
+    pcText(g, "CLIPPER PASS", L + 44, T + 104, "900 40px Geist", "#141A00", "left", -1.2);
+    pcText(g, "PAYOUT " + W.no, R - 44, T + 102, MONO(500, 22), "#141A00", "right", 3.5);
+    const by = T + 172;
+    g.fillStyle = D; g.beginPath(); g.roundRect(L + 44, by, 150, 150, 30); g.fill();
+    pcText(g, W.initial, L + 119, by + 112, ITAL(110), "#C6F432", "center");
+    const nx = L + 224, ns = pcSize(g, W.name, 800, 66, R - 44 - nx, "Geist", -0.035);
+    pcText(g, W.name, nx, by + 58, `800 ${ns}px Geist`, D, "left", -0.035 * ns);
+    if (W.handle) pcText(g, W.handle, nx, by + 100, MONO(400, 28), "#4A433C");
+    const chip = W.level.toUpperCase() + " CLIPPER", chw = pcW(g, chip, "700 20px Geist", 1.2) + 32;
+    g.fillStyle = D; g.beginPath(); g.roundRect(nx, by + 118, chw, 36, 18); g.fill(); pcText(g, chip, nx + 16, by + 143, "700 20px Geist", "#E3E1DC", "left", 1.2);
+    const gy = by + 188, half = CW / 2 - 44; g.fillStyle = "#E1D9CE";
+    g.fillRect(L + 44, gy, CW - 88, 2); g.fillRect(L + 44, gy + 160, CW - 88, 2); g.fillRect(L + 44 + half, gy, 2, 320);
+    const cell = (i, label, value, big) => { const cx = L + 44 + (i % 2) * (half + 30), cy = gy + Math.floor(i / 2) * 160;
+      pcText(g, label, cx, cy + 50, MONO(500, 19), "#8A8178", "left", 3);
+      if (big) pcText(g, value, cx, cy + 124, `800 ${pcSize(g, value, 800, 64, half - 40)}px Geist`, D, "left", -2);
+      else value.forEach((t, k) => pcText(g, t, cx, cy + 96 + k * 38, `700 ${pcSize(g, t, 700, 32, half - 40)}px Geist`, D)); };
+    cell(0, "CLIPS PAID", String(p.clips), true);
+    cell(1, views ? "VIEWS BROUGHT" : "PAID ON", views ? pcShort(views) : day, true);
+    const cw = camp.split(" "), mid = Math.ceil(cw.length / 2);
+    cell(2, "CAMPAIGN", camp ? [cw.slice(0, mid).join(" "), cw.slice(mid).join(" ")].filter(Boolean) : ["ClipKontrast", "Earn"], false);
+    cell(3, "CLIPPING SINCE", [MON(W.since), String(W.since.getFullYear())], false);
+    const fy = gy + 380;
+    g.fillStyle = D; g.beginPath(); g.arc(L + 71, fy + 27, 27, 0, Math.PI * 2); g.fill(); pcText(g, "✓", L + 71, fy + 38, "900 30px Geist", "#C6F432", "center");
+    pcText(g, "Paid on " + W.paid.toLocaleDateString("en-IN", {day: "numeric", month: "short"}), L + 114, fy + 22, "700 28px Geist", D);
+    pcText(g, "straight to UPI", L + 114, fy + 54, "500 24px Geist", "#6F675E");
+    g.fillStyle = D; g.beginPath(); g.roundRect(R - 44 - 128, fy - 36, 128, 128, 16); g.fill(); g.fillStyle = "#C6F432";
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if ((i * 7 + j * 3 + p.id) % 4) { g.beginPath(); g.arc(R - 44 - 128 + 19 + i * 18, fy - 36 + 19 + j * 18, 3.4, 0, Math.PI * 2); g.fill(); }
     g.restore();
-    pcFoot(g, false);
+    pcTag(g, 1600, false);
+  } else {   // the payslip
+    g.fillStyle = "#120D0A"; g.fillRect(0, 0, 1080, 1920);
+    g.save(); g.translate(540, 1020); g.scale(1.55, 1); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 520); gr.addColorStop(0, "rgba(198,244,50,.13)"); gr.addColorStop(1, "rgba(198,244,50,0)"); g.fillStyle = gr; g.fillRect(-700, -600, 1400, 1200); g.restore();
+    logo(light, 540, 150, 56);
+    pcText(g, `PAYOUT NO. ${W.no} · ${W.paid.toLocaleDateString("en-IN", {day: "numeric", month: "short", year: "numeric"}).toUpperCase()}`, 540, 300, MONO(400, 24), "#9C948A", "center", 5.3);
+    const t1 = "Paid to ", t2 = "clip.", tw = pcW(g, t1, SERIF(132)) + pcW(g, t2, ITAL(132));
+    pcText(g, t1, 540 - tw / 2, 440, SERIF(132), "#F6F2EA"); pcText(g, t2, 540 - tw / 2 + pcW(g, t1, SERIF(132)), 440, ITAL(132), "#C6F432");
+    const rows = [["Campaign", camp || "ClipKontrast Earn"], ["Clips", String(p.clips)]];
+    if (views) rows.push(["Views", views.toLocaleString("en-IN")], ["Rate", inr2(Math.round(p.amount / views * 1000 * 2) / 2) + " / 1K views"]);
+    const PW = 800, PH = 640 + rows.length * 76, cy = 520 + PH / 2;
+    g.save(); g.translate(540, cy); g.rotate(-2 * Math.PI / 180);
+    const L = -PW / 2, T = -PH / 2, R = PW / 2, D = "#1A1612";
+    g.save(); g.shadowColor = "rgba(0,0,0,.9)"; g.shadowBlur = 120; g.shadowOffsetY = 60; g.fillStyle = "#F6F2EA"; g.fillRect(L, T, PW, PH); g.restore();
+    g.fillStyle = "#120D0A"; for (let x = L + 14; x < R; x += 28) { g.beginPath(); g.arc(x, T, 9, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(x, T + PH, 9, 0, Math.PI * 2); g.fill(); }
+    if (darkLogo) { const h = 42, w = h * 797 / 220; g.drawImage(darkLogo, L + 56, T + 44, w, h); }
+    pcText(g, "PAYSLIP", R - 180, T + 74, MONO(500, 22), "#8A8178", "right", 5.3);
+    pcText(g, "PAID TO", L + 56, T + 150, MONO(500, 21), "#8A8178", "left", 3.8);
+    let ny = T + 222, nx = L + 56;
+    pcText(g, W.name, nx, ny, "800 64px Geist", D, "left", -1.9); nx += pcW(g, W.name, "800 64px Geist", -1.9) + 18;
+    if (W.handle) { pcText(g, W.handle, nx, ny - 4, MONO(400, 28), "#4A433C"); nx += pcW(g, W.handle, MONO(400, 28)) + 18; }
+    const chip = W.level.toUpperCase() + " CLIPPER", chw = pcW(g, chip, "700 20px Geist", 1) + 28;
+    let cx0 = nx, cyy = ny - 34; if (cx0 + chw > R - 56) { cx0 = L + 56; cyy = ny + 18; ny += 52; }
+    g.fillStyle = D; g.beginPath(); g.roundRect(cx0, cyy, chw, 36, 18); g.fill(); pcText(g, chip, cx0 + 14, cyy + 25, "700 20px Geist", "#E3E1DC", "left", 1);
+    g.strokeStyle = "#D9D1C6"; g.lineWidth = 3; g.setLineDash([10, 7]); g.beginPath(); g.moveTo(L + 56, ny + 40); g.lineTo(R - 56, ny + 40); g.stroke();
+    let ry = ny + 40;
+    rows.forEach(([k, v], i) => { ry += 76;
+      pcText(g, k, L + 56, ry - 26, MONO(400, 29), "#6F675E");
+      pcText(g, pcFit(g, v, MONO(600, 29), PW - 300), R - 56, ry - 26, MONO(600, 29), D, "right");
+      if (i < rows.length - 1) { g.strokeStyle = "#E4DDD3"; g.lineWidth = 2; g.beginPath(); g.moveTo(L + 56, ry); g.lineTo(R - 56, ry); g.stroke(); } });
+    g.setLineDash([]);
+    const as = pcSize(g, amt, 400, 164, PW - 112 - 210, '"Instrument Serif"', -0.03);
+    pcText(g, "TOTAL PAID", L + 56, ry + 150, MONO(500, 22), "#8A8178", "left", 4);
+    pcText(g, amt, R - 56, ry + 170, SERIF(as), D, "right", -0.03 * as);
+    const ref = p.ref ? "UPI · REF ••" + String(p.ref).slice(-4) : "PAID TO UPI";
+    const rw = pcW(g, ref, MONO(400, 20)); pcBars(g, L + 56, ry + 216, PW - 112 - rw - 28, 64, D); pcText(g, ref, R - 56, ry + 276, MONO(400, 20), "#6F675E", "right");
+    // the seal
+    g.save(); g.translate(R - 51, T + 41); g.rotate(14 * Math.PI / 180);
+    g.fillStyle = "#C6F432"; g.beginPath(); g.arc(0, 0, 102, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#1A2100"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 94, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(0, 0, 58, 0, Math.PI * 2); g.stroke();
+    const ring = "CLIPKONTRAST · VERIFIED PAYOUT · CLIPKONTRAST · VERIFIED PAYOUT · "; g.font = MONO(600, 15); g.fillStyle = "#1A2100"; g.textAlign = "center";
+    const step = (Math.PI * 2) / ring.length; for (let i = 0; i < ring.length; i++) { g.save(); g.rotate(i * step); g.fillText(ring[i], 0, -71); g.restore(); }
+    pcText(g, "PAID", 0, 12, "900 34px Geist", "#1A2100", "center");
+    g.restore(); g.restore();
+    pcTag(g, 1600, false);
   }
   return cv;
 }

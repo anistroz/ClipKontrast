@@ -328,6 +328,7 @@ def save_campaign(data: dict, cid: str = "") -> dict:
         vals["raw_clips"] = u
     vals["updated_at"] = _now()
     c_ = db.earn_campaigns.c
+    news = None                                   # a new campaign update: everyone who joined hears about it
     with db.engine.begin() as c:
         if cid:
             row = c.execute(sa.select(db.earn_campaigns).where(c_.id == cid)).first()
@@ -337,6 +338,8 @@ def save_campaign(data: dict, cid: str = "") -> dict:
                 raise EarnError("Set a budget and a rate before going live.")
             if "announce" in vals and vals["announce"] != (row.announce or ""):
                 vals["announce_at"] = _now() if vals["announce"] else None      # a new update: the app tells clippers once
+                if vals["announce"]:
+                    news = (cid, vals.get("title") or row.title, row.slug, vals["announce"], vals["announce_at"])
             c.execute(db.earn_campaigns.update().where(c_.id == cid).values(**vals))
         else:
             if not vals.get("title"):
@@ -350,7 +353,17 @@ def save_campaign(data: dict, cid: str = "") -> dict:
                 vals["announce_at"] = _now()
             c.execute(db.earn_campaigns.insert().values(id=cid, slug=_slug(vals["title"], taken), created_at=_now(),
                                                         sort_order=min(0, first - 1), **vals))
+    if news:
+        _tell_members(*news)
     return campaign(cid, admin=True)
+
+
+def _tell_members(cid: str, title: str, slug: str, text: str, at: float):
+    """A campaign update goes to the notifications of everyone who joined the campaign, once per update."""
+    with db.engine.connect() as c:
+        uids = [r[0] for r in c.execute(sa.select(db.earn_members.c.user_id).where(db.earn_members.c.campaign_id == cid))]
+    for uid in uids:
+        _notify(uid, f"{title}: update", text, ref=f"announce:{cid}:{int(at)}", link=f"/earn#c={slug}")
 
 
 def delete_campaign(cid: str):
@@ -1168,10 +1181,10 @@ def refresh_views(ids: list = None) -> int:
     return n
 
 
-def _notify(uid, title, body, ref=None):
+def _notify(uid, title, body, ref=None, link="/earn#me"):
     try:
         from . import notices
-        notices.add(uid, "earn", title, body, link="/earn#me", ref=ref)
+        notices.add(uid, "earn", title, body, link=link, ref=ref)
     except Exception:  # noqa: BLE001 - a missed notification must never undo a review
         pass
 
