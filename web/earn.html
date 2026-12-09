@@ -1704,6 +1704,7 @@ function clipCard(s) {
   else if (!s.ready) { at = 2; tip = `Views are counted ${esc(inDays(s.ready_at))}. ${manual ? "When that day comes, add a screenshot of the views from the app's Insights." : "YouTube views are read for you; nothing to do."}`; }
   else if (manual && !s.has_proof) { at = 2; tip = `Ready to be counted. Add a screenshot of the views from the app's Insights, or this clip can't be paid.`; kind = "warn"; }
   else { at = 3; tip = "Ready for review. The team checks the views and approves it; nothing to do."; }
+  if (s.status === "pending" && s.review_note) { tip = `Action needed: ${esc(s.review_note)}`; kind = "warn"; }
   if (checkFail && s.status === "pending") { tip = `A check didn't pass: ${[c.owner === false && "the clip isn't from your account", c.after_start === false && "it was posted before the campaign started", c.tag === false && "the caption tag is missing"].filter(Boolean).join(", ")}. The team will look, but it may not be paid.`; kind = "warn"; }
   const labels = ["Sent", "Checked", s.status === "pending" && !s.ready ? `Counting · day ${day} of ${hold}` : s.status === "pending" && manual && !s.has_proof ? "Needs screenshot" : "Counted", "Approved", "Paid"];
   const steps = at < 0 ? "" : `<div class="jr"><div class="fill" style="width:${Math.min(80, Math.max(0, at - 1) * 20 + (at >= 5 ? 0 : 0))}%"></div>${labels.map((l, i) =>

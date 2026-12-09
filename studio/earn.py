@@ -1234,6 +1234,181 @@ def decide(sid: int, action: str, note: str = "", views=None) -> dict:
     return submission(sid)
 
 
+# ================================================================ admins: a whole review from one spreadsheet
+IMPORTS = DIR / "imports"          # a receipt of every import, kept on the server
+_COLS = {"clip id": "id", "id": "id", "action": "action", "views": "views", "expected payout (inr)": "expected",
+         "message to clipper": "message", "message": "message", "reason": "message", "note": "message", "line": "line"}
+ACTIONS = ("approve", "reject", "hold")
+
+
+def _import_rows(text: str) -> list:
+    """The rows of an import file, by column name. Extra columns (clipper, link, ...) are kept for the receipt only."""
+    text = (text or "").lstrip("﻿")
+    if not text.strip():
+        raise EarnError("The file is empty.")
+    rows = list(csv.reader(io.StringIO(text)))
+    head = [_COLS.get(h.strip().lower(), "") for h in rows[0]]
+    if "id" not in head or "action" not in head:
+        raise EarnError('The file needs at least the columns "Clip ID" and "Action".')
+    out = []
+    for n, r in enumerate(rows[1:], 2):
+        if not any(x.strip() for x in r):
+            continue
+        d = {k: (r[i].strip() if i < len(r) else "") for i, k in enumerate(head) if k}
+        d["line"] = int(d["line"]) if d.get("line", "").isdigit() else n     # the admin page sends big files in parts, with each row's line
+        out.append(d)
+    if len(out) > 20000:
+        raise EarnError("One import can hold up to 20,000 clips.")
+    return out
+
+
+def _hold_mail(uid: str, email: str, camp_title: str, subs: list, message: str):
+    """One notification and one email per clipper, listing every clip of theirs that waits for an analytics recording."""
+    ids = ", ".join(f"#{x}" for x in subs)
+    title = f"Analytics needed · {camp_title}"
+    body = f"Before we can pay clip{'s' if len(subs) > 1 else ''} {ids}, we need a screen recording of the analytics. {message}"
+    _notify(uid, title, body[:400], ref="hold:" + ",".join(str(x) for x in subs))
+    if email:
+        try:
+            from . import mailer
+            mailer.send(email, f"Action needed: analytics for your {camp_title} clips", "Send your analytics to get paid",
+                        body, "See your clips", config.PUBLIC_URL + "/earn#me",
+                        "These clips stay in review until we get it. If we don't, they can't be paid.")
+        except Exception:  # noqa: BLE001 - the notification in the app is already there
+            pass
+
+
+def review_import(text: str, apply: bool = False) -> dict:
+    """Approve, reject or hold many clips from one CSV. Without `apply` nothing changes: it shows what would happen.
+
+    Columns: Clip ID, Action (approve / reject / hold), Views, Expected payout (INR), Message to clipper.
+    - approve: sets the views from the file, then approves (the site works out the amount, as for one clip).
+    - reject:  rejects with the message as the reason the clipper sees.
+    - hold:    stays in review, with the views from the file; the clipper gets the message in the app and by email.
+    Only clips still waiting for review are changed, so running the same file twice changes nothing the second time."""
+    rows = _import_rows(text)
+    s = db.earn_submissions.c
+    ids = sorted({int(r["id"]) for r in rows if r.get("id", "").isdigit()})
+    with db.engine.connect() as c:
+        subs = {r.id: r for r in c.execute(sa.select(db.earn_submissions).where(s.id.in_(ids)))} if ids else {}
+        camps = {r.id: r for r in c.execute(sa.select(db.earn_campaigns))}
+        users = {u: (e, n) for u, e, n in c.execute(sa.select(db.users.c.id, db.users.c.email, db.earn_profiles.c.display_name)
+                 .select_from(db.users.outerjoin(db.earn_profiles, db.earn_profiles.c.user_id == db.users.c.id))
+                 .where(db.users.c.id.in_({r.user_id for r in subs.values()})))} if subs else {}
+        lv = levels.levels_map(c, list({r.user_id for r in subs.values()})) if subs else {}
+        left = {cid: camps[cid].budget - st["committed"] for cid, st in _stats(c, list(camps)).items()} if camps else {}
+    plan, seen = [], set()
+    for r in rows:
+        act, msg = r.get("action", "").lower(), re.sub(r"[<>]", "", r.get("message", ""))[:300]
+        item = {"line": r["line"], "id": r.get("id", ""), "action": act, "message": msg, "views": None, "amount": 0.0,
+                "clipper": "", "email": "", "campaign": "", "do": False, "result": ""}
+        plan.append(item)
+        if not item["id"].isdigit():
+            item["result"] = "Skipped: no clip ID"; continue
+        sid = int(item["id"])
+        if sid in seen:
+            item["result"] = "Skipped: this clip is in the file twice"; continue
+        seen.add(sid)
+        if act not in ACTIONS:
+            item["result"] = f'Skipped: action must be approve, reject or hold (got "{r.get("action", "")}")'; continue
+        sub = subs.get(sid)
+        if not sub:
+            item["result"] = "Skipped: no clip with this ID on the site"; continue
+        camp = camps.get(sub.campaign_id)
+        item.update(clipper=(users.get(sub.user_id, ("", ""))[1] or ""), email=users.get(sub.user_id, ("", ""))[0] or "",
+                    campaign=camp.title if camp else "", uid=sub.user_id, cid=sub.campaign_id)
+        if sub.status != "pending":
+            done = {"approve": "approved", "reject": "rejected"}.get(act) == sub.status
+            item["result"] = (f"Already {sub.status}" + (f" (₹{sub.amount:,.2f})" if sub.status in ("approved", "paid") else "") +
+                              ("" if done else ": change it by hand in Review clips if needed")); continue
+        if act == "reject" and not msg:
+            item["result"] = "Skipped: a rejection needs a message (the reason the clipper sees)"; continue
+        v = r.get("views", "").replace(",", "")
+        if v:
+            if not v.isdigit():
+                item["result"] = f'Skipped: views must be a whole number (got "{r.get("views")}")'; continue
+            item["views"] = int(v)
+        views = item["views"] if item["views"] is not None else (sub.views or 0)
+        if act == "approve":
+            est = _estimate(views, camp, lv.get(sub.user_id))
+            if est > 0 and left.get(camp.id, 0) <= 0.5:
+                item["result"] = "Skipped: the campaign budget is used up"; continue
+            item["amount"] = round(min(est, max(0.0, left.get(camp.id, 0))), 2)
+            left[camp.id] = left.get(camp.id, 0) - item["amount"]
+            exp = r.get("expected", "").replace(",", "").replace("₹", "")
+            note = ""
+            try:
+                if exp and abs(float(exp) - item["amount"]) > 1:
+                    note = f" (the file expected ₹{float(exp):,.2f})"
+            except ValueError:
+                pass
+            item["result"] = f"Approve: ₹{item['amount']:,.2f} for {views:,} views{note}"
+        elif act == "reject":
+            item["result"] = "Reject"
+        else:
+            item["result"] = f"Hold for analytics ({views:,} views): the clipper is asked for a recording"
+        item["do"] = True
+    if apply:
+        holds = {}
+        for item in plan:
+            if not item["do"]:
+                continue
+            sid = int(item["id"])
+            try:
+                if item["action"] == "approve":
+                    got = decide(sid, "approve", item["message"], item["views"])
+                    item["amount"] = got["amount"]
+                    item["result"] = f"Approved: ₹{got['amount']:,.2f} for {got['views']:,} views"
+                elif item["action"] == "reject":
+                    decide(sid, "reject", item["message"])
+                    item["result"] = "Rejected: the clipper was told why"
+                else:
+                    if item["views"] is not None:
+                        set_views(sid, item["views"])
+                    with db.engine.begin() as c:
+                        c.execute(db.earn_submissions.update().where(s.id == sid, s.status == "pending")
+                                  .values(review_note=item["message"] or "Waiting for an analytics recording."))
+                    holds.setdefault((item["uid"], item["cid"]), []).append(item)
+                    item["result"] = "On hold: asked for an analytics recording"
+            except EarnError as e:
+                item["result"] = f"Not done: {e}"
+        for (uid, cid), items in holds.items():
+            _hold_mail(uid, items[0]["email"], camps[cid].title if cid in camps else "", [int(i["id"]) for i in items],
+                       items[0]["message"])
+        try:
+            from . import ctx
+            for uid in {i["uid"] for i in plan if i.get("uid")}:
+                ctx.bump(uid)
+        except Exception:  # noqa: BLE001
+            pass
+    # the receipt: every row of the file and what happened to it
+    out = io.StringIO()
+    out.write("﻿")
+    w = csv.writer(out)
+    w.writerow(["Line", "Clip ID", "Campaign", "Clipper", "Email", "Action", "Views", "Amount (INR)", "Result", "Message to clipper",
+                "Run (IST)", "Applied"])
+    when = _ist(_now())
+    for i in plan:
+        w.writerow([i["line"], i["id"], _cell(i["campaign"]), _cell(i["clipper"]), _cell(i["email"]), i["action"],
+                    i["views"] if i["views"] is not None else "", f"{i['amount']:.2f}" if i["action"] == "approve" and i["do"] else "",
+                    _cell(i["result"]), _cell(i["message"]), when, "Yes" if apply and i["do"] else "No"])
+    receipt = out.getvalue()
+    saved = ""
+    if apply:
+        IMPORTS.mkdir(parents=True, exist_ok=True)
+        f = IMPORTS / (time.strftime("import-%Y%m%d-%H%M%S", time.gmtime(_now() + 19800)) + f"-{secrets.token_hex(3)}.csv")
+        f.write_text(receipt, encoding="utf-8")
+        saved = f.name
+    todo = [i for i in plan if i["do"]]
+    summary = {a: len([i for i in todo if i["action"] == a]) for a in ACTIONS}
+    summary.update(skipped=len(plan) - len(todo), rows=len(plan), approve_total=round(sum(i["amount"] for i in todo if i["action"] == "approve"), 2),
+                   hold_clippers=len({i.get("uid") for i in todo if i["action"] == "hold"}),
+                   failed=len([i for i in todo if i["result"].startswith("Not done")]) if apply else 0)
+    keep = ("line", "id", "campaign", "clipper", "action", "views", "amount", "result")
+    return {"applied": apply, "summary": summary, "saved_as": saved, "receipt": receipt,
+            "rows": [{k: i[k] for k in keep} | {"do": i["do"]} for i in plan][:3000]}
+
+
 def owed() -> list:
     s, p, u = db.earn_submissions.c, db.earn_profiles.c, db.users.c
     q = (sa.select(s.user_id, sa.func.count(), sa.func.sum(s.amount), sa.func.sum(s.views), p.display_name, p.upi, p.whatsapp, u.email)

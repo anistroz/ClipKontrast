@@ -3337,6 +3337,16 @@ def earn_admin_bulk(request: Request, body: dict = Body(...)):
     return {"done": done, "problems": problems[:20]}
 
 
+@app.post("/api/admin/earn/import")
+def earn_admin_import(request: Request, body: dict = Body(...)):
+    """Many review decisions from one CSV. {"csv": text, "apply": false} shows what would happen; "apply": true does it."""
+    _admin(request)
+    text = str(body.get("csv", ""))
+    if len(text) > 8_000_000:
+        raise HTTPException(400, "That file is too big. Split it into smaller files.")
+    return _earn(earn.review_import, text, bool(body.get("apply")))
+
+
 @app.post("/api/admin/earn/submissions/{sid}")
 def earn_admin_decide(request: Request, sid: int, body: dict = Body(...)):
     _admin(request)

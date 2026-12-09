@@ -213,7 +213,7 @@ function nav() {
   $("#nav").innerHTML = Object.entries(TABS).map(([k, [l, i]]) => `<a class="ni ${S.tab === k ? "on" : ""}" href="/admin/earn/${k}" data-tab="${k}">${ic(i)}${l}${k === "review" && pend ? `<span class="cnt">${pend}</span>` : ""}${k === "payouts" && owedN ? `<span class="cnt">${owedN}</span>` : ""}${k === "bugs" && S.bugs && S.bugs.counts.new ? `<span class="cnt">${S.bugs.counts.new}</span>` : ""}${k === "requests" && S.reqs && S.reqs.counts.new ? `<span class="cnt">${S.reqs.counts.new}</span>` : ""}</a>`).join("");
   const [t, , sub] = TABS[S.tab]; $("#title").textContent = t; $("#subtitle").textContent = sub;
   $("#actions").innerHTML = S.tab === "campaigns" || S.tab === "overview" ? `<button class="btn primary" data-act="new">+ New campaign</button>` :
-    S.tab === "review" ? `<a class="btn" href="/api/admin/earn/submissions.csv" title="Every clip from every campaign, with clipper details, checks and views">Export all clips (CSV)</a><button class="btn" data-act="yt-refresh">Refresh YouTube views</button>` :
+    S.tab === "review" ? `<a class="btn" href="/api/admin/earn/submissions.csv" title="Every clip from every campaign, with clipper details, checks and views">Export all clips (CSV)</a><button class="btn" data-act="yt-refresh">Refresh YouTube views</button><button class="btn dark" data-act="import">Import decisions (CSV)</button>` :
     S.tab === "payouts" ? `<a class="btn" href="/api/admin/earn/owed.csv">Download CSV</a>` : "";
 }
 const STATUS_LABEL = {soon: "Coming soon"};
@@ -491,7 +491,7 @@ function drawReview() {
         <td>${s.status === "pending" ? `<input class="vin" type="number" min="0" value="${s.views}" data-views="${s.id}">` : `<span class="num">${num(s.views)}</span>`}<div style="font-size:11px;color:var(--faint)">${s.views_source === "api" ? "from YouTube " + esc(ago(s.views_at)) : s.views_source === "manual" ? "typed in" : "not counted yet"}</div></td>
         <td class="num">${s.status === "approved" || s.status === "paid" ? inr(s.amount) : "~" + inr(s.estimate)}</td>
         <td>${s.has_proof ? `<a href="/api/earn/proof/${s.id}" target="_blank"><img class="thumb" src="/api/earn/proof/${s.id}" alt="proof" loading="lazy"></a>` : `<span style="color:var(--faint);font-size:12px">${s.platform === "youtube" ? "not needed" : "none yet"}</span>`}</td>
-        <td>${s.status === "pending" ? (s.ready ? '<span class="chip ready">Ready</span>' : `<span class="chip pending" title="Views are counted ${esc(date(s.ready_at))}">Holding</span>`) : chip(s.status)}${s.review_note ? `<div style="font-size:11px;color:var(--faint);max-width:160px">${esc(s.review_note)}</div>` : ""}</td>
+        <td>${s.status === "pending" ? (s.review_note ? '<span class="chip pending">Analytics asked</span>' : s.ready ? '<span class="chip ready">Ready</span>' : `<span class="chip pending" title="Views are counted ${esc(date(s.ready_at))}">Holding</span>`) : chip(s.status)}${s.review_note ? `<div style="font-size:11px;color:var(--faint);max-width:160px">${esc(s.review_note)}</div>` : ""}</td>
         <td><div style="display:flex;gap:6px;justify-content:flex-end">${s.status === "pending" ? `<button class="btn xs good" data-act="approve" data-id="${s.id}">Approve</button><button class="btn xs bad" data-act="reject" data-id="${s.id}">Reject</button>`
           : s.status !== "paid" ? `<button class="btn xs" data-act="reopen" data-id="${s.id}">Back to review</button>` : ""}</div></td></tr>`).join("")}</tbody></table></div>`
       : `<div class="empty"><b>Nothing here</b>${S.qStatus === "pending" ? "No clips are waiting for review." : "No clips match."}</div>`}
@@ -732,6 +732,81 @@ async function load() {
   if (S.tab === "settings") { try { S.mail = (await api("/api/public")).mail; } catch {} }
   draw();
 }
+
+// ---------------------------------------------------------------- import: many review decisions from one CSV
+function drawImport() {
+  const I = S.imp || {};
+  const r = I.res, sm = r && r.summary;
+  const rows = r ? r.rows.filter(x => I.only === "todo" ? x.do : I.only === "skip" ? !x.do : true) : [];
+  $("#modal").innerHTML = `<div class="modal-bg" data-act="close-bg"><div class="modal"><div class="mh"><h3 style="font-size:18px">Import review decisions</h3><div style="display:flex;gap:8px">
+      <button class="btn" data-act="close">Close</button>
+      ${r && !r.applied && sm.approve + sm.reject + sm.hold ? `<button class="btn primary" data-act="imp-apply">Apply ${num(sm.approve + sm.reject + sm.hold)} decisions</button>` : ""}
+      ${r ? `<button class="btn" data-act="imp-receipt">${r.applied ? "Download receipt" : "Download preview"}</button>` : ""}</div></div>
+    <div class="mb">
+      <p style="color:var(--dim);margin-top:0">A CSV with the columns <b>Clip ID</b>, <b>Action</b> (approve, reject or hold), <b>Views</b>, <b>Expected payout (INR)</b> and <b>Message to clipper</b>. Other columns are ignored.
+        Nothing changes until you press Apply. Only clips still waiting for review are changed, so the same file can safely be imported twice.</p>
+      <ul style="color:var(--dim);font-size:13px;margin:0 0 14px;padding-left:18px"><li><b>approve</b>: sets the views from the file and approves; the amount is worked out exactly as for one clip.</li>
+        <li><b>reject</b>: the message is the reason the clipper sees.</li>
+        <li><b>hold</b>: stays in review with the views from the file. Each clipper gets one notification and one email with the message, listing their clips.</li></ul>
+      <input type="file" accept=".csv,text/csv" data-imp="1" ${r && r.applied ? "disabled" : ""}>
+      ${I.busy ? `<p>${esc(I.busyText || "Working…")}</p>` : ""}
+      ${r ? `<div class="kpis" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0">
+          <div class="card" style="margin:0"><small>Approve</small><b style="display:block;font-size:20px">${num(sm.approve)}</b><small>${inr(sm.approve_total)}</small></div>
+          <div class="card" style="margin:0"><small>Reject</small><b style="display:block;font-size:20px">${num(sm.reject)}</b></div>
+          <div class="card" style="margin:0"><small>Hold for analytics</small><b style="display:block;font-size:20px">${num(sm.hold)}</b><small>${num(sm.hold_clippers)} clippers messaged</small></div>
+          <div class="card" style="margin:0"><small>Skipped</small><b style="display:block;font-size:20px">${num(sm.skipped)}</b><small>of ${num(sm.rows)} rows</small></div></div>
+        ${r.applied ? `<div class="note info">Done${sm.failed ? `, but ${num(sm.failed)} couldn't be changed (see the receipt)` : ""}. A copy of the receipt is kept on the server in <code>earn/imports</code> (${r.saved.length || 1} file${(r.saved.length || 1) > 1 ? "s" : ""}). Download the receipt below to keep your own.</div>` : `<div class="note warn">This is a preview. Check the numbers, then press Apply.</div>`}
+        <div style="display:flex;gap:6px;margin:12px 0">${[["", "All"], ["todo", "Will change"], ["skip", "Skipped"]].map(([k, l]) => `<button class="btn xs ${(I.only || "") === k ? "dark" : ""}" data-act="imp-only" data-k="${k}">${l}</button>`).join("")}</div>
+        <div class="tw"><table><thead><tr><th>Line</th><th>Clip</th><th>Clipper</th><th>Action</th><th>Views</th><th>Result</th></tr></thead><tbody>
+          ${rows.slice(0, 1500).map(x => `<tr><td>${x.line}</td><td>#${esc(x.id)}</td><td>${esc(x.clipper || "")}<small style="display:block;color:var(--faint)">${esc(x.campaign || "")}</small></td><td>${esc(x.action)}</td><td class="num">${x.views == null ? "" : num(x.views)}</td><td style="font-size:12px;color:${x.do ? "inherit" : "var(--faint)"}">${esc(x.result)}</td></tr>`).join("")}
+        </tbody></table></div>${rows.length > 1500 ? `<p style="color:var(--dim)">Showing 1,500 of ${num(rows.length)}. The receipt has every row.</p>` : ""}` : ""}
+    </div></div></div>`;
+}
+// A big file goes in parts of 400 rows (the website takes small requests), holds last so each clipper gets one message.
+function csvRecords(text) {
+  const out = []; let cur = "", q = 0;
+  for (const line of text.replace(/^\ufeff/, "").split(/\r?\n/)) {
+    cur = cur ? cur + "\n" + line : line; q += (line.match(/"/g) || []).length;
+    if (q % 2 === 0) { if (cur.trim()) out.push(cur); cur = ""; q = 0; }
+  }
+  if (cur.trim()) out.push(cur);
+  return out;
+}
+function csvFields(rec) {
+  const f = []; let v = "", inq = false;
+  for (let i = 0; i < rec.length; i++) {
+    const ch = rec[i];
+    if (inq) { if (ch === '"' && rec[i + 1] === '"') { v += '"'; i++; } else if (ch === '"') inq = false; else v += ch; }
+    else if (ch === '"') inq = true; else if (ch === ",") { f.push(v); v = ""; } else v += ch;
+  }
+  f.push(v); return f;
+}
+function importParts(text) {
+  const recs = csvRecords(text); if (recs.length < 2) return [text];
+  const head = csvFields(recs[0]).map(h => h.trim().toLowerCase()), ai = head.indexOf("action");
+  const rows = recs.slice(1).map((r, i) => ({r: r + "," + (i + 2), hold: ai >= 0 && (csvFields(r)[ai] || "").trim().toLowerCase() === "hold"}));
+  const parts = [];
+  for (const group of [rows.filter(x => !x.hold), rows.filter(x => x.hold)])
+    for (let i = 0; i < group.length; i += 400) parts.push(recs[0] + ",Line\n" + group.slice(i, i + 400).map(x => x.r).join("\n"));
+  return parts;
+}
+async function runImport(apply) {
+  S.imp.busy = true; drawImport();
+  const parts = importParts(S.imp.text), all = {applied: apply, summary: {approve: 0, reject: 0, hold: 0, skipped: 0, rows: 0, approve_total: 0, hold_clippers: 0, failed: 0}, saved: [], receipt: "", rows: []};
+  try {
+    for (let i = 0; i < parts.length; i++) {
+      if (parts.length > 1) { S.imp.busyText = `Part ${i + 1} of ${parts.length}…`; drawImport(); }
+      const r = await api("/api/admin/earn/import", {method: "POST", body: {csv: parts[i], apply}});
+      for (const k in all.summary) all.summary[k] += r.summary[k] || 0;
+      all.receipt += i ? r.receipt.replace(/^\ufeff[^\n]*\n/, "") : r.receipt;
+      all.rows.push(...r.rows); if (r.saved_as) all.saved.push(r.saved_as);
+    }
+    all.rows.sort((a, b) => a.line - b.line); all.summary.approve_total = Math.round(all.summary.approve_total * 100) / 100;
+    all.saved_as = all.saved.join(", "); S.imp.res = all;
+  } catch (err) { toast(err.message + (apply ? " Some parts may already be done: import the same file again to finish the rest (done clips are skipped)." : ""), "bad"); if (apply && all.rows.length) { all.saved_as = all.saved.join(", "); S.imp.res = all; } }
+  S.imp.busy = false; S.imp.busyText = ""; drawImport();
+  if (apply) { toast("Imported.", "good"); load().catch(() => {}); }
+}
 function go(tab) { S.tab = tab; S.sel.clear(); history.pushState(null, "", "/admin/earn/" + tab); draw(); load().catch(e => toast(e.message, "bad")); }
 addEventListener("popstate", () => { S.tab = location.pathname.split("/")[3] || "overview"; load(); });
 
@@ -768,6 +843,17 @@ document.addEventListener("click", async e => {
         raw_sources: "", platforms: x.platforms.length ? x.platforms : ["youtube", "instagram", "x"], required_tag: "", rate_per_1k: x.rate || 25, min_views: 1000, max_per_clip: 0,
         budget: Math.round(x.split.pool), hold_days: 7, status: "draft", starts_at: null, ends_at: null, accent: "#C6F432"});
       return;
+    }
+    if (act === "import") { S.imp = {}; drawImport(); return; }
+    if (act === "imp-only") { S.imp.only = a.dataset.k; drawImport(); return; }
+    if (act === "imp-apply") {
+      const sm = S.imp.res.summary;
+      if (!confirm(`Apply now?\n\nApprove ${sm.approve} clips (${inr(sm.approve_total)})\nReject ${sm.reject} clips (each clipper sees the reason)\nHold ${sm.hold} clips (${sm.hold_clippers} clippers get a notification and an email)\n\nApprovals and rejections notify the clippers straight away.`)) return;
+      await runImport(true); return;
+    }
+    if (act === "imp-receipt") {
+      const b = new Blob([S.imp.res.receipt], {type: "text/csv"}), u = URL.createObjectURL(b), l = document.createElement("a");
+      l.href = u; l.download = (S.imp.res.applied ? "import-receipt-" : "import-preview-") + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".csv"; l.click(); URL.revokeObjectURL(u); return;
     }
     if (act === "new") { S.fromReq = null; openForm(); }
     else if (act === "edit") openForm(S.camps.find(c => c.id === id));
@@ -822,6 +908,9 @@ document.addEventListener("change", async e => {
   if (e.target.dataset.rnotes) {
     try { await api(`/api/admin/earn/requests/${e.target.dataset.rnotes}`, {method: "POST", body: {notes: e.target.value}}); toast("Notes saved."); } catch (err) { toast(err.message, "bad"); }
     return;
+  }
+  if (e.target.dataset.imp && e.target.files[0]) {
+    S.imp = {text: await e.target.files[0].text()}; await runImport(false); return;
   }
   if (e.target.dataset.sel) { e.target.checked ? S.sel.add(+e.target.dataset.sel) : S.sel.delete(+e.target.dataset.sel); draw(); return; }
   if (e.target.dataset.act === "qcamp") { S.qCamp = e.target.value; await loadQueue(); draw(); return; }

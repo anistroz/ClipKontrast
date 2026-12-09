@@ -187,5 +187,40 @@ check("draft can be deleted", boss.delete(f"/api/admin/earn/campaigns/{draft['id
 check("hero numbers count the payout", anon.get("/api/earn/public/overview").json()["overview"]["paid_out"], 1000)
 check("YouTube key that isn't one is refused", boss.put("/api/admin/earn/settings", json={"youtube_key": "nope"}, headers=ORIGIN).status_code, 400)
 
+
+# ---- import: many review decisions from one CSV (preview first, then apply; safe to run twice)
+r = boss.post("/api/admin/earn/campaigns", json={"title": "Import test", "creator_name": "Mizo", "platforms": ["x"], "rate_per_1k": 30,
+                                                 "min_views": 1000, "max_per_clip": 2000, "budget": 100000, "status": "live", "starts_at": time.time() - 3600}, headers=ORIGIN)
+camp2 = r.json()
+cl.post(f"/api/earn/campaigns/{camp2['slug']}/join", headers=ORIGIN)
+sids = [submit(cl, f"https://x.com/RaviClips/status/{x_id(time.time() - 50 + k)}", camp2["id"]).json()["id"] for k in range(4)]
+sheet = "Clip ID,Clipper,Action,Views,Expected payout (INR),Message to clipper\n" + "\n".join([
+    f"{sids[0]},Ravi,approve,\"12,345\",370,", f"{sids[1]},Ravi,reject,500,,Views look bought.", f"{sids[2]},Ravi,hold,5000,,Send a screen recording of the analytics.",
+    f"{sids[3]},Ravi,reject,,,", "999999,Nobody,approve,5000,,", f"{sids[0]},Ravi,approve,1,,", "abc,x,approve,1,,", f"{s_x['id']},Ravi,maybe,1,,"])
+check("clipper can't import", cl.post("/api/admin/earn/import", json={"csv": sheet}, headers=ORIGIN).status_code, 404)
+check("a file without the columns is refused", boss.post("/api/admin/earn/import", json={"csv": "a,b\n1,2"}, headers=ORIGIN).status_code, 400)
+pv = boss.post("/api/admin/earn/import", json={"csv": sheet}, headers=ORIGIN).json()
+check("preview counts", (pv["summary"]["approve"], pv["summary"]["reject"], pv["summary"]["hold"], pv["summary"]["skipped"]), (1, 1, 1, 5))
+check("preview works out the amount like the site", pv["summary"]["approve_total"], 370.35)
+check("preview changes nothing", [boss.get(f"/api/admin/earn/submissions?status=pending&campaign={camp2['id']}").json()["counts"].get("pending")], [4])
+res = {x["line"]: x["result"] for x in pv["rows"]}
+check("a rejection without a reason is skipped", "needs a message" in res[5], True)
+check("an unknown clip is skipped", "no clip with this ID" in res[6], True)
+check("the same clip twice is skipped", "twice" in res[7], True)
+check("an unknown action is skipped", "approve, reject or hold" in res[9], True)
+ap = boss.post("/api/admin/earn/import", json={"csv": sheet, "apply": True}, headers=ORIGIN).json()
+check("apply approves, rejects and holds", (ap["applied"], ap["summary"]["failed"], ap["saved_as"].startswith("import-")), (True, 0, True))
+st = {x["id"]: x for x in cl.get("/api/earn/me").json()["submissions"]}
+check("approved at the file's views", (st[sids[0]]["status"], st[sids[0]]["amount"], st[sids[0]]["views"]), ("approved", 370.35, 12345))
+check("rejected with the reason", (st[sids[1]]["status"], st[sids[1]]["review_note"]), ("rejected", "Views look bought."))
+check("held clip stays in review with the views and the message", (st[sids[2]]["status"], st[sids[2]]["views"], st[sids[2]]["review_note"]),
+      ("pending", 5000, "Send a screen recording of the analytics."))
+check("untouched clip stays in review", st[sids[3]]["status"], "pending")
+check("the clipper is told about the hold", any(n["title"].startswith("Analytics needed") for n in cl.get("/api/notifications").json()["items"]), True)
+check("the receipt lists every row", ap["receipt"].count("\n"), 9)
+again = boss.post("/api/admin/earn/import", json={"csv": sheet, "apply": True}, headers=ORIGIN).json()
+check("the same file twice changes only the held clip", (again["summary"]["approve"], again["summary"]["reject"], again["summary"]["hold"]), (0, 0, 1))
+check("a second run doesn't notify twice", sum(n["title"].startswith("Analytics needed") for n in cl.get("/api/notifications").json()["items"]), 1)
+
 print("ALL PASSED" if not fails else f"{len(fails)} FAILED")
 sys.exit(1 if fails else 0)
