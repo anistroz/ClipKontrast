@@ -1244,7 +1244,22 @@ def decide(sid: int, action: str, note: str = "", views=None) -> dict:
 # ================================================================ admins: a whole review from one spreadsheet
 IMPORTS = DIR / "imports"          # a receipt of every import, kept on the server
 _COLS = {"clip id": "id", "id": "id", "action": "action", "views": "views", "expected payout (inr)": "expected",
-         "message to clipper": "message", "message": "message", "reason": "message", "note": "message", "line": "line"}
+         "message to clipper": "message", "message": "message", "reason": "message", "note": "message", "line": "line",
+         "reopen": "reopen", "sent by": "sentby"}
+_YES = ("yes", "y", "1", "true")
+
+
+def _sent_by(v: str):
+    """The end of a day in India (as a timestamp) from "2026-12-05" or "5 Dec 2026"; None when empty or unreadable."""
+    import datetime as _dt
+    v = (v or "").strip()
+    for f in ("%Y-%m-%d", "%d %b %Y", "%d %B %Y", "%d/%m/%Y"):
+        try:
+            d = _dt.datetime.strptime(v, f)
+            return d.replace(hour=23, minute=59, second=59, tzinfo=_dt.timezone(_dt.timedelta(hours=5, minutes=30))).timestamp()
+        except ValueError:
+            continue
+    return None
 ACTIONS = ("approve", "reject", "hold")
 
 
@@ -1292,7 +1307,11 @@ def review_import(text: str, apply: bool = False) -> dict:
     - approve: sets the views from the file, then approves (the site works out the amount, as for one clip).
     - reject:  rejects with the message as the reason the clipper sees.
     - hold:    stays in review, with the views from the file; the clipper gets the message in the app and by email.
-    Only clips still waiting for review are changed, so running the same file twice changes nothing the second time."""
+    Only clips still waiting for review are changed, so running the same file twice changes nothing the second time.
+    Two optional columns, for putting right a rejection that was wrong:
+    - Reopen = yes: a rejected clip is decided again (approved or paid ones never are). A reopened clip with no views
+      counted can't be paid anything, so approving it holds it instead and asks the clipper for their analytics.
+    - Sent by = a date (2026-12-05): the row is only done if the clip was sent in by the end of that day (India)."""
     rows = _import_rows(text)
     s = db.earn_submissions.c
     ids = sorted({int(r["id"]) for r in rows if r.get("id", "").isdigit()})
@@ -1324,7 +1343,14 @@ def review_import(text: str, apply: bool = False) -> dict:
         camp = camps.get(sub.campaign_id)
         item.update(clipper=(users.get(sub.user_id, ("", ""))[1] or ""), email=users.get(sub.user_id, ("", ""))[0] or "",
                     campaign=camp.title if camp else "", uid=sub.user_id, cid=sub.campaign_id)
-        if sub.status != "pending":
+        cut = _sent_by(r.get("sentby", ""))
+        if r.get("sentby", "").strip() and cut is None:
+            item["result"] = f'Skipped: "Sent by" must be a date like 2026-12-05 (got "{r.get("sentby")}")'; continue
+        if cut is not None and (sub.submitted_at or 0) > cut:
+            item["result"] = f"Skipped: sent in after {r.get('sentby').strip()} ({_ist(sub.submitted_at)})"; continue
+        reopen = r.get("reopen", "").strip().lower() in _YES and sub.status == "rejected"
+        item["reopen"] = reopen
+        if sub.status != "pending" and not reopen:
             done = {"approve": "approved", "reject": "rejected"}.get(act) == sub.status
             item["result"] = (f"Already {sub.status}" + (f" (₹{sub.amount:,.2f})" if sub.status in ("approved", "paid") else "") +
                               ("" if done else ": change it by hand in Review clips if needed")); continue
@@ -1336,6 +1362,13 @@ def review_import(text: str, apply: bool = False) -> dict:
                 item["result"] = f'Skipped: views must be a whole number (got "{r.get("views")}")'; continue
             item["views"] = int(v)
         views = item["views"] if item["views"] is not None else (sub.views or 0)
+        asked = r.get("reopen", "").strip().lower() in _YES
+        if act == "approve" and asked and views <= 0 and sub.status == "pending":
+            item["result"] = "Already on hold: waiting for its analytics (views) before it can be paid"; continue
+        if act == "approve" and reopen and views <= 0:
+            # no views were ever counted for it (it was turned down first): nothing to pay yet, so it waits for them
+            act = item["action"] = "hold"
+            item["message"] = msg = msg or "We've reopened this clip. Send a screen recording of its analytics (views) so we can pay it."
         if act == "approve":
             est = _estimate(views, camp, lv.get(sub.user_id))
             if est > 0 and left.get(camp.id, 0) <= 0.5:
@@ -1362,6 +1395,10 @@ def review_import(text: str, apply: bool = False) -> dict:
                 continue
             sid = int(item["id"])
             try:
+                if item.get("reopen"):          # a wrong rejection: back to review, then decided like any other
+                    with db.engine.begin() as c:
+                        c.execute(db.earn_submissions.update().where(s.id == sid, s.status == "rejected")
+                                  .values(status="pending", review_note="", reviewed_at=None))
                 if item["action"] == "approve":
                     got = decide(sid, "approve", item["message"], item["views"])
                     item["amount"] = got["amount"]
