@@ -227,6 +227,9 @@ import csv as _csv, io as _io
 ow = boss.get("/api/admin/earn/owed").json()["owed"]
 ravi = next(x for x in ow if x["email"] == "earn-clipper@example.com")
 check("the owed list says what each clipper is owed for, with a pay link for their UPI", (ravi["campaigns"] != [], ravi["pay_link"].startswith("upi://pay?pa=") and f"am={ravi['amount']:.2f}" in ravi["pay_link"]), (True, True))
+qr = boss.get(f"/api/admin/earn/pay-qr/{ravi['user_id']}.svg")
+check("a UPI QR code for paying from a computer", (qr.status_code, qr.headers["content-type"].startswith("image/svg"), b"<svg" in qr.content), (200, True, True))
+check("...only for admins", cl.get(f"/api/admin/earn/pay-qr/{ravi['user_id']}.svg").status_code, 404)
 sheet2 = boss.get("/api/admin/earn/owed.csv").text
 rows2 = list(_csv.reader(_io.StringIO(sheet2)))
 check("the owed CSV has the pay link and an empty UTR column", (rows2[0][-2:], any(r[-2].startswith("upi://") for r in rows2[1:])), (["UPI pay link", "UTR (fill in after paying)"], True))

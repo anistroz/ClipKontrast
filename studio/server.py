@@ -3399,6 +3399,19 @@ def earn_admin_pay(request: Request, body: dict = Body(...)):
     return _earn(earn.mark_paid, str(body.get("user_id", "")), str(body.get("ref", "")), u.id)
 
 
+@app.get("/api/admin/earn/pay-qr/{uid}.svg")
+def earn_admin_pay_qr(request: Request, uid: str):
+    """A UPI QR code for what this clipper is owed now, to scan with a phone's UPI app from the admin page on a computer."""
+    _admin(request)
+    o = next((x for x in earn.owed() if x["user_id"] == uid[:40]), None)
+    if not o or not o["pay_link"]:
+        raise HTTPException(404, "Nothing to pay to a UPI ID for this clipper.")
+    import io, segno
+    buf = io.BytesIO()
+    segno.make(o["pay_link"], error="m").save(buf, kind="svg", scale=10, border=2, dark="#111208")
+    return Response(buf.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
+
+
 @app.post("/api/admin/earn/payouts/import")
 def earn_admin_pay_import(request: Request, body: dict = Body(...)):
     """Many payouts at once: the owed CSV with each UTR filled in. {"csv": text, "apply": false} shows what would happen."""

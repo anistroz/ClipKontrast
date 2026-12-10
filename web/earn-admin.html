@@ -518,13 +518,43 @@ function drawPayouts() {
         <td><code style="${x.pay_link ? "" : "color:var(--bad)"}">${esc(x.upi || "missing")}</code> ${x.upi ? `<button class="btn xs" data-act="copy" data-v="${esc(x.upi)}">Copy</button>` : ""}${x.upi && !x.pay_link ? `<small style="display:block;color:var(--bad)">doesn't look like a UPI ID</small>` : ""}</td>
         <td>${x.whatsapp ? `<a href="https://wa.me/${esc(x.whatsapp.replace(/\D/g, ""))}" target="_blank" rel="noopener">${esc(x.whatsapp)}</a>` : "—"}</td>
         <td class="num">${x.clips}</td><td class="num">${num(x.views)}</td><td class="num" style="text-align:right;font-size:16px">${inr(x.amount)} <button class="btn xs" data-act="copy" data-v="${x.amount.toFixed(2)}" data-what="Amount">Copy</button></td>
-        <td><div style="display:flex;gap:6px;justify-content:flex-end">${x.pay_link ? `<a class="btn xs good" href="${esc(x.pay_link)}" title="On a phone: opens your UPI app with the UPI ID and the amount filled in">Pay</a>` : ""}<button class="btn xs dark" data-act="pay" data-id="${esc(x.user_id)}" data-amt="${x.amount}" data-name="${esc(x.name || x.email)}">Mark paid</button></div></td></tr>`).join("")}</tbody></table></div>
-      <div class="note info"><span>Open this page on your phone: <b>Pay</b> opens GPay, PhonePe or Paytm with the UPI ID and amount filled in. After paying, press <b>Mark paid</b> and paste the UTR. Many at once: <b>Download CSV</b>, fill in the UTR column, then <b>Mark paid from CSV</b>.</span></div>`
+        <td><div style="display:flex;gap:6px;justify-content:flex-end">${x.pay_link ? `<button class="btn xs good" data-act="qr" data-id="${esc(x.user_id)}" title="A QR code to scan with Paytm, GPay or PhonePe on your phone">QR</button><a class="btn xs good" href="${esc(x.pay_link)}" title="On a phone: opens your UPI app with the UPI ID and the amount filled in">Pay</a>` : ""}<button class="btn xs dark" data-act="pay" data-id="${esc(x.user_id)}" data-amt="${x.amount}" data-name="${esc(x.name || x.email)}">Mark paid</button></div></td></tr>`).join("")}</tbody></table></div>
+      <div class="note info"><span>On a computer: <b>QR</b> shows a code to scan with Paytm, GPay or PhonePe on your phone, amount filled in; then type the UTR and go to the next one. On a phone: <b>Pay</b> opens GPay, PhonePe or Paytm with the UPI ID and amount filled in. After paying, press <b>Mark paid</b> and paste the UTR. Many at once: <b>Download CSV</b>, fill in the UTR column, then <b>Mark paid from CSV</b>.</span></div>`
       : `<div class="empty"><b>${all.length ? "Nobody matches" : "Nobody is owed anything"}</b>${all.length ? "Try another search." : "Approved clips show up here."}</div>`}</div>
     <div class="card"><h3>Sent</h3>${o.payouts.length ? `<div class="tw"><table><thead><tr><th>Date</th><th>Clipper</th><th>UPI</th><th>Clips</th><th>UTR / reference</th><th style="text-align:right">Amount</th></tr></thead><tbody>
       ${o.payouts.map(p => `<tr><td>${esc(date(p.created_at))}</td><td class="who"><b>${esc(p.name || p.email)}</b></td><td><code>${esc(p.upi)}</code></td><td>${p.clips}</td><td>${esc(p.ref || "—")}</td><td class="num" style="text-align:right">${inr(p.amount)}</td></tr>`).join("")}</tbody></table></div>`
       : `<div class="empty"><b>No payouts yet</b></div>`}</div>`;
 }
+// paying from a computer: one clipper at a time, a QR to scan with a phone's UPI app, then the UTR, then the next
+function drawQr() {
+  const list = (S.owed && S.owed.owed || []).filter(x => x.pay_link), x = list.find(o => o.user_id === S.qr);
+  if (!x) { $("#modal").innerHTML = ""; S.qr = null; return; }
+  const at = list.indexOf(x) + 1;
+  $("#modal").innerHTML = `<div class="modal-bg" data-act="close-bg"><div class="modal" style="max-width:520px"><div class="mh"><h3 style="font-size:18px">Pay ${esc(x.name || x.email.split("@")[0])}</h3><span style="color:var(--faint);font-size:13px">${list.length} left to pay</span></div>
+    <div class="mb" style="text-align:center">
+      <img src="/api/admin/earn/pay-qr/${encodeURIComponent(x.user_id)}.svg?a=${x.amount}" alt="UPI QR code for ${esc(x.upi)}" style="width:300px;height:300px;background:#fff;border-radius:16px;padding:8px">
+      <div style="font-size:34px;font-weight:800;margin-top:10px">${inr(x.amount)}</div>
+      <div style="color:var(--dim)"><code>${esc(x.upi)}</code> · ${x.clips} clips · ${esc((x.campaigns || []).join(", "))}</div>
+      <p style="color:var(--dim);font-size:13px">Scan with Paytm, GPay or PhonePe on your phone. The UPI ID and the amount are filled in. Pay, then type the UTR below.</p>
+      <form id="qrf" style="display:flex;gap:8px;margin-top:8px"><input class="inp" name="utr" placeholder="UTR / transaction ID" style="flex:1" autocomplete="off" required><button class="btn primary">Mark paid${at < list.length ? " · next" : ""}</button></form>
+      <div style="display:flex;justify-content:space-between;margin-top:12px"><button class="btn xs" data-act="qr-skip" data-d="-1" ${at === 1 ? "disabled" : ""}>← Previous</button><button class="btn xs" data-act="close">Close</button><button class="btn xs" data-act="qr-skip" data-d="1" ${at === list.length ? "disabled" : ""}>Skip →</button></div>
+    </div></div></div>`;
+  setTimeout(() => $("#qrf [name=utr]")?.focus(), 50);
+}
+document.addEventListener("submit", async e => {
+  if (e.target.id !== "qrf") return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const list = S.owed.owed.filter(x => x.pay_link), i = list.findIndex(o => o.user_id === S.qr), x = list[i], utr = e.target.utr.value.trim();
+  const b = e.target.querySelector("button"); b.disabled = true;
+  try {
+    const r = await api("/api/admin/earn/payouts", {method: "POST", body: {user_id: x.user_id, ref: utr}});
+    toast(`Recorded ${inr(r.amount)} for ${x.name || x.email}.`, "good");
+    const next = list[i + 1];
+    S.owed = await api("/api/admin/earn/owed"); draw();
+    S.qr = next ? next.user_id : null; drawQr();
+  } catch (err) { toast(err.message, "bad"); b.disabled = false; }
+}, true);
+
 // many payouts at once: the owed CSV with each UTR filled in (a preview first, then apply)
 function drawPayImport() {
   const I = S.pimp || {}, r = I.res;
@@ -882,6 +912,8 @@ document.addEventListener("click", async e => {
       await runPayImport(true); return;
     }
     if (act === "pf") { S.pf = a.dataset.f; draw(); return; }
+    if (act === "qr") { S.qr = a.dataset.id; drawQr(); return; }
+    if (act === "qr-skip") { const l = S.owed.owed.filter(x => x.pay_link), i = l.findIndex(o => o.user_id === S.qr), n = l[i + +a.dataset.d]; if (n) { S.qr = n.user_id; drawQr(); } return; }
     if (act === "imp-only") { S.imp.only = a.dataset.k; drawImport(); return; }
     if (act === "imp-apply") {
       const sm = S.imp.res.summary;
@@ -894,7 +926,7 @@ document.addEventListener("click", async e => {
     }
     if (act === "new") { S.fromReq = null; openForm(); }
     else if (act === "edit") openForm(S.camps.find(c => c.id === id));
-    else if (act === "close" || (act === "close-bg" && e.target === a)) { $("#modal").innerHTML = ""; S.fromReq = null; }
+    else if (act === "close" || (act === "close-bg" && e.target === a)) { $("#modal").innerHTML = ""; S.fromReq = null; S.qr = null; }
     else if (act === "status") {
       const c = await api("/api/admin/earn/campaigns/" + id, {method: "PUT", body: {status: a.dataset.s}});
       toast(c && c.state === "open" ? "Live and open. Clippers can join now." : c && c.state === "starts" ? `Live. It opens ${fmtWhen(c.starts_at)}, and shows locked until then.` : "Campaign is now " + (STATUS_LABEL[a.dataset.s] || a.dataset.s).toLowerCase() + ".", c && c.state === "starts" ? "" : "good");
