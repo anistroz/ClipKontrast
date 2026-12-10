@@ -69,7 +69,9 @@ with patch.object(media, "_ydl", lambda opts: contextlib.nullcontext(PrivateYdl(
         check("...but a private video is said at once, without asking every app", (len(asked), "Private video" in str(e)), (1, True))
 check("a current yt-dlp version: the one with YouTube's November fixes", __import__("yt_dlp").version.__version__ >= "2026.11.23")
 req = (config.ROOT / "requirements.txt").read_text()
-check("...and the app ships it", "yt-dlp==2026.11.23" in req)
+import re as _re
+shipped = (_re.search(r"^yt-dlp==(\S+)", req, _re.M) or [None, ""])[1]
+check("...and the app ships it (or a newer one)", tuple(map(int, shipped.split("."))) >= (2026, 11, 23) if shipped else False)
 
 # ---- Gemini 503 "high demand"
 BUSY = ('HTTP 503 { "error": { "code": 503, "message": "This model is currently experiencing high demand. Spikes in demand '

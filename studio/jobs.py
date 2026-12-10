@@ -308,7 +308,9 @@ def save(job):
                 time.sleep(0.05)
         else:
             return
-        tmp = d / "job.json.tmp"
+        # A name of this process's own: a second copy of the app started at the same moment (the icon clicked twice)
+        # wrote and moved the same job.json.tmp, and the one that found it gone stopped with "startup failed".
+        tmp = d / f"job.json.{os.getpid()}.tmp"
         try:
             tmp.write_text(text, encoding="utf-8")
         except OSError:
@@ -322,6 +324,12 @@ def save(job):
                 # fail for it. Tried again; if it's still held, written next time something changes.
                 if wait:
                     time.sleep(wait)
+            except OSError:                          # the folder went away (the video was deleted): nothing to keep
+                break
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
 
 
 class Stopped(BaseException):
@@ -2449,9 +2457,10 @@ def _pick_up_after_restart():
     for j in waiting:
         _q.put(("job", j["id"], None), user=j["user"])
     for j in all_jobs():
-        for cid in j.pop("remake", []):
+        remake = j.pop("remake", [])
+        for cid in remake:
             _q.put(("clip", j["id"], cid))
-        if j.get("status") == "done":
+        if remake and j.get("status") == "done":    # only what changed is written: not every video at every start
             save(j)
 
 

@@ -324,6 +324,53 @@ def _start_server():
                             env=_env(), stdout=out, stderr=subprocess.STDOUT, creationflags=NO_WINDOW)
 
 
+_LOCK = None                     # held while this launcher looks after the server, so a second one never starts another
+
+
+def _only_copy() -> bool:
+    """Is this the only ClipKontrast launcher starting the app right now? Clicking the icon twice, or again while the
+    app was still starting, started a second server next to the first: one of them couldn't use the port, or found
+    the other's files half-written, and stopped with "Application startup failed". The first launcher holds a lock
+    for as long as it runs; a second one finds it held."""
+    global _LOCK
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            k = ctypes.WinDLL("kernel32", use_last_error=True)
+            k.CreateMutexW.restype = ctypes.c_void_p
+            h = k.CreateMutexW(None, False, "Local\\ClipKontrast.Launcher")
+            if not h:
+                return True
+            if ctypes.get_last_error() == 183:              # ERROR_ALREADY_EXISTS: another launcher has it
+                k.CloseHandle(ctypes.c_void_p(h))
+                return False
+            _LOCK = h
+            return True
+        import fcntl
+        DATA.mkdir(parents=True, exist_ok=True)
+        f = open(DATA / "launcher.lock", "a")
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            f.close()
+            return False
+        _LOCK = f
+        return True
+    except Exception:  # noqa: BLE001 - no lock to be had: start as before
+        return True
+
+
+def _open_running():
+    """A window on the ClipKontrast that is already running."""
+    if _native_ok():
+        import webview
+        webview.create_window("ClipKontrast", URL, width=1380, height=880, min_size=(960, 640))
+        ico = INSTALL / "clipkontrast.ico"
+        webview.start(private_mode=False, storage_path=str(DATA / "window"), icon=str(ico) if ico.is_file() else None)
+    elif not _open_window(URL):
+        webbrowser.open(URL)
+
+
 def _stop(p):
     if p and p.poll() is None:
         p.terminate()
@@ -342,13 +389,17 @@ def main():
             pass
         _register_links()
     if _up():                      # already running (the icon was clicked again): just open its window
-        if _native_ok():
-            import webview
-            webview.create_window("ClipKontrast", URL, width=1380, height=880, min_size=(960, 640))
-            ico = INSTALL / "clipkontrast.ico"
-            webview.start(private_mode=False, storage_path=str(DATA / "window"), icon=str(ico) if ico.is_file() else None)
-        elif not _open_window(URL):
-            webbrowser.open(URL)
+        _open_running()
+        return
+    if not _only_copy():           # another launcher is starting it right now: wait for it, then open its window
+        began = time.time()
+        while not _up() and time.time() - began < 180:
+            time.sleep(0.5)
+        if _up():
+            _open_running()
+        else:
+            _message("ClipKontrast is already open or still starting.\n\nLook for its window in the taskbar, or close "
+                     "it and open ClipKontrast again.")
         return
     if _native_ok():
         try:

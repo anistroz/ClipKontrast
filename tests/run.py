@@ -107,6 +107,7 @@ def main() -> int:
                 ("fixes for what clippers reported: chat, held files, bot checks, Gemini, tags, zip updates", ["tests/test_field_reports.py"]),
                 ("admin overview: numbers counted over every account, not the newest 2,000", ["tests/test_admin_totals.py"]),
                 ("bug reports of 22-25 November: YouTube reload error, busy Gemini, stuck clips, speech model, Mac captions", ["tests/test_reports_nov25.py"]),
+                ("two copies started at once: one launcher, job files that never trip each other", ["tests/test_two_copies.py"]),
                 ("from PeakCut upstream: live buffer times, a clip never cut into a stub", ["tests/test_live_times.py"]),
                 ("from PeakCut upstream: live stop during the lookup, a hung ffmpeg killed", ["tests/test_live_stop.py"]),
                 ("from PeakCut upstream: a waiting live clip keeps its footage", ["tests/test_live_buffer.py"]),
