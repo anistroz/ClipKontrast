@@ -23,6 +23,7 @@ const ok = (n, c, g) => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + n
   ok('a clipped video says so', (await p.textContent('#homeRise')).includes('Clipped · see clips'));
   await p.locator('#homeRise').scrollIntoViewIfNeeded();
   await p.screenshot({ path: SHOTS + '/rising.png' });
+  await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
   await p.click('[data-act="riseclip"]'); await p.waitForTimeout(800);
   ok('Clip this starts that video with that streamer', jobPost && jobPost.url.endsWith('aaaaaaaaaaa') && jobPost.creator === 'rohit-plays', jobPost);
   ok('...and the card says it is clipping', (await p.textContent('#homeRise')).includes('Clipping · see progress'));
@@ -31,6 +32,7 @@ const ok = (n, c, g) => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + n
   await p.evaluate(() => document.querySelectorAll('dialog').forEach(d => { try { d.close(); } catch {} }));
   ok('Fast is the default', await p.isChecked('input[data-k="live_review"][value=""]'));
   ok('no Careful settings while Fast', !(await p.$('[data-k="live_review_min"]')));
+  await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
   await p.click('label.cm-mode:has-text("Careful")'); await p.waitForTimeout(1500);
   const saved = await p.evaluate(async () => (await (await fetch('/api/creators')).json()));
   const cr = (saved.creators || saved).find(c => c.id === 'rohit-plays');
@@ -39,6 +41,7 @@ const ok = (n, c, g) => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + n
   ok('the clip words are one field, active in Careful mode', (await p.$$('[data-k="trigger_words"]')).length === 1 && !(await p.$('.cm-off [data-k="trigger_words"]')));
   ok('Fast-only settings are dimmed', !!(await p.$('.cm-off [data-k="ai_every_min"]')));
   await p.selectOption('[data-k="live_review_min"]', '10'); await p.fill('[data-k="live_review_focus"]', 'boss fights');
+  await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
   await p.click('[data-act="csave"]'); await p.waitForTimeout(1200);
   const cr2 = (await p.evaluate(async () => (await (await fetch('/api/creators')).json()))); const c2 = (cr2.creators || cr2).find(c => c.id === 'rohit-plays');
   ok('batch length and focus are saved', c2.live_review_min === 10 && c2.live_review_focus === 'boss fights', [c2.live_review_min, c2.live_review_focus]);
@@ -51,6 +54,7 @@ const ok = (n, c, g) => { if (!c) bad++; console.log((c ? 'PASS ' : 'FAIL ') + n
   ok('the recording card shows the batches', html.includes('15–30 min · 1 clip') && html.includes('60–75 min · watching') && html.includes('2 clips made') && html.includes('Next look in'), html.slice(0, 300));
   await (await p.$('#lvtest .cm-live')).screenshot({ path: SHOTS + '/live.png' });
   // back to Fast
+  await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
   await p.click('label.cm-mode:has-text("Fast")'); await p.waitForTimeout(1500);
   const cr3 = (await p.evaluate(async () => (await (await fetch('/api/creators')).json()))); const c3 = (cr3.creators || cr3).find(c => c.id === 'rohit-plays');
   ok('choosing Fast turns Careful off', c3.live_review === false && !(await p.$('[data-k="live_review_min"]')), c3.live_review);
