@@ -3399,6 +3399,16 @@ def earn_admin_pay(request: Request, body: dict = Body(...)):
     return _earn(earn.mark_paid, str(body.get("user_id", "")), str(body.get("ref", "")), u.id)
 
 
+@app.post("/api/admin/earn/payouts/import")
+def earn_admin_pay_import(request: Request, body: dict = Body(...)):
+    """Many payouts at once: the owed CSV with each UTR filled in. {"csv": text, "apply": false} shows what would happen."""
+    u = _admin(request)
+    text = str(body.get("csv", ""))
+    if len(text) > 4_000_000:
+        raise HTTPException(400, "That file is too big.")
+    return _earn(earn.paid_import, text, u.id, bool(body.get("apply")))
+
+
 @app.get("/api/admin/earn/settings")
 def earn_admin_settings(request: Request):
     _admin(request)

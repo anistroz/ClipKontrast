@@ -222,5 +222,28 @@ again = boss.post("/api/admin/earn/import", json={"csv": sheet, "apply": True}, 
 check("the same file twice changes only the held clip", (again["summary"]["approve"], again["summary"]["reject"], again["summary"]["hold"]), (0, 0, 1))
 check("a second run doesn't notify twice", sum(n["title"].startswith("Analytics needed") for n in cl.get("/api/notifications").json()["items"]), 1)
 
+# ---- paying: the owed list with pay links, and many marked paid from the CSV with each UTR filled in
+import csv as _csv, io as _io
+ow = boss.get("/api/admin/earn/owed").json()["owed"]
+ravi = next(x for x in ow if x["email"] == "earn-clipper@example.com")
+check("the owed list says what each clipper is owed for, with a pay link for their UPI", (ravi["campaigns"] != [], ravi["pay_link"].startswith("upi://pay?pa=") and f"am={ravi['amount']:.2f}" in ravi["pay_link"]), (True, True))
+sheet2 = boss.get("/api/admin/earn/owed.csv").text
+rows2 = list(_csv.reader(_io.StringIO(sheet2)))
+check("the owed CSV has the pay link and an empty UTR column", (rows2[0][-2:], any(r[-2].startswith("upi://") for r in rows2[1:])), (["UPI pay link", "UTR (fill in after paying)"], True))
+for r in rows2[1:]:
+    if r[1] == "earn-clipper@example.com":
+        r[-1] = "UTR778899"
+buf = _io.StringIO(); _csv.writer(buf).writerows(rows2); filled = buf.getvalue()
+check("a clipper can't mark payouts", cl.post("/api/admin/earn/payouts/import", json={"csv": filled}, headers=ORIGIN).status_code, 404)
+check("a file without the columns is refused", boss.post("/api/admin/earn/payouts/import", json={"csv": "a,b\n1,2"}, headers=ORIGIN).status_code, 400)
+pv2 = boss.post("/api/admin/earn/payouts/import", json={"csv": filled}, headers=ORIGIN).json()
+check("preview: only the row with a UTR is paid, nothing changes yet", (pv2["count"], pv2["applied"], len(boss.get("/api/admin/earn/owed").json()["owed"]) == len(ow)), (1, False, True))
+wrong = filled.replace(f"{ravi['amount']:.2f}", "1.00")
+check("an amount that no longer matches is skipped", boss.post("/api/admin/earn/payouts/import", json={"csv": wrong}, headers=ORIGIN).json()["count"], 0)
+ap2 = boss.post("/api/admin/earn/payouts/import", json={"csv": filled, "apply": True}, headers=ORIGIN).json()
+check("apply marks them paid", (ap2["count"], ap2["total"]), (1, ravi["amount"]))
+check("...the payout is recorded with the UTR", any(p["ref"] == "UTR778899" for p in boss.get("/api/admin/earn/owed").json()["payouts"]), True)
+check("...and the same file again pays nobody twice", boss.post("/api/admin/earn/payouts/import", json={"csv": filled, "apply": True}, headers=ORIGIN).json()["count"], 0)
+
 print("ALL PASSED" if not fails else f"{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

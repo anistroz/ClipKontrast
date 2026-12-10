@@ -214,7 +214,7 @@ function nav() {
   const [t, , sub] = TABS[S.tab]; $("#title").textContent = t; $("#subtitle").textContent = sub;
   $("#actions").innerHTML = S.tab === "campaigns" || S.tab === "overview" ? `<button class="btn primary" data-act="new">+ New campaign</button>` :
     S.tab === "review" ? `<a class="btn" href="/api/admin/earn/submissions.csv" title="Every clip from every campaign, with clipper details, checks and views">Export all clips (CSV)</a><button class="btn" data-act="yt-refresh">Refresh YouTube views</button><button class="btn dark" data-act="import">Import decisions (CSV)</button>` :
-    S.tab === "payouts" ? `<a class="btn" href="/api/admin/earn/owed.csv">Download CSV</a>` : "";
+    S.tab === "payouts" ? `<a class="btn" href="/api/admin/earn/owed.csv" title="Everyone owed: clips, amount, UPI, a pay link and an empty UTR column">Download CSV</a><button class="btn dark" data-act="pimport">Mark paid from CSV</button>` : "";
 }
 const STATUS_LABEL = {soon: "Coming soon"};
 const chip = s => `<span class="chip ${esc(s)}">${esc(STATUS_LABEL[s] || s[0].toUpperCase() + s.slice(1))}</span>`;
@@ -501,17 +501,48 @@ function drawReview() {
 // ---------------------------------------------------------------- payouts
 function drawPayouts() {
   const o = S.owed; if (!o) return "Loading…";
-  return `<div class="card" style="margin-top:0"><h3>Owed now</h3>${o.owed.length ? `<div class="tw"><table><thead><tr><th>Clipper</th><th>UPI ID</th><th>WhatsApp</th><th>Clips</th><th>Views</th><th style="text-align:right">Amount</th><th></th></tr></thead><tbody>
-      ${o.owed.map(x => `<tr><td class="who"><b>${esc(x.name || x.email.split("@")[0])}</b><small>${esc(x.email)}</small></td>
-        <td><code>${esc(x.upi || "missing")}</code> ${x.upi ? `<button class="btn xs" data-act="copy" data-v="${esc(x.upi)}">Copy</button>` : ""}</td>
+  const q = (S.pq || "").trim().toLowerCase(), f = S.pf || "";
+  const all = o.owed, missing = all.filter(x => !x.pay_link).length;
+  const list = all.filter(x => (!q || [x.name, x.email, x.upi, x.whatsapp].join(" ").toLowerCase().includes(q)) && (f !== "noupi" || !x.pay_link));
+  const total = all.reduce((t, x) => t + x.amount, 0), clips = all.reduce((t, x) => t + x.clips, 0);
+  return `<div class="kpis" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px">
+      <div class="card" style="margin:0"><small>To pay now</small><b style="display:block;font-size:24px">${inr(total)}</b></div>
+      <div class="card" style="margin:0"><small>Clippers</small><b style="display:block;font-size:24px">${num(all.length)}</b></div>
+      <div class="card" style="margin:0"><small>Approved clips</small><b style="display:block;font-size:24px">${num(clips)}</b></div>
+      <div class="card" style="margin:0"><small>UPI missing or wrong</small><b style="display:block;font-size:24px;color:${missing ? "var(--bad)" : "inherit"}">${num(missing)}</b></div></div>
+    <div class="card" style="margin-top:0"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><h3 style="margin:0;flex:1">Owed now</h3>
+      <input class="inp" data-pq="1" value="${esc(S.pq || "")}" placeholder="Search name, email, UPI or WhatsApp" style="width:280px">
+      <div class="seg"><button class="${f ? "" : "on"}" data-act="pf" data-f="">All</button><button class="${f === "noupi" ? "on" : ""}" data-act="pf" data-f="noupi">UPI missing<span class="c">${missing}</span></button></div></div>
+    ${list.length ? `<div class="tw"><table><thead><tr><th>Clipper</th><th>UPI ID</th><th>WhatsApp</th><th>Clips</th><th>Views</th><th style="text-align:right">Amount</th><th></th></tr></thead><tbody>
+      ${list.map(x => `<tr><td class="who"><b>${esc(x.name || x.email.split("@")[0])}</b><small>${esc(x.email)}${x.campaigns && x.campaigns.length ? " · " + esc(x.campaigns.join(", ")) : ""}</small></td>
+        <td><code style="${x.pay_link ? "" : "color:var(--bad)"}">${esc(x.upi || "missing")}</code> ${x.upi ? `<button class="btn xs" data-act="copy" data-v="${esc(x.upi)}">Copy</button>` : ""}${x.upi && !x.pay_link ? `<small style="display:block;color:var(--bad)">doesn't look like a UPI ID</small>` : ""}</td>
         <td>${x.whatsapp ? `<a href="https://wa.me/${esc(x.whatsapp.replace(/\D/g, ""))}" target="_blank" rel="noopener">${esc(x.whatsapp)}</a>` : "—"}</td>
-        <td class="num">${x.clips}</td><td class="num">${num(x.views)}</td><td class="num" style="text-align:right;font-size:16px">${inr(x.amount)}</td>
-        <td><div style="display:flex;justify-content:flex-end"><button class="btn xs dark" data-act="pay" data-id="${esc(x.user_id)}" data-amt="${x.amount}" data-name="${esc(x.name || x.email)}">Mark paid</button></div></td></tr>`).join("")}</tbody></table></div>
-      <div class="note info">Send the money from your UPI app first, then press <b>Mark paid</b> and paste the UTR number. The clipper gets a notification.</div>`
-      : `<div class="empty"><b>Nobody is owed anything</b>Approved clips show up here.</div>`}</div>
+        <td class="num">${x.clips}</td><td class="num">${num(x.views)}</td><td class="num" style="text-align:right;font-size:16px">${inr(x.amount)} <button class="btn xs" data-act="copy" data-v="${x.amount.toFixed(2)}" data-what="Amount">Copy</button></td>
+        <td><div style="display:flex;gap:6px;justify-content:flex-end">${x.pay_link ? `<a class="btn xs good" href="${esc(x.pay_link)}" title="On a phone: opens your UPI app with the UPI ID and the amount filled in">Pay</a>` : ""}<button class="btn xs dark" data-act="pay" data-id="${esc(x.user_id)}" data-amt="${x.amount}" data-name="${esc(x.name || x.email)}">Mark paid</button></div></td></tr>`).join("")}</tbody></table></div>
+      <div class="note info"><span>Open this page on your phone: <b>Pay</b> opens GPay, PhonePe or Paytm with the UPI ID and amount filled in. After paying, press <b>Mark paid</b> and paste the UTR. Many at once: <b>Download CSV</b>, fill in the UTR column, then <b>Mark paid from CSV</b>.</span></div>`
+      : `<div class="empty"><b>${all.length ? "Nobody matches" : "Nobody is owed anything"}</b>${all.length ? "Try another search." : "Approved clips show up here."}</div>`}</div>
     <div class="card"><h3>Sent</h3>${o.payouts.length ? `<div class="tw"><table><thead><tr><th>Date</th><th>Clipper</th><th>UPI</th><th>Clips</th><th>UTR / reference</th><th style="text-align:right">Amount</th></tr></thead><tbody>
       ${o.payouts.map(p => `<tr><td>${esc(date(p.created_at))}</td><td class="who"><b>${esc(p.name || p.email)}</b></td><td><code>${esc(p.upi)}</code></td><td>${p.clips}</td><td>${esc(p.ref || "—")}</td><td class="num" style="text-align:right">${inr(p.amount)}</td></tr>`).join("")}</tbody></table></div>`
       : `<div class="empty"><b>No payouts yet</b></div>`}</div>`;
+}
+// many payouts at once: the owed CSV with each UTR filled in (a preview first, then apply)
+function drawPayImport() {
+  const I = S.pimp || {}, r = I.res;
+  $("#modal").innerHTML = `<div class="modal-bg" data-act="close-bg"><div class="modal"><div class="mh"><h3 style="font-size:18px">Mark paid from CSV</h3><div style="display:flex;gap:8px">
+      <button class="btn" data-act="close">Close</button>${r && !r.applied && r.count ? `<button class="btn primary" data-act="pimp-apply">Mark ${num(r.count)} paid (${inr(r.total)})</button>` : ""}</div></div>
+    <div class="mb"><p style="color:var(--dim);margin-top:0">1. <b>Download CSV</b> on Payouts. 2. Pay each clipper from your UPI app. 3. Write the UTR in the <b>UTR</b> column. 4. Send the file here. Rows without a UTR are left as they are. A row is only marked paid if what's owed now still matches its amount.</p>
+      <input type="file" accept=".csv,text/csv" data-pimp="1" ${r && r.applied ? "disabled" : ""}>${I.busy ? "<p>Working…</p>" : ""}
+      ${r ? `<div class="note ${r.applied ? "info" : "warn"}" style="margin-top:14px">${r.applied ? `Done: ${num(r.count)} clippers marked paid, ${inr(r.total)}. Each one got a notification.` : `Preview: ${num(r.count)} clippers, ${inr(r.total)}. ${num(r.skipped)} rows left as they are. Nothing changes until you press the button above.`}</div>
+        <div class="tw" style="margin-top:10px"><table><thead><tr><th>Line</th><th>Clipper</th><th>UTR</th><th style="text-align:right">Amount</th><th>Result</th></tr></thead><tbody>
+        ${r.rows.map(x => `<tr><td>${x.line}</td><td>${esc(x.name || "")}<small style="display:block;color:var(--faint)">${esc(x.email)}</small></td><td><code>${esc(x.utr || "")}</code></td><td class="num" style="text-align:right">${x.amount ? inr(x.amount) : ""}</td><td style="font-size:12px;color:${x.do ? "inherit" : "var(--faint)"}">${esc(x.result)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    </div></div></div>`;
+}
+async function runPayImport(apply) {
+  S.pimp.busy = true; drawPayImport();
+  try { S.pimp.res = await api("/api/admin/earn/payouts/import", {method: "POST", body: {csv: S.pimp.text, apply}}); }
+  catch (err) { toast(err.message, "bad"); }
+  S.pimp.busy = false; drawPayImport();
+  if (apply && S.pimp.res && S.pimp.res.applied) { toast("Marked paid.", "good"); load().catch(() => {}); }
 }
 
 // ---------------------------------------------------------------- settings
@@ -845,6 +876,12 @@ document.addEventListener("click", async e => {
       return;
     }
     if (act === "import") { S.imp = {}; drawImport(); return; }
+    if (act === "pimport") { S.pimp = {}; drawPayImport(); return; }
+    if (act === "pimp-apply") {
+      const r = S.pimp.res; if (!confirm(`Mark ${r.count} clippers paid, ${inr(r.total)} in all?\n\nOnly do this after the money has been sent. Each clipper gets a notification.`)) return;
+      await runPayImport(true); return;
+    }
+    if (act === "pf") { S.pf = a.dataset.f; draw(); return; }
     if (act === "imp-only") { S.imp.only = a.dataset.k; drawImport(); return; }
     if (act === "imp-apply") {
       const sm = S.imp.res.summary;
@@ -909,6 +946,7 @@ document.addEventListener("change", async e => {
     try { await api(`/api/admin/earn/requests/${e.target.dataset.rnotes}`, {method: "POST", body: {notes: e.target.value}}); toast("Notes saved."); } catch (err) { toast(err.message, "bad"); }
     return;
   }
+  if (e.target.dataset.pimp && e.target.files[0]) { S.pimp = {text: await e.target.files[0].text()}; await runPayImport(false); return; }
   if (e.target.dataset.imp && e.target.files[0]) {
     S.imp = {text: await e.target.files[0].text()}; await runImport(false); return;
   }
@@ -927,6 +965,11 @@ document.addEventListener("change", async e => {
 document.addEventListener("input", e => {
   if (e.target.closest("#cf")) mathPreview();
   if (e.target.id === "qsearch") { clearTimeout(S.qt); S.q = e.target.value; S.qt = setTimeout(async () => { await loadQueue(); draw(); const i = $("#qsearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 350); }
+});
+document.addEventListener("input", e => {          // Payouts: search as you type
+  if (!e.target.dataset.pq) return;
+  S.pq = e.target.value; const pos = e.target.selectionStart; draw();
+  const i = $("[data-pq]"); if (i) { i.focus(); i.setSelectionRange(pos, pos); }
 });
 document.addEventListener("input", e => {
   if (e.target.id !== "cq") return;

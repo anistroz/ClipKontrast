@@ -1416,8 +1416,29 @@ def owed() -> list:
          .where(s.status == "approved", s.amount > 0).group_by(s.user_id, p.display_name, p.upi, p.whatsapp, u.email)
          .order_by(sa.func.sum(s.amount).desc()))
     with db.engine.connect() as c:
-        return [{"user_id": uid, "clips": n, "amount": round(float(a or 0), 2), "views": int(v or 0), "name": dn or "", "upi": upi or "",
-                 "whatsapp": wa or "", "email": email} for uid, n, a, v, dn, upi, wa, email in c.execute(q)]
+        out = [{"user_id": uid, "clips": n, "amount": round(float(a or 0), 2), "views": int(v or 0), "name": dn or "", "upi": upi or "",
+                "whatsapp": wa or "", "email": email} for uid, n, a, v, dn, upi, wa, email in c.execute(q)]
+        # which campaigns each one is owed for
+        camps = {r.id: r.title for r in c.execute(sa.select(db.earn_campaigns.c.id, db.earn_campaigns.c.title))}
+        per = {}
+        for uid, cid in c.execute(sa.select(s.user_id, s.campaign_id).where(s.status == "approved", s.amount > 0).distinct()):
+            per.setdefault(uid, []).append(camps.get(cid, ""))
+    for o in out:
+        o["campaigns"] = sorted(t for t in per.get(o["user_id"], []) if t)
+        o["pay_link"] = upi_link(o["upi"], o["name"] or o["email"].split("@")[0], o["amount"])
+    return out
+
+
+UPI_RE = re.compile(r"^[\w.\-]{2,256}@[a-zA-Z][\w.\-]{1,63}$")
+
+
+def upi_link(upi: str, name: str, amount: float) -> str:
+    """A link that opens any UPI app on a phone with the payee and the amount filled in. Empty for an ID that isn't one."""
+    from urllib.parse import quote
+    if not UPI_RE.match((upi or "").strip()) or amount <= 0:
+        return ""
+    return (f"upi://pay?pa={quote(upi.strip())}&pn={quote((name or 'Clipper')[:40])}&am={amount:.2f}&cu=INR"
+            f"&tn={quote('ClipKontrast payout')}")
 
 
 def mark_paid(user_id: str, ref: str, admin_id: str) -> dict:
@@ -1456,11 +1477,69 @@ def _cell(v) -> str:
 def owed_csv() -> str:
     out = io.StringIO()
     w = csv.writer(out)
-    w.writerow(["Name", "Email", "WhatsApp", "UPI", "Clips", "Views", "Amount (INR)"])
+    w.writerow(["Name", "Email", "WhatsApp", "UPI", "Clips", "Views", "Amount (INR)", "Campaigns", "UPI pay link", "UTR (fill in after paying)"])
     for o in owed():
         # WhatsApp is checked to be digits with an optional +, so it is left as it is for the phone column
-        w.writerow([_cell(o["name"]), _cell(o["email"]), o["whatsapp"], _cell(o["upi"]), o["clips"], o["views"], f"{o['amount']:.2f}"])
+        w.writerow([_cell(o["name"]), _cell(o["email"]), o["whatsapp"], _cell(o["upi"]), o["clips"], o["views"], f"{o['amount']:.2f}",
+                    _cell(", ".join(o["campaigns"])), o["pay_link"], ""])
     return out.getvalue()
+
+
+def paid_import(text: str, admin_id: str, apply: bool = False) -> dict:
+    """Mark many clippers paid from the owed CSV with a UTR filled in. Without `apply` it only shows what would happen.
+    A row is paid only if what is owed now still matches its Amount, so a file downloaded before more approvals can't
+    record the wrong sum. Rows without a UTR are left as they are."""
+    text = (text or "").lstrip("\ufeff")
+    rows = list(csv.reader(io.StringIO(text)))
+    if not rows or not any(x.strip() for x in rows[0]):
+        raise EarnError("The file is empty.")
+    head = [h.strip().lower() for h in rows[0]]
+    def col(*names):
+        for n in names:
+            for i, h in enumerate(head):
+                if h.startswith(n):
+                    return i
+        return None
+    ie, iu, ia = col("email"), col("utr", "reference", "ref"), col("amount")
+    if ie is None or iu is None or ia is None:
+        raise EarnError('The file needs the columns "Email", "Amount (INR)" and "UTR". Download it from Payouts, fill in the UTR, and send it back.')
+    now = {o["email"].lower(): o for o in owed()}
+    plan, seen = [], set()
+    for n, r in enumerate(rows[1:], 2):
+        get = lambda i: r[i].strip() if i is not None and i < len(r) else ""
+        email, utr, amt = get(ie).lower(), re.sub(r"[^\w\-/ ]", "", get(iu))[:80].strip(), get(ia).replace(",", "").replace("₹", "")
+        if not email and not utr:
+            continue
+        it = {"line": n, "email": email, "utr": utr, "amount": 0.0, "name": "", "do": False, "result": ""}
+        plan.append(it)
+        if not utr:
+            it["result"] = "Left as it is: no UTR"; continue
+        if email in seen:
+            it["result"] = "Skipped: this clipper is in the file twice"; continue
+        seen.add(email)
+        o = now.get(email)
+        if not o:
+            it["result"] = "Skipped: nothing owed to this email now (already paid?)"; continue
+        it.update(name=o["name"], amount=o["amount"], uid=o["user_id"])
+        try:
+            want = float(amt)
+        except ValueError:
+            it["result"] = "Skipped: Amount isn't a number"; continue
+        if abs(want - o["amount"]) > 0.01:
+            it["result"] = f"Skipped: owed is ₹{o['amount']:,.2f} now, the file says ₹{want:,.2f}. Download a fresh file"; continue
+        it["do"] = True
+        it["result"] = f"Mark paid: ₹{o['amount']:,.2f} for {o['clips']} clips, UTR {utr}"
+    if apply:
+        for it in plan:
+            if it["do"]:
+                try:
+                    got = mark_paid(it["uid"], it["utr"], admin_id)
+                    it["result"] = f"Paid: ₹{got['amount']:,.2f} for {got['clips']} clips, UTR {it['utr']}"
+                except EarnError as e:
+                    it["do"], it["result"] = False, f"Not done: {e}"
+    todo = [i for i in plan if i["do"]]
+    return {"applied": apply, "count": len(todo), "total": round(sum(i["amount"] for i in todo), 2), "skipped": len(plan) - len(todo),
+            "rows": [{k: i[k] for k in ("line", "email", "name", "utr", "amount", "do", "result")} for i in plan][:3000]}
 
 
 def _ist(t) -> str:
