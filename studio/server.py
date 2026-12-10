@@ -2916,6 +2916,25 @@ def earn_proof_file(request: Request, sid: int):
 
 
 # ---------------------------------------------------------------- clippers' stories (studio/stories.py): optional, after a payout
+@app.post("/api/earn/pro-from-payout")
+def earn_pro_from_payout(request: Request):
+    """Start Pro for a month, its price taken from the money on its way to this clipper (studio/earn.py)."""
+    _need_verified()
+    uid = _me(request).id
+    try:
+        auth.throttle("earn-propay:" + uid, 10, 3600)
+    except auth.AuthError:
+        raise HTTPException(429, "Too many tries. Wait a few minutes.")
+    return _earn(earn.pro_from_payout, uid)
+
+
+@app.post("/api/admin/earn/pro-offer/notify")
+def earn_admin_pro_offer(request: Request):
+    """Tell every clipper who can get Pro from their payout, once each, in their notifications."""
+    _admin(request)
+    return _earn(earn.pro_offer_notify)
+
+
 @app.post("/api/earn/stories")
 def earn_story(request: Request, body: dict = Body(...)):
     _need_verified()
@@ -3402,7 +3421,7 @@ def earn_admin_clippers(request: Request):
 @app.get("/api/admin/earn/owed")
 def earn_admin_owed(request: Request):
     _admin(request)
-    return {"owed": earn.owed(), "payouts": earn.payouts()}
+    return {"owed": earn.owed(), "payouts": earn.payouts(), "pro_price": earn.PRO_PAYOUT_PRICE}
 
 
 @app.get("/api/admin/earn/owed.csv")

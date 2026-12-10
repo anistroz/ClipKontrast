@@ -787,6 +787,9 @@ def clippers_admin() -> list:
                 o["paid"] += float(amt or 0)
             if status == "pending":
                 o["pending"] += n
+        for uid, amt in _taken(c).items():               # Pro bought from a payout comes out of what's owed
+            if uid in sent:
+                sent[uid]["owed"] = max(0.0, sent[uid]["owed"] - amt)
     out = []
     for r in rows:
         st = sent.get(r.id, {"clips": 0, "views": 0, "owed": 0.0, "paid": 0.0, "pending": 0})
@@ -1079,9 +1082,13 @@ def mine(uid: str) -> dict:
            "paid": round(sum(x["amount"] for x in subs if x["status"] == "paid"), 2),
            "views": sum(x["views"] for x in subs if x["status"] != "rejected"),
            "clips": len([x for x in subs if x["status"] != "rejected"])}
+    with db.engine.connect() as c:
+        taken = round(_taken(c, uid).get(uid, 0.0), 2)
+    tot["pro_taken"] = taken                             # Pro from this payout: it comes out of what's on its way
+    tot["owed"] = round(max(0.0, tot["owed"] - taken), 2)
     from . import stories
     return {"profile": profile(uid), "joined": joined, "submissions": subs, "totals": tot, "payouts": payouts, "level": lv,
-            "week": levels.week_place(uid), "stories": stories.mine(uid)}
+            "week": levels.week_place(uid), "stories": stories.mine(uid), "pro_offer": pro_offer(uid, tot["owed"])}
 
 
 def withdraw(uid: str, sid: int):
@@ -1423,10 +1430,74 @@ def owed() -> list:
         per = {}
         for uid, cid in c.execute(sa.select(s.user_id, s.campaign_id).where(s.status == "approved", s.amount > 0).distinct()):
             per.setdefault(uid, []).append(camps.get(cid, ""))
+        taken = _taken(c)
     for o in out:
         o["campaigns"] = sorted(t for t in per.get(o["user_id"], []) if t)
+        # Pro bought from this payout comes out of it: what is sent is what's left
+        o["gross"], o["pro"] = o["amount"], round(taken.get(o["user_id"], 0.0), 2)
+        o["amount"] = round(max(0.0, o["gross"] - o["pro"]), 2)
         o["pay_link"] = upi_link(o["upi"], o["name"] or o["email"].split("@")[0], o["amount"])
     return out
+
+
+# ================================================================ Pro from your payout
+# A clipper with money on its way can start Pro without paying anything today: its price comes out of that payout.
+# One month, then it stops (it never renews by itself). If the payout ends up smaller than the price, the rest is let
+# go: Pro stays and nothing is owed.
+PRO_PAYOUT_PRICE = float(config.env("CLIPKONTRAST_PRO_FROM_PAYOUT", "199") or 0)
+PRO_PAYOUT_DAYS = 30
+
+
+def _taken(c, uid: str | None = None) -> dict:
+    """What has been taken for Pro from payouts not sent yet, per clipper."""
+    d = db.earn_deductions.c
+    q = sa.select(d.user_id, sa.func.sum(d.amount)).where(d.payout_id.is_(None)).group_by(d.user_id)
+    if uid:
+        q = q.where(d.user_id == uid)
+    return {u: float(a or 0) for u, a in c.execute(q)}
+
+
+def pro_offer(uid: str, owed_now: float) -> dict:
+    """For the Earn page: can this clipper get Pro from their payout now, and are they on Pro already."""
+    from . import billing
+    st = billing.status(uid)
+    return {"price": PRO_PAYOUT_PRICE, "days": PRO_PAYOUT_DAYS, "pro": st["pro"],
+            "until": st.get("granted_until") or st.get("paid_until"),
+            "eligible": PRO_PAYOUT_PRICE > 0 and not st["pro"] and owed_now >= PRO_PAYOUT_PRICE}
+
+
+def pro_from_payout(uid: str) -> dict:
+    """Start Pro for a month, its price taken from the money on its way to this clipper."""
+    from . import billing
+    if PRO_PAYOUT_PRICE <= 0:
+        raise EarnError("Pro from your payout isn't on offer right now.")
+    s = db.earn_submissions.c
+    with _lock:
+        if billing.is_pro(uid):
+            raise EarnError("You already have ClipKontrast Pro.")
+        with db.engine.begin() as c:
+            gross = float(c.execute(sa.select(sa.func.sum(s.amount)).where(s.user_id == uid, s.status == "approved", s.amount > 0)).scalar() or 0)
+            if gross - _taken(c, uid).get(uid, 0.0) < PRO_PAYOUT_PRICE - 0.001:
+                raise EarnError(f"Pro from your payout needs at least ₹{PRO_PAYOUT_PRICE:,.0f} on its way to you.")
+            c.execute(db.earn_deductions.insert().values(user_id=uid, amount=PRO_PAYOUT_PRICE, kind="pro",
+                                                         note=f"Pro, {PRO_PAYOUT_DAYS} days", created_at=_now()))
+        billing.grant(uid, PRO_PAYOUT_DAYS, note="Pro from payout")
+    _notify(uid, "ClipKontrast Pro is on", f"₹{PRO_PAYOUT_PRICE:,.0f} comes out of your next payout, nothing to pay today. "
+            "Sign in to the app with this account and Pro turns on there too.", ref=f"profrompayout:{int(time.time())}")
+    return mine(uid)
+
+
+def pro_offer_notify() -> dict:
+    """Tell every clipper who can get Pro from their payout (once each)."""
+    from . import billing
+    told = 0
+    for o in owed():
+        if PRO_PAYOUT_PRICE > 0 and o["amount"] >= PRO_PAYOUT_PRICE and not billing.is_pro(o["user_id"]):
+            _notify(o["user_id"], "Get Pro from your payout",
+                    f"Pro for a month for ₹{PRO_PAYOUT_PRICE:,.0f}, taken from the ₹{o['amount']:,.2f} on its way to you. "
+                    "Nothing to pay today.", ref="prooffer:1")
+            told += 1
+    return {"told": told}
 
 
 UPI_RE = re.compile(r"^[\w.\-]{2,256}@[a-zA-Z][\w.\-]{1,63}$")
@@ -1448,13 +1519,19 @@ def mark_paid(user_id: str, ref: str, admin_id: str) -> dict:
         rows = c.execute(sa.select(s.id, s.amount).where(s.user_id == user_id, s.status == "approved", s.amount > 0)).all()
         if not rows:
             raise EarnError("Nothing is owed to this clipper.")
-        total = round(sum(r.amount for r in rows), 2)
+        gross = round(sum(r.amount for r in rows), 2)
+        pro = round(_taken(c, user_id).get(user_id, 0.0), 2)
+        total = round(max(0.0, gross - pro), 2)          # Pro bought from this payout comes out of it
         upi = c.execute(sa.select(db.earn_profiles.c.upi).where(db.earn_profiles.c.user_id == user_id)).scalar() or ""
         pid = c.execute(db.earn_payouts.insert().values(user_id=user_id, amount=total, ref=ref, upi=upi, clips=len(rows),
                                                         created_at=_now(), admin_id=admin_id)).inserted_primary_key[0]
         c.execute(db.earn_submissions.update().where(s.id.in_([r.id for r in rows])).values(status="paid", payout_id=pid))
-    _notify(user_id, f"₹{total:,.2f} sent to your UPI", f"{len(rows)} clip{'s' if len(rows) != 1 else ''} paid" + (f". Reference {ref}." if ref else "."), ref=f"payout:{pid}")
-    return {"id": pid, "amount": total, "clips": len(rows)}
+        # settled with this payout; anything more than it was owed is let go (Pro stays, nothing is owed)
+        c.execute(db.earn_deductions.update().where(db.earn_deductions.c.user_id == user_id, db.earn_deductions.c.payout_id.is_(None))
+                  .values(payout_id=pid))
+    _notify(user_id, f"₹{total:,.2f} sent to your UPI", f"{len(rows)} clip{'s' if len(rows) != 1 else ''} paid"
+            + (f", after ₹{pro:,.0f} for your Pro month" if pro else "") + (f". Reference {ref}." if ref else "."), ref=f"payout:{pid}")
+    return {"id": pid, "amount": total, "clips": len(rows), "pro": pro}
 
 
 def payouts() -> list:

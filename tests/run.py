@@ -95,6 +95,8 @@ def main() -> int:
                 ("Rising now: your streamers' fastest-growing new videos; pictures reach every AI", ["tests/test_rising.py"]),
                 ("Careful mode: live batches judged with pictures, two approvals for a clip", ["tests/test_live_review.py"]),
                 ("Rising now and Careful mode in a browser", ["tests/test_rising_careful_ui.py", str(ROOT)]),
+                ("Pro from your payout: nothing to pay today, the price comes out of the payout", ["tests/test_pro_from_payout.py"]),
+                ("Pro from your payout in a browser: the offer, the sum, Pro on; the admin's payout", ["tests/test_pro_payout_ui.py", str(ROOT)]),
                 ("the facecam where most clips found it, remembered per streamer", ["tests/test_facecam_memory.py"]),
                 ("cut silences and filler words; the AI checks each facecam", ["tests/test_tighten.py"]),
                 ("facecam set by hand, free local AI, moments without AI", ["tests/test_neon_ideas.py"]),

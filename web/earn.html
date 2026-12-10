@@ -293,6 +293,24 @@ body.signed #me{padding-top:40px}
 .mh-c .up{display:inline-block;margin-left:8px;font-size:13px;font-weight:700;color:var(--ink);background:var(--brand);border-radius:999px;padding:2px 8px;vertical-align:middle;letter-spacing:0}
 .mh-c .up.dn{background:rgba(255,255,255,.12);color:var(--frame-text)}
 .mh-c p{margin:8px 0 0;color:var(--frame-dim);font-size:13.5px}.mh-c p b{color:var(--frame-text)}
+/* Pro from your payout: on the lime money card, so dark ink */
+.pp-offer{margin-top:14px;padding-top:14px;border-top:1px solid rgba(26,33,0,.16);display:flex;flex-direction:column;gap:10px}
+.pp-offer .row{display:flex;align-items:center;gap:10px}
+.pp-offer .crown{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(26,33,0,.12);color:#1A2100;font-size:15px;flex:none}
+.pp-offer b{font-size:14px;color:#1A2100}.pp-offer span{font-size:12.5px;color:rgba(26,33,0,.72);line-height:1.45}
+.pp-offer .go{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border-radius:10px;border:0;background:#1A2100;color:#C6F432;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.ppd-back{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:grid;place-items:center;padding:16px}
+.ppd{width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#141312;border:1px solid #2E2A28;border-radius:18px;padding:24px;color:#EDE9E5;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.ppd h3{margin:0 0 4px;font-size:20px;color:#EDE9E5}.ppd p{margin:0;color:#9A928B;font-size:13.5px;line-height:1.5}
+.ppd .sum{margin:18px 0;border:1px solid #242120;border-radius:12px;overflow:hidden}
+.ppd .sum div{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;font-size:14px;border-bottom:1px solid #242120}
+.ppd .sum div:last-child{border-bottom:0;background:#1A1817;font-weight:700}
+.ppd .sum .minus{color:#9A928B}
+.ppd ul{margin:0 0 18px;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;font-size:13px;color:#C9C2BC}
+.ppd ul li:before{content:"✓";color:#C6F432;margin-right:8px;font-weight:800}
+.ppd .acts{display:flex;gap:10px}.ppd .acts button{flex:1;min-height:44px;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.ppd .yes{background:#C6F432;border:0;color:#1A2100}.ppd .yes[disabled]{opacity:.6}.ppd .no{background:transparent;border:1px solid #2E2A28;color:#EDE9E5}
+.ppd small{display:block;margin-top:12px;color:#6B645E;font-size:11.5px;line-height:1.5}
 .mh-c.money{background:var(--brand);border-color:var(--brand)}.mh-c.money small{color:#3A4A00}.mh-c.money .big{color:var(--ink)}.mh-c.money p{color:#3A4A00}.mh-c.money p b{color:var(--ink)}
 .spark{display:flex;align-items:flex-end;gap:5px;height:44px;margin-top:12px}.spark i{flex:1;border-radius:4px 4px 2px 2px;background:rgba(198,244,50,.28)}.spark i.t{background:var(--brand)}
 .lvc2{display:flex;gap:12px;align-items:center;margin-top:8px}.lvc2 b{display:block;font-size:20px;color:#fff;letter-spacing:-.02em}.lvc2 span{font-size:12.5px;color:var(--frame-dim)}
@@ -1654,16 +1672,23 @@ function drawMeHero(joinedOpen, openNotJoined) {
     const lvPct = lvStep ? Math.max(4, Math.min(100, lvStep.have / lvStep.need * 100)) : 100;
     const lvLine = !L ? "" : !L.next ? "You're at the top level." : L.level === "starter" ? `Apply once to clip premium campaigns at ${inr(L.next.rate)} per 1,000 views.`
       : `${lvStep.views ? short(lvStep.have) + " / " + short(lvStep.need) : lvStep.have + " of " + lvStep.need} · ${esc(lvStep.label)}. Next: <b>${esc(L.next.name)}</b> (${inr(L.next.rate)}).`;
+    const po = m.pro_offer || {}, until = po.until ? new Date(po.until * 1000).toLocaleDateString("en-IN", {day: "numeric", month: "short"}) : "";
+    // Pro from your payout: offered while enough is on its way; once taken, it says so (it comes out of this payout)
+    const proBit = t.pro_taken > 0
+      ? `<div class="pp-offer"><div class="row"><span class="crown">♛</span><div><b>Pro is on${until ? " until " + esc(until) : ""}</b><br><span>${inr2(t.pro_taken)} for it comes out of this payout. Sign in to the app with this account and Pro turns on there too.</span></div></div></div>`
+      : po.eligible ? `<div class="pp-offer"><div class="row"><span class="crown">♛</span><div><b>Get Pro from this payout</b><br><span>${inr(po.price)} for a month, taken from your ${inr2(t.owed)}. No card, no UPI.</span></div></div>
+          <button class="go" data-act="propay">Get Pro · ${inr(po.price)} from payout →</button></div>` : "";
     const money = t.owed > 0
       ? `<small>On its way to you</small><div class="big">${inr2(t.owed)}</div><p>Paid to <b>${esc(p.upi || "your UPI")}</b> ${esc(payWhen(owedFrom))}.${t.pending_estimate > 0 ? ` About <b>${inr2(t.pending_estimate)}</b> more is being counted.` : ""}</p>`
       : `<small>Being counted</small><div class="big">~${inr2(t.pending_estimate)}</div><p>An estimate from the views so far. Approved clips are paid when the campaign ends; big campaigns pay every 15 days.</p>`;
+    const moneyCard = money + proBit;
     const maxDay = Math.max(1, ...wk.days);
     body = `${step && step.urgent ? `<div class="mh-alert">${step.html}</div>` : ""}
       <div class="mh-wk">
         <div class="mh-c"><small>This week</small><div class="big">${short(wk.views)} views${wk.up > 0 ? `<span class="up">↑ ${wk.up}%</span>` : ""}</div>
           <p>${wk.clips ? `On ${wk.clips} clip${wk.clips === 1 ? "" : "s"} posted in the last 7 days.` : "No clips posted in the last 7 days yet."}${wk.best && wk.best.views ? ` Your best so far: a ${esc(PLAT[wk.best.platform][0])} clip with <b>${short(wk.best.views)}</b> views.` : ""}</p>
           <div class="spark">${wk.days.map((v, i) => `<i class="${i === 6 ? "t" : ""}" style="height:${Math.max(6, v / maxDay * 100)}%" title="${short(v)} views"></i>`).join("")}</div></div>
-        <div class="mh-c money">${money}</div>
+        <div class="mh-c money">${moneyCard}</div>
         <div class="mh-c"><small>Your level</small>${L ? `<div class="lvc2">${pinS(CKB.level(L.level), 60)}<div><b>${esc(L.name)}</b><span>${L.rate ? `${inr(L.rate)} per 1,000 views on premium` : `Premium pays up to ${inr(L.rates.elite)}`}</span></div></div>
           <div class="mh-bar"><i style="width:${lvPct}%"></i></div><p>${lvLine}</p>` : ""}</div>
       </div>`;
@@ -1893,6 +1918,31 @@ async function storyImage(k) {
   g.fillText(h ? (h.startsWith("@") ? h : "@" + h) : "", 80, 1760); g.textAlign = "right"; g.fillText("clipkontrast.com", 1000, 1760);
   return new Promise(r => cv.toBlob(r, "image/png"));
 }
+// Pro from your payout: what it costs, what's left to be sent, then one press
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#ppd")?.remove(); });
+document.addEventListener("click", e => { if (e.target.id === "ppd") e.target.remove(); });
+document.addEventListener("click", async e => {
+  const a = e.target.closest('[data-act="propay"],[data-act="propay-no"],[data-act="propay-yes"]'); if (!a) return;
+  e.preventDefault();
+  if (a.dataset.act === "propay-no") return $("#ppd")?.remove();
+  const m = S.me, t = m.totals, po = m.pro_offer || {}, upi = (m.profile || {}).upi || "your UPI";
+  if (a.dataset.act === "propay") {
+    $("#ppd")?.remove();
+    document.body.insertAdjacentHTML("beforeend", `<div class="ppd-back" id="ppd" role="dialog" aria-modal="true" aria-labelledby="ppdT"><div class="ppd"><h3 id="ppdT">Get Pro from your payout</h3>
+      <p>Pro starts now. We take its price from the money you're owed, so you pay nothing today.</p>
+      <div class="sum"><div><span>On its way to you</span><span>${inr2(t.owed)}</span></div><div class="minus"><span>ClipKontrast Pro · 1 month</span><span>− ${inr2(po.price)}</span></div>
+        <div><span>Sent to ${esc(upi)}</span><span>${inr2(Math.max(0, t.owed - po.price))}</span></div></div>
+      <ul><li>Every clip the AI finds, not just 5</li><li>Live clipping and Find Moments</li><li>Studio, Hype Edit and all 11 caption styles</li><li>Pro-only campaigns that pay more per 1,000 views</li></ul>
+      <div class="acts"><button class="no" data-act="propay-no">Not now</button><button class="yes" data-act="propay-yes">Start Pro · ${inr(po.price)} from payout</button></div>
+      <small>One month, then it stops: it doesn't renew by itself. Sign in to the app with this account and Pro turns on there too. If your clips end up not being paid, Pro stays and nothing is owed.</small></div></div>`);
+    return;
+  }
+  a.disabled = true;
+  try {
+    S.me = await api("/api/earn/pro-from-payout", {method: "POST", body: {}});
+    $("#ppd")?.remove(); drawDash(); toast("Pro is on. Sign in to the app with this account to use it there.", "good");
+  } catch (err) { toast(err.message, "bad"); a.disabled = false; }
+});
 document.addEventListener("click", async e => {
   const b = e.target.closest("#unlock [data-ul]"); if (!b) return;
   if (b.dataset.ul === "close") { $("#unlock").remove(); return maybeUnlock(); }

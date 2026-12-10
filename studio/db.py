@@ -309,6 +309,17 @@ earn_payouts = sa.Table(                                                      # 
     sa.Column("admin_id", sa.String(40), nullable=False, server_default=""),
 )
 
+earn_deductions = sa.Table(                                                   # taken from a clipper's next payout (Pro from payout)
+    "earn_deductions", meta,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
+    sa.Column("user_id", sa.String(40), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+    sa.Column("amount", sa.Float, nullable=False),
+    sa.Column("kind", sa.String(20), nullable=False, server_default="pro"),
+    sa.Column("note", sa.String(120), nullable=False, server_default=""),
+    sa.Column("created_at", sa.Float, nullable=False),
+    sa.Column("payout_id", sa.Integer, nullable=True, index=True),             # set when the payout it came out of is sent
+)
+
 earn_stories = sa.Table(                                                      # a paid clipper's own video about how it went
     "earn_stories", meta,
     sa.Column("id", sa.Integer, primary_key=True, autoincrement=True),
