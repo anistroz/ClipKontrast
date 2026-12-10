@@ -7,6 +7,8 @@ import re
 import shutil
 import subprocess
 import time
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -692,11 +694,159 @@ def download(url: str, job_dir: Path, height=720) -> Path:
     return _each_client(url, job_dir, "source", fetch)
 
 
+# ---------------------------------------------------------------- one stretch of an HLS video (from PeakCut upstream)
+# Twitch and Kick VODs are HLS: one init piece (#EXT-X-MAP) and thousands of ten-second pieces. Asking for a stretch
+# of that with a ranged seek loses the init piece on long videos, and ffmpeg writes a file of a few hundred bytes
+# with no streams in it ("This file has no video track", "Did not get any data blocks"), and the clips stall. So
+# ffmpeg is given a small playlist of only the pieces the clip needs, with the init piece kept.
+_HLS_SEEN: dict = {}             # (url, height) -> (when, playlist address, headers): asked once per video, not per clip
+
+
+def _hls_playlist(url: str, height: int) -> tuple:
+    """The playlist address for this video and the headers to ask for it with, or ("", {}) when it isn't HLS."""
+    key = (url, height)
+    hit = _HLS_SEEN.get(key)
+    if hit and time.time() - hit[0] < 600:
+        return hit[1], hit[2]
+    opts = {"quiet": True, "no_warnings": True, "noplaylist": True, "socket_timeout": 20}
+    with _ydl(opts) as ydl:
+        data = ydl.extract_info(url, download=False) or {}
+        choose = ydl.build_format_selector(_video_format(height))
+        try:
+            picked = list(choose({"formats": data.get("formats") or []}, data))
+        except TypeError:            # this call has changed shape between yt-dlp releases
+            picked = list(choose(data))
+    best = picked[0] if picked else None
+    m3u8, headers = "", {}
+    if best and "m3u8" in str(best.get("protocol") or ""):
+        m3u8 = str(best.get("url") or "")
+        headers = {str(k): str(v) for k, v in (best.get("http_headers") or {}).items()}
+    if len(_HLS_SEEN) > 32:
+        _HLS_SEEN.clear()
+    _HLS_SEEN[key] = (time.time(), m3u8, headers)
+    return m3u8, headers
+
+
+def _http_only(address: str, base: str) -> str:
+    """A piece's full address, or "" when ffmpeg must not be sent to it: the playlist comes from outside this
+    computer, and ffmpeg opens a file: or data: address named in one as readily as a web address."""
+    full = urllib.parse.urljoin(base, address)
+    return full if urllib.parse.urlsplit(full).scheme.lower() in ("http", "https") else ""
+
+
+def _read_playlist(text: str):
+    """Every piece of a playlist as (seconds into the video, length, address), and the init piece if there is one.
+    None when it isn't the kind of playlist this understands."""
+    if "#EXT-X-BYTERANGE" in text or "#EXT-X-STREAM-INF" in text:
+        return None                  # pieces by byte ranges, or a list of other playlists: left to yt-dlp
+    pieces, init, at = [], "", 0.0
+    lines = [x.strip() for x in text.splitlines() if x.strip()]
+    n = 0
+    while n < len(lines):
+        line = lines[n]
+        if line.startswith("#EXT-X-MAP:"):
+            found = re.search(r'URI="([^"]+)"', line)
+            if found:
+                init = found.group(1)
+        elif line.startswith("#EXTINF:"):
+            try:
+                length = float(line.split(":", 1)[1].split(",")[0])
+            except ValueError:
+                return None
+            n += 1
+            while n < len(lines) and lines[n].startswith("#"):
+                n += 1
+            if n < len(lines):
+                pieces.append((at, length, lines[n]))
+                at += length
+        n += 1
+    return (pieces, init) if pieces else None
+
+
+def _small_playlist(m3u8: str, start: float, end: float, where: Path, pad: float = 20.0, headers: dict | None = None,
+                    text: str | None = None):
+    """A playlist of only the pieces one clip needs, written to disk: (the file, where it really starts), or
+    (None, 0) when the playlist isn't one this understands."""
+    if urllib.parse.urlsplit(m3u8).scheme.lower() not in ("http", "https"):
+        return None, 0.0
+    if text is None:
+        try:
+            asked = urllib.request.Request(m3u8, headers=headers or {})
+            text = urllib.request.urlopen(asked, timeout=30).read().decode("utf-8", "replace")
+        except Exception:  # noqa: BLE001 - no playlist read: yt-dlp's usual way takes over
+            return None, 0.0
+    read = _read_playlist(text)
+    if not read:
+        return None, 0.0
+    pieces, init = read
+    base = m3u8.split("?")[0].rsplit("/", 1)[0] + "/"
+    low, high = max(0.0, start - pad), end + pad
+    keep = [x for x in pieces if x[0] + x[1] > low and x[0] < high]
+    if not keep:
+        return None, 0.0
+    init_full = _http_only(init, base) if init else ""
+    if init and not init_full:
+        return None, 0.0
+    out = ["#EXTM3U", "#EXT-X-VERSION:6", f"#EXT-X-TARGETDURATION:{max(int(x[1]) for x in keep) + 1}",
+           f"#EXT-X-MEDIA-SEQUENCE:{pieces.index(keep[0])}", "#EXT-X-PLAYLIST-TYPE:VOD"]
+    if init_full:
+        out.append(f'#EXT-X-MAP:URI="{init_full}"')
+    for _, length, address in keep:
+        full = _http_only(address, base)
+        if not full:
+            return None, 0.0
+        out += [f"#EXTINF:{length:.3f},", full]
+    out.append("#EXT-X-ENDLIST")
+    where.parent.mkdir(parents=True, exist_ok=True)
+    where.write_text("\n".join(out) + "\n", encoding="utf-8")
+    return where, keep[0][0]
+
+
+def _fetch_hls_part(m3u8: str, headers: dict, out_dir: Path, stem: str, start: float, end: float, exact: bool):
+    """One stretch of an HLS video, from a playlist of only that stretch: the seek is made inside those few pieces,
+    so the init piece is never lost. None when the shortcut can't be used (the usual way is tried then)."""
+    small, began = _small_playlist(m3u8, start, end, out_dir / ("_pieces_" + stem + ".m3u8"), headers=headers)
+    if not small:
+        return None
+    target = out_dir / (stem + ".mp4")
+    seek, span = max(0.0, start - began), max(0.2, end - start)
+    # no data: here on purpose: every address in the playlist is http or https, and it must not point anywhere else
+    cmd = ["ffmpeg", "-y", "-v", "error", "-protocol_whitelist", "file,http,https,tcp,tls,crypto",
+           "-i", str(small), "-ss", f"{seek:.3f}", "-t", f"{span:.3f}"]
+    if exact:
+        cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac"]
+    else:
+        cmd += ["-c", "copy", "-avoid_negative_ts", "make_zero"]
+    cmd += ["-f", "mp4", str(target)]
+    try:
+        run(cmd, timeout=1800)
+    except Exception:  # noqa: BLE001 - the usual way is tried instead
+        target.unlink(missing_ok=True)
+        return None
+    finally:
+        small.unlink(missing_ok=True)
+    if not target.is_file() or target.stat().st_size < 4096:
+        target.unlink(missing_ok=True)
+        return None
+    return target
+
+
 def download_section(url: str, out_dir: Path, stem: str, start: float, end: float, height=720, exact=False) -> Path:
     """Just one stretch of the video. The cut lands on a keyframe, so find_offset() pins the true start; with
     exact=True the cut is made at exactly `start` instead (slower), for when there is nothing to match against."""
     from yt_dlp.utils import download_range_func
     out_dir.mkdir(parents=True, exist_ok=True)
+    # Twitch, Kick and other HLS videos: only the pieces this clip needs (see _fetch_hls_part). YouTube keeps its
+    # own way below, with each of its apps asked in turn.
+    if not is_youtube(url):
+        try:
+            m3u8, headers = _hls_playlist(url, height)
+        except Exception:  # noqa: BLE001 - not HLS, or the service wouldn't say: the usual way may still work
+            m3u8, headers = "", {}
+        if m3u8:
+            piece = _fetch_hls_part(m3u8, headers, out_dir, stem, start, end, exact)
+            if piece is not None:
+                return piece
     # For each way of asking YouTube: the usual video and sound files first; if fetching a stretch of those fails,
     # the streaming (HLS) version, which is cut differently; then the single small file YouTube keeps for old players.
     formats = (_video_format(height),

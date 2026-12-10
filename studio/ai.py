@@ -502,7 +502,7 @@ def see(prompt: str, image: bytes, timeout: float | None = None) -> tuple[str, i
         if r.status_code != 200:
             _fail(r, model)
         data = r.json()
-        text = "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
+        text = _gemini_text(data)
         u = data.get("usageMetadata", {})
         sent = int(u.get("promptTokenCount") or 0)
         return text, sent, max(0, int(u.get("totalTokenCount") or 0) - sent)
@@ -526,9 +526,32 @@ def see(prompt: str, image: bytes, timeout: float | None = None) -> tuple[str, i
     if r.status_code != 200:
         _fail(r, model)
     data = _openai_body(r)
-    text = (data["choices"][0]["message"].get("content") or "")
+    choices = data.get("choices") or []
+    text = ((choices[0].get("message") or {}).get("content") or "") if choices else ""
     u = data.get("usage") or {}
     return text, int(u.get("prompt_tokens") or 0), int(u.get("completion_tokens") or 0)
+
+
+def _gemini_text(data) -> str:
+    """The text of a Gemini answer, or "" when it came with none: a safety block, or an answer cut off before it
+    began, leaves no candidates, no content or no parts (it was read as data["candidates"][0] and crashed with a
+    KeyError or IndexError). From PeakCut upstream."""
+    cands = (data or {}).get("candidates") or []
+    if not cands:
+        return ""
+    parts = (cands[0].get("content") or {}).get("parts") or []
+    return "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+
+
+def _gemini_empty(data, model):
+    """Why a Gemini answer had no text, said plainly, as an AIError the callers already handle."""
+    data = data or {}
+    block = (data.get("promptFeedback") or {}).get("blockReason")
+    cands = data.get("candidates") or []
+    finish = (cands[0].get("finishReason") if cands else "") or ""
+    if block or finish in ("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"):
+        return AIError(f"{model} would not answer this one (Google blocked it: {block or finish}).")
+    return AIError(f"{model} sent back an empty answer{f' ({finish})' if finish else ''}. Try again.")
 
 
 def _gemini(model, prompt, schema, timeout=None, audio=None, temperature=None):
@@ -549,7 +572,9 @@ def _gemini(model, prompt, schema, timeout=None, audio=None, temperature=None):
     if r.status_code != 200:
         _fail(r, model)
     data = r.json()
-    text = "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
+    text = _gemini_text(data)
+    if not text.strip():
+        raise _gemini_empty(data, model)
     u = data.get("usageMetadata", {})
     sent = int(u.get("promptTokenCount") or 0)
     return (_parse(text) if plain else json.loads(text)), sent, max(0, int(u.get("totalTokenCount") or 0) - sent)

@@ -525,7 +525,14 @@ def tightened_words(words, start, keep):
 
 # The stream's sound laid on its own clock before anything else: a gap in a downloaded piece's sound is filled with
 # silence and a stretch sent twice is dropped, instead of the sound stuttering, repeating or drifting off the picture.
-EVEN = "aresample=async=1:first_pts=0,"
+EVEN = "asetpts=PTS-STARTPTS,aresample=async=1:first_pts=0,"
+
+# The picture's first frame put at zero before anything else (from PeakCut upstream). After a seek, ffmpeg hands over
+# the first frame still carrying its timestamp from the file (a live recording's .ts pieces start far from zero, and
+# a keyframe can be seconds before the moment asked for), and fps then filled the gap from zero by repeating that
+# frame: a frozen opening, more frames than the clip has seconds, captions off the speech. The sound takes the same
+# step (EVEN), so the two stay together.
+FIRST = "setpts=PTS-STARTPTS,"
 
 # How loud a clip's sound is made: -14 LUFS, what YouTube, Instagram and TikTok play at, with peaks kept under -1.5 dB.
 # The clip's sound is measured once and turned up or down by ONE amount for the whole clip. (ffmpeg's loudnorm in a
@@ -575,7 +582,7 @@ def _tighten_filter(keep, layout_fc):
     k = len(keep)
     vs = "".join(f"[v{i}]" for i in range(k))
     av = "".join(f"[a{i}]" for i in range(k))
-    parts = [f"[0:v]split={k}{vs}" if k > 1 else "[0:v]null[v0]", f"[0:a:0]{EVEN}asplit={k}{av}" if k > 1 else f"[0:a:0]{EVEN}anull[a0]"]
+    parts = [f"[0:v]{FIRST}split={k}{vs}" if k > 1 else f"[0:v]{FIRST.rstrip(',')}[v0]", f"[0:a:0]{EVEN}asplit={k}{av}" if k > 1 else f"[0:a:0]{EVEN}anull[a0]"]
     for i, (a, b) in enumerate(keep):
         d = b - a
         parts.append(f"[v{i}]trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS[w{i}]")
@@ -611,7 +618,7 @@ def _filter(layout, fg_h, facecam=None, z="", game=None, top_h=SPLIT_TOP, follow
         fx, fy, fw, fh = (int(v) for v in facecam)
         if fw > 8 and fh > 8:
             bottom = H - top_h
-            return (f"[0:v]fps={config.OUT_FPS},split=2[g][c];"
+            return (f"[0:v]{FIRST}fps={config.OUT_FPS},split=2[g][c];"
                     f"[c]crop={fw}:{fh}:{fx}:{fy},scale={W}:{top_h}:force_original_aspect_ratio=increase,"
                     f"crop={W}:{top_h}{_zp(z, W, top_h)},setsar=1[top];"
                     f"[g]{gcrop}scale={W}:{bottom}:force_original_aspect_ratio=increase,crop={W}:{bottom},setsar=1[bot];"
@@ -622,15 +629,15 @@ def _filter(layout, fg_h, facecam=None, z="", game=None, top_h=SPLIT_TOP, follow
         fx, fy, fw, fh = (int(v) for v in facecam)
         if fw > 8 and fh > 8:
             pip_h = max(2, int(round(PIP_W * fh / fw)))
-            return (f"[0:v]fps={config.OUT_FPS},split=2[base][fc];"
+            return (f"[0:v]{FIRST}fps={config.OUT_FPS},split=2[base][fc];"
                     f"[base]{gcrop}scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}{_zp(z, W, H)},setsar=1[b];"
                     f"[fc]crop={fw}:{fh}:{fx}:{fy},scale={PIP_W}:{pip_h},setsar=1[p];"
                     f"[b][p]overlay={W - PIP_W - PIP_MARGIN}:{PIP_MARGIN}[v0];")
     if layout == "crop" or (layout in FACECAM_LAYOUTS and not facecam):
         # filled to the screen: the crop follows the face when one was found (studio/faces.py), else the middle
         cx = f":x='{follow}':y=(ih-oh)/2" if follow else ""
-        return f"[0:v]fps={config.OUT_FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}{cx}{_zp(z, W, H)},setsar=1[v0];"
-    return (f"[0:v]fps={config.OUT_FPS},split=2[a][b];"
+        return f"[0:v]{FIRST}fps={config.OUT_FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}{cx}{_zp(z, W, H)},setsar=1[v0];"
+    return (f"[0:v]{FIRST}fps={config.OUT_FPS},split=2[a][b];"
             f"[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,"
             f"scale={W}:{H},eq=brightness=-0.14:saturation=1.15[bg];"
             f"[b]scale={W}:{fg_h}:force_original_aspect_ratio=increase,crop={W}:{fg_h}[fg];"
