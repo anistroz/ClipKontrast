@@ -1593,6 +1593,56 @@ body.pro-free #ed :is([data-e="hype"],[data-addtr],[data-addsfx],[data-libadd],[
 .pl-welcome .pw-foot small{display:block;color:var(--faint);font-size:12.5px;margin-top:12px}
 .pro-up .pu-top{background:radial-gradient(520px 200px at 30% -40px,rgba(198,244,50,.18),transparent 70%)}
 .pc-camp-pro{position:absolute;left:12px;top:12px;z-index:2;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;background:var(--brand);color:var(--on-brand);font-size:11px;font-weight:700;letter-spacing:.3px}
+/* Rising now (Home): your streamers' newest YouTube videos, the fastest-growing first */
+.rn-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:14px}
+.rn-head h3{font-size:20px;margin:0;display:flex;align-items:center;gap:10px}.rn-head p{margin:4px 0 0;color:var(--dim);font-size:13.5px}
+.rn-tag{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.rn-tag i{width:7px;height:7px;border-radius:50%;background:var(--brand);animation:pcpulse 1.8s infinite}
+.rn-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:1180px){.rn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rn-c{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.rn-c.hot{border-color:var(--brand-line);box-shadow:0 0 0 1px var(--brand-line),0 10px 30px rgba(198,244,50,.06)}
+.rn-m{position:relative;aspect-ratio:16/9;background:var(--muted);display:block}.rn-m img{width:100%;height:100%;object-fit:cover;display:block}
+.rn-m:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.78));pointer-events:none}
+.rn-tl{position:absolute;top:9px;left:9px;right:9px;display:flex;gap:6px;z-index:1}
+.rn-up{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;background:var(--brand);color:var(--on-brand);font-size:11.5px;font-weight:800}
+.rn-up svg{width:12px;height:12px}
+.rn-vw{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:rgba(0,0,0,.62);color:#fff;font-size:11.5px;font-weight:700}
+.rn-who{position:absolute;left:11px;right:11px;bottom:9px;z-index:1;display:flex;align-items:center;gap:8px;min-width:0}
+.rn-av{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);font-size:11px;font-weight:800;border:1px solid var(--brand-line);flex:none}
+.rn-who div{min-width:0}.rn-who b{display:block;font-size:13px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rn-who div span{display:block;font-size:11.5px;color:rgba(255,255,255,.72)}
+.rn-f{padding:11px 12px 12px;display:flex;flex-direction:column;gap:10px;flex:1}
+.rn-t{font-size:13.5px;line-height:1.35;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
+.rn-bar{height:4px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:4px}.rn-bar i{display:block;height:100%;background:var(--brand);border-radius:9px}
+.rn-sp{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim)}.rn-sp b{color:var(--text)}
+.rn-f .btn{width:100%;height:36px;margin-top:auto}.rn-f .btn.on{background:var(--good-soft);border-color:transparent;color:var(--good)}
+.rn-note{margin-top:10px;color:var(--faint);font-size:12px}
+.rn-empty{border:1px dashed var(--line-2);border-radius:14px;padding:18px;color:var(--dim);font-size:13.5px}
+.rn-sk{aspect-ratio:16/13;border-radius:14px;background:linear-gradient(90deg,var(--card),var(--muted),var(--card));background-size:200% 100%;animation:sk 1.2s infinite linear}
+@keyframes sk{to{background-position:-200% 0}}
+/* Careful mode (live): a streamer's settings, and the batches on the recording card */
+.cm-modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 18px}
+@media (max-width:900px){.cm-modes{grid-template-columns:1fr}}
+.cm-mode{border:1px solid var(--line-2);border-radius:14px;padding:14px 15px;background:var(--muted);cursor:pointer;position:relative;display:block;font-weight:400}
+.cm-mode input{position:absolute;opacity:0;pointer-events:none}
+.cm-mode.on{border-color:var(--brand);background:var(--brand-soft)}
+.cm-mode:focus-within{outline:2px solid var(--brand-line);outline-offset:2px}
+.cm-mode b{display:flex;align-items:center;gap:8px;font-size:14.5px;color:var(--text)}.cm-mode p{margin:6px 0 0;color:var(--dim);font-size:12.5px;line-height:1.45}
+.cm-mode .rd{width:16px;height:16px;border-radius:50%;border:2px solid var(--line-2);flex:none;box-sizing:border-box}.cm-mode.on .rd{border:5px solid var(--brand)}
+.cm-mode .pill2{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--on-brand);background:var(--brand);border-radius:999px;padding:3px 8px;letter-spacing:.04em}
+.cm-how{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:2px 0 16px}
+@media (max-width:900px){.cm-how{grid-template-columns:1fr 1fr}}
+.cm-step{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--card)}
+.cm-step em{font-style:normal;font-size:11px;font-weight:800;color:var(--brand);letter-spacing:.05em}.cm-step b{display:block;font-size:13px;margin-top:4px}.cm-step span{display:block;font-size:12px;color:var(--dim);margin-top:3px;line-height:1.4}
+.cm-warn{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line-2);border-radius:12px;padding:11px 13px;margin-top:14px;background:var(--muted);font-size:12.5px;color:var(--dim);line-height:1.5}
+.cm-warn svg{width:16px;height:16px;flex:none;color:var(--brand);margin-top:2px}.cm-warn b{color:var(--text)}
+.cm-off{opacity:.38;pointer-events:none}.cm-offnote{font-size:12px;color:var(--faint);margin:16px 0 8px}
+.cm-live{border:1px solid var(--brand-line);border-radius:12px;background:var(--card);padding:14px 16px;margin:0 0 14px}
+.cm-live h4{margin:0;font-size:13.5px;display:flex;align-items:center;gap:8px}
+.cm-tl{display:flex;gap:6px;margin:12px 0 8px;overflow-x:auto}.cm-b{flex:1;min-width:92px;height:30px;border-radius:7px;background:var(--muted);border:1px solid var(--line);display:grid;place-items:center;font-size:11px;color:var(--faint);font-weight:700;white-space:nowrap;padding:0 6px}
+.cm-b.clip{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand)}.cm-b.now{background:repeating-linear-gradient(135deg,var(--muted) 0 6px,var(--card) 6px 12px);border-color:var(--brand-line);color:var(--text)}
+.cm-leg{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--dim)}.cm-leg b{color:var(--text)}
 </style>
 </head>
 <body>
@@ -2627,8 +2677,8 @@ function go(v, tab, fromHistory) {
   if (window._gaStop) { window._gaStop(); window._gaStop = null; }
   $("#heroSlot").innerHTML = v === "overview" ? `<div id="trialbn">${trialBanner()}</div><section class="home-top one"><div class="mk"><h2>What are we clipping today?</h2>
       <p>Paste a link. The AI finds the best moments, adds captions and makes them ready to post.</p><div id="add"></div><div id="fpnote">${fpNote()}</div></div></section>
-      <section class="home-sec" id="workRow" hidden></section><section class="home-sec" id="readyRow"></section>` : "";
-  if (v === "overview") { view.innerHTML = `<div id="camps-home"></div><div id="ov"></div>`; loadCampaigns(); drawHomeTop(); loadLib(); }
+      <section class="home-sec" id="homeRise" hidden></section><section class="home-sec" id="workRow" hidden></section><section class="home-sec" id="readyRow"></section>` : "";
+  if (v === "overview") { view.innerHTML = `<div id="camps-home"></div><div id="ov"></div>`; loadCampaigns(); drawHomeTop(); loadLib(); loadRising(); }
   else if (v === "studio") { view.innerHTML = `<div id="studio"></div>`; }
   else if (v === "assets") { view.innerHTML = `<div id="assets"></div>`; drawAssets(true); loadLib(); }
   else if (v === "campaigns") { view.innerHTML = `<div id="camps-page"></div>`; drawCampaignsPage(); loadCampaigns(); }
@@ -3588,6 +3638,16 @@ function everyPick(cid, v) {
     <button type="button" class="evbtn pick-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="How often the AI checks"><span class="pv">${cur[1]}</span>${ic("caret").replace("<svg", '<svg class="car"')}</button>
     <div class="pick-menu" role="listbox">${EVERY.map(([k, l, h]) => `<button type="button" class="pick-opt" role="option" data-v="${k}" aria-selected="${k === cur[0]}"><span class="pl">${l}</span>${h ? `<small class="ph">${h}</small>` : ""}${ic("check").replace("<svg", '<svg class="tick"')}</button>`).join("")}</div></div>`;
 }
+// Careful mode on the recording card: each batch looked at (did it make a clip?), and the one being watched now
+function reviewLine(R) {
+  const mins = (a, b) => `${Math.floor(a / 60)}–${Math.ceil(b / 60)} min`;
+  const bs = (R.batches || []).slice(-6).map(b => `<div class="cm-b${b.clip ? " clip" : ""}" title="${esc(b.why || "")}">${mins(b.a, b.b)} · ${b.clip ? "1 clip" : "no clip"}</div>`);
+  bs.push(`<div class="cm-b now">${mins(R.from || 0, (R.from || 0) + R.min * 60)} · ${R.looking ? "looking now" : "watching"}</div>`);
+  const none = R.looked - R.clips;
+  return `<div class="cm-live"><h4>${ic("eye")}Careful mode · batches of ${R.min} minutes</h4><div class="cm-tl">${bs.join("")}</div>
+    <div class="cm-leg"><span>${R.looked ? `${R.looked} batch${R.looked === 1 ? "" : "es"} looked at · <b>${R.clips} clip${R.clips === 1 ? "" : "s"} made</b>${none ? ` · ${none} had nothing good enough` : ""}` : "The first batch is being collected"}</span>
+      <span>${R.looking ? "<b>Looking at a batch now</b>" : `Next look in <b>${fmt(R.next_in)}</b>`}</span></div></div>`;
+}
 function liveHtml(j) {
   const L = j.live || {elapsed:0, lines:[], level:[], chat:null, checks:0, buffer_sec:0, pending_clips:0};
   return `<div class="livecard">
@@ -3598,10 +3658,10 @@ function liveHtml(j) {
         <button class="btn" data-act="clipnow" data-j="${j.id}" data-s="60">Last 60s</button>`}
         <button class="btn danger" data-act="stoplive" data-j="${j.id}">${ic("stop")}Stop</button></div></div>
     <div class="stats"><div class="stat"><b>${fmt(L.elapsed)}</b><span>Recorded</span></div><div class="stat"><b>${Math.round(L.buffer_sec / 60)} min</b><span>Kept in buffer</span></div>
-      <div class="stat">${everyPick(j.creator, L.every_min ?? 3)}<span>${L.every_min === 0 ? (L.auto?.warming ? "AI checks: learning the stream" : L.auto?.waiting ? "AI checks: jump spotted, checking soon" : `AI checks on jumps · ${L.auto?.spikes || 0} so far`) : "AI checks every"}</span></div>
+      ${L.review ? `<div class="stat"><b>${L.review.looking ? "Looking…" : fmt(L.review.next_in)}</b><span>Careful mode · next look in</span></div>` : `<div class="stat">${everyPick(j.creator, L.every_min ?? 3)}<span>${L.every_min === 0 ? (L.auto?.warming ? "AI checks: learning the stream" : L.auto?.waiting ? "AI checks: jump spotted, checking soon" : `AI checks on jumps · ${L.auto?.spikes || 0} so far`) : "AI checks every"}</span></div>`}
       <div class="stat"><b>${L.checks}</b><span>AI calls${L.skipped ? ` · ${L.skipped} skipped` : ""}${L.rejected ? ` · ${L.rejected} turned down` : ""}</span></div><div class="stat"><b>${j.clips.length}</b><span>Clips so far</span></div>
       ${L.pending_clips ? `<div class="stat"><b>${L.pending_clips}</b><span>Hand clip being prepared</span></div>` : ""}</div>
-    <div class="meters">
+    ${L.review ? reviewLine(L.review) : ""}<div class="meters">
       <div class="meter"><h4>Loudness, last minute</h4>${spark(L.level, "", -55, -8)}</div>
       ${L.chat ? `<div class="meter"><h4>Chat messages per second</h4>${spark(L.chat, "chat", 0, Math.max(4, ...L.chat))}</div>` : ""}
       <div class="meter"><h4>Latest AI decisions</h4><div class="said" style="justify-content:flex-start;color:var(--text)">${(L.verdicts || []).length ? L.verdicts.slice(0, 4).map(v => `<div>${fmt(v.t)} · ${v.transcript != null ? "words " + v.transcript : ""}${v.reaction != null ? " · reaction " + v.reaction : ""} · <span class="sub">${esc(v.result)}</span></div>`).join("") : "<div class='sub'>First check soon…</div>"}</div></div>
@@ -3797,12 +3857,29 @@ async function saveChannels(chs, main) {
 }
 function drawCreatorForm() {
   const c = creator(), box = $("#cform"); if (!c || !box) return;
+  const careful = !!c.live_review;
+  const trig = label => `<label class="f span">${label}<input data-k="trigger_words" value="${esc(c.trigger_words)}" placeholder="clip that, clip it"><small class="sub" style="font-weight:400">Separate phrases with commas. Matched on the transcript, so it needs no AI call.</small></label>`;
   const A = S.accounts;
   box.innerHTML = `<div class="card"><h2>Their stream</h2><p class="help">Where to record from, and whether to start by itself.</p>
       <div class="chans">${channelRows(c)}</div>
       <div class="fields" style="margin-top:14px"><label class="sw span"><input type="checkbox" data-k="auto_watch" ${c.auto_watch ? "checked" : ""}><span>Record automatically when they go live<small>Checks straight away, then every two minutes.</small></span></label></div></div>
-    <div class="card"><h2>How the AI decides</h2><p class="help">Two separate AI checks. The words judge reads only what was said. The reaction judge sees only how loud the streamer got and how busy chat was, never the words.</p>
-      <div class="fields">
+    <div class="card"><h2>How the AI decides</h2><p class="help">Choose how live clips are picked while ClipKontrast records this streamer.</p>
+      <div class="cm-modes">
+        <label class="cm-mode${careful ? "" : " on"}"><input type="radio" name="lrmode" data-k="live_review" value="" ${careful ? "" : "checked"}><b><span class="rd"></span>Fast</b>
+          <p>Reacts to moments as they happen: the stream gets louder, chat gets busy, someone says "clip it". More clips, some of them average. Two separate checks: one reads the words, one only the loudness and chat.</p></label>
+        <label class="cm-mode${careful ? " on" : ""}"><input type="radio" name="lrmode" data-k="live_review" value="1" ${careful ? "checked" : ""}><b><span class="rd"></span>Careful<span class="pill2">NEW</span></b>
+          <p>Waits for a batch of the stream, looks at the picture and the words together, and makes at most one clip per batch, only when a second, closer look agrees. Fewer clips, better ones.</p></label></div>
+      ${careful ? `<div class="cm-how">${[["1", "Waits", "for 10 or 15 minutes of the stream"], ["2", "Looks", "at frames and what was said, together"], ["3", "Picks", "the one best moment, or none"], ["4", "Checks again", "up close; only a yes makes a clip"]]
+          .map(([n, t, d]) => `<div class="cm-step"><em>STEP ${n}</em><b>${t}</b><span>${d}</span></div>`).join("")}</div>
+        <div class="fields">
+          <label class="f">Look at the stream in batches of<select data-k="live_review_min">${opts({10: "10 minutes", 15: "15 minutes"}, c.live_review_min || 15)}</select></label>
+          <label class="f">Score needed for a clip<input data-k="live_review_score" type="number" min="50" max="100" value="${c.live_review_score || 75}"></label>
+          <label class="f span">What to look for (optional)<input data-k="live_review_focus" maxlength="200" value="${esc(c.live_review_focus || "")}" placeholder="e.g. boss fights, funny fails, big wins"><small class="sub" style="font-weight:400">In your own words. Empty: the AI looks for whatever would make the best short.</small></label>
+          ${trig("Always clip the last 30 seconds when someone says (works in both modes)")}
+        </div>
+        <div class="cm-warn">${ic("bolt")}<div><b>Needs an AI that can see pictures</b> (Gemini, OpenAI or Claude; Gemini's free key works). Frames of the stream are sent to your AI, so each check costs a little more than words alone: one look per batch plus a closer look when it finds something, so about 4 to 8 checks an hour. The AI sees still frames, not video, so a very quick moment can be missed. Your clip words still clip straight away. Many batches make no clip: that's on purpose.</div></div>
+        <p class="cm-offnote">Used in Fast mode only:</p>` : ""}
+      <div class="fields${careful ? " cm-off" : ""}">
         <label class="f">Check the live stream every<select data-k="ai_every_min">${opts({1:"1 minute", 2:"2 minutes", 3:"3 minutes", 5:"5 minutes", 10:"10 minutes"}, c.ai_every_min || 3)}</select><small class="sub" id="costhint" style="font-weight:400">${costHint(c.ai_every_min)}</small></label>
         <p class="help span" style="margin:0">On top of that, the AI always looks straight away when the stream suddenly gets louder or chat gets busier, and when someone says "clip" or "clip it".</p>
         <label class="f">Most live clips per hour<input data-k="live_per_hour" type="number" min="1" max="60" value="${c.live_per_hour}"></label>
@@ -3810,7 +3887,7 @@ function drawCreatorForm() {
         <label class="f">Words judge must score at least<input data-k="min_score" type="number" min="0" max="100" value="${c.min_score}"></label>
         <label class="f">Make sure there's a live clip at least every<select data-k="must_clip_min">${opts({0:"Off", 15:"15 minutes", 30:"30 minutes", 60:"1 hour", 120:"2 hours"}, c.must_clip_min)}</select></label>
         <label class="f">Minimum gap between live clips (minutes)<input data-k="min_gap_min" type="number" min="0" max="60" value="${c.min_gap_min}"></label>
-        <label class="f span">Always clip the last 30 seconds when someone says<input data-k="trigger_words" value="${esc(c.trigger_words)}" placeholder="clip that, clip it"><small class="sub" style="font-weight:400">Separate phrases with commas. Matched on the transcript, so it needs no AI call.</small></label>
+        ${careful ? "" : trig("Always clip the last 30 seconds when someone says")}
       </div></div>
     <div class="card"><h2>Clips</h2><p class="help">How this creator's clips look.</p>
       <div class="fields"><label class="sw span"><input type="checkbox" data-k="captions" data-caption-toggle ${c.captions === false ? "" : "checked"}>Generate captions</label>
@@ -4126,6 +4203,45 @@ function syncQuick() {
 document.addEventListener("change", e => { if (e.target.id === "o_captions") $$('#quick [data-k="o_style"]').forEach(b => b.disabled = !e.target.checked); });
 
 /* The card next to the link: what the editor can do. (The paid campaign has its own section further down Home.) */
+/* ---------------------------------------------------------------- Rising now (from PeakCut upstream, #140)
+   Your streamers' newest YouTube videos, the ones gaining views fastest first (studio/rising.py), each one click
+   away from being clipped with that streamer's own settings. Free: read from YouTube's public pages, no AI. */
+const riseOn = () => (S.creators || []).some(c => c.channels?.youtube);
+async function loadRising(force) {
+  if (!riseOn()) return drawRising();
+  if (!force && S.rise && !S.rise.err && Date.now() - (S.riseAt || 0) < 300000) return drawRising();
+  if (S.riseBusy) return;
+  S.riseBusy = true; drawRising();
+  try { S.rise = await api("/api/rising"); S.riseAt = Date.now(); } catch (e) { S.rise = {err: e.message}; }
+  finally { S.riseBusy = false; }
+  drawRising();
+}
+function riseCard(v) {
+  const btn = v.clipped ? `<button class="btn on" data-act="go" data-v="c:${esc(v.creator)}">${ic("check")}Clipped · see clips</button>`
+    : v.started ? `<button class="btn on" data-act="go" data-v="c:${esc(v.creator)}">${ic("check")}Clipping · see progress</button>`
+    : `<button class="btn primary" data-act="riseclip" data-u="${esc(v.url)}" data-c="${esc(v.creator)}">${ic("scissors")}Clip this</button>`;
+  const pace = v.pace >= 1.1 ? `${v.pace}× usual` : "Usual pace";
+  const bar = Math.max(6, Math.min(100, Math.round((v.pace || 0) / 4 * 100)));
+  return `<article class="rn-c${v.rising ? " hot" : ""}">
+    <a class="rn-m" href="${esc(v.url)}" target="_blank" rel="noopener" title="Open on YouTube"><img src="/api/link-thumb?url=${encodeURIComponent(v.url)}" alt="" loading="lazy" onerror="this.remove()">
+      <span class="rn-tl">${v.rising ? `<span class="rn-up">${ic("bolt")}${esc(v.pace)}× usual</span>` : ""}<span class="rn-vw">${fmtK(v.views)} views</span></span>
+      <span class="rn-who"><span class="rn-av">${esc((v.name || "?").slice(0, 1).toUpperCase())}</span><div><b>${esc(v.name)}</b><span>${fmtK(Math.round(v.per_hour))} views an hour · ${ago(v.published)}</span></div></span></a>
+    <div class="rn-f"><div class="rn-t" title="${esc(v.title)}">${esc(v.title)}</div>
+      <div><div class="rn-sp"><span>Growing</span><b>${pace}</b></div><div class="rn-bar"><i style="width:${bar}%"></i></div></div>${btn}</div></article>`;
+}
+function drawRising() {
+  const box = $("#homeRise"); if (!box) return;
+  if (!riseOn()) { box.hidden = true; return put(box, ""); }
+  box.hidden = false;
+  const r = S.rise, vs = Array.isArray(r?.videos) ? r.videos.slice(0, 8) : [];
+  put(box, `<div class="rn-head"><div><h3>Rising now <span class="rn-tag"><i></i>Your streamers</span></h3>
+      <p>Your streamers' newest YouTube videos, the ones gaining views fastest first. Clip them while they're hot.</p></div>
+      <button class="btn" data-act="riserefresh"${S.riseBusy ? " disabled" : ""}>Refresh</button></div>
+    ${!r ? `<div class="rn-grid">${'<div class="rn-sk"></div>'.repeat(4)}</div>` : r.err ? `<div class="rn-empty">${esc(r.err)}</div>`
+      : !vs.length ? `<div class="rn-empty">No new videos from your streamers in the last two weeks.</div>` : `<div class="rn-grid">${vs.map(riseCard).join("")}</div>`}
+    ${r?.failed?.length ? `<p class="rn-note">Couldn't read ${esc(r.failed.join(", "))} from YouTube just now.</p>` : ""}
+    ${vs.length ? `<p class="rn-note">"2× usual" means the video is gaining views twice as fast as this streamer's videos usually do. Read from YouTube's public pages, no key needed. Shorts and videos older than two weeks are left out.</p>` : ""}`);
+}
 function drawHomeTop() {
   const box = $("#homeCamp"); if (!box) return;
   put(box, `<section class="hcamp"><span class="tag soft">${ic("scissors")} The ClipKontrast editor</span>
@@ -4638,6 +4754,9 @@ document.addEventListener("change", async e => {
   }
   if (t.dataset.k === "ai_every_min" && $("#costhint")) $("#costhint").textContent = costHint(Number(t.value));
   if (t.name === "mainch") return;  // saved by its own click handler
+  if (t.closest("#cform") && t.dataset.k === "live_review") {     // Fast or Careful: saved, then the card shows that mode's settings
+    return saveCreator(true).then(ok => { if (ok) drawCreatorForm(); });
+  }
   if (t.closest("#cform") && t.type === "radio") { $$("#cform .plan").forEach(l => l.classList.toggle("on", l.contains(t))); return saveCreator(true); }
   if (!t.closest("#cform") || t.type !== "checkbox") return;
   if (t.dataset.k === "autopost" && t.checked && !await ask("Turn on auto-posting?", "Clips that score high enough will be posted to the ticked accounts without you seeing them first.", "Turn on")) { t.checked = false; return; }
@@ -4836,6 +4955,17 @@ document.addEventListener("click", async e => {
     if (a === "chdel") { const chs = {...creator().channels}; delete chs[d.p]; return saveChannels(chs); }
     if (a === "spick") { S.spick = {...S.spick, [creatorId()]: d.p}; return drawStream(); }
     if (a === "chmain") return saveChannels(creator().channels, creator().channels[d.p]);
+    if (a === "riserefresh") return loadRising(true);
+    if (a === "riseclip") {        // Rising now: clip that video with the streamer's own settings
+      b.disabled = true;
+      try {
+        const j = await send("/api/jobs", {url: d.u, creator: d.c});
+        if (j?.id && !jobOf(j.id)) S.jobs.unshift(j);
+        const v = S.rise?.videos?.find(x => x.url === d.u && x.creator === d.c); if (v) v.started = true;
+        drawRising(); toast("Clipping it now with this streamer's settings. Its clips show on their page.", "ok"); return tick();
+      } catch (e) { toast(e.message, "bad"); } finally { b.disabled = false; }
+      return;
+    }
     if (a === "golive") {
       if (!creator().channel) { setTab("setup"); return toast("Connect one of their channels first, then press Start recording.", "bad"); }
       b.disabled = true; const was = b.innerHTML; b.innerHTML = `<span class="rdot"></span>Starting…`;

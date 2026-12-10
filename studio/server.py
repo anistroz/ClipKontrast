@@ -21,7 +21,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import admin as admins
-from . import account, billing, geo, license, load, plans, pro
+from . import account, billing, geo, license, load, plans, pro, rising
 from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, earn, jobs, levels, library, live, media, moments, posting, stories,
                profiles, render, safe, transcribe, usage, whisper)
 
@@ -2645,6 +2645,25 @@ def _feed_from_old_site(get) -> dict:
     o = ov.get("overview") or {}
     return {"live": live, "ended": ended, "totals": {"paid_out": o.get("paid_out"), "clippers": o.get("clippers"),
                                                     "ended_budget": sum(_f(x.get("budget")) for x in ended), "ended_count": len(ended)}}
+
+
+@app.get("/api/rising")
+def rising_now():
+    """Your streamers' newest YouTube videos, the ones gaining views fastest first (studio/rising.py). Free."""
+    _throttle("rise:" + ctx.uid(), 30, 60)
+    done, going = set(), set()
+    for j in jobs.list_jobs():
+        vid = _yt_id(str((j.get("source") or {}).get("url") or ""))
+        if not vid:
+            continue
+        if j.get("status") in ("queued", "running"):
+            going.add(vid)
+        elif j.get("clips"):
+            done.add(vid)
+    try:
+        return rising.mine(done, going)
+    except Exception:  # noqa: BLE001
+        raise HTTPException(503, "Couldn't reach YouTube just now. Try again in a minute.")
 
 
 @app.get("/api/campaigns")

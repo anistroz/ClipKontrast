@@ -464,12 +464,19 @@ def _parse(text):
 
 
 # ---------------------------------------------------------------- one call
-def call(model: str, prompt: str, schema: dict, timeout: float | None = None, audio: tuple = None, temperature: float = None):
+def call(model: str, prompt: str, schema: dict, timeout: float | None = None, audio: tuple = None, temperature: float = None,
+         images: list = None):
     """Ask one model. Returns (the parsed JSON answer, tokens sent, tokens written back).
 
     `timeout` is how long one answer may take. A live stream passes a short one, because a slow
     answer must not stop the recording."""
     how = PROVIDERS[provider()][2]
+    if images:              # pictures shown with the question, as (bytes, type) pairs: every service takes them
+        if audio:
+            raise AIError("Pictures and sound can't be sent in the same question.")
+        if how == "gemini":
+            return _gemini(model, prompt, schema, timeout, temperature=temperature, images=images)
+        return {"openai": _openai, "anthropic": _anthropic}[how](model, prompt, schema, timeout, images=images)
     if audio or temperature is not None:
         if how != "gemini":
             raise AIError("This AI service can't listen to audio.")
@@ -554,9 +561,10 @@ def _gemini_empty(data, model):
     return AIError(f"{model} sent back an empty answer{f' ({finish})' if finish else ''}. Try again.")
 
 
-def _gemini(model, prompt, schema, timeout=None, audio=None, temperature=None):
-    # a stretch of sound to listen to (bytes, type), sent with the question: only Gemini takes it
+def _gemini(model, prompt, schema, timeout=None, audio=None, temperature=None, images=None):
+    # a stretch of sound to listen to (bytes, type), sent with the question: only Gemini takes it; and pictures
     sound = [{"inline_data": {"mime_type": audio[1], "data": base64.b64encode(audio[0]).decode()}}] if audio else []
+    sound += [{"inline_data": {"mime_type": typ, "data": base64.b64encode(raw).decode()}} for raw, typ in (images or [])]
     temp = 0.4 if temperature is None else float(temperature)
     body = {"contents": [{"role": "user", "parts": sound + [{"text": prompt}]}],
             "generationConfig": {"temperature": temp, "responseMimeType": "application/json", "responseSchema": schema}}
@@ -631,9 +639,13 @@ def _from_events(text: str) -> dict:
     return {"choices": [{"message": message}], "usage": usage}
 
 
-def _openai(model, prompt, schema, timeout=None):
+def _openai(model, prompt, schema, timeout=None, images=None):
     headers = {"Authorization": f"Bearer {key()}"} if key() else {}
-    body = {"model": model, "messages": [{"role": "user", "content": _wrapped(prompt, schema)}], "stream": False}
+    content = _wrapped(prompt, schema)
+    if images:
+        content = [{"type": "text", "text": content}] + [
+            {"type": "image_url", "image_url": {"url": f"data:{typ};base64," + base64.b64encode(raw).decode()}} for raw, typ in images]
+    body = {"model": model, "messages": [{"role": "user", "content": content}], "stream": False}
     # Most services accept these two extras; a few models refuse one of them, so they are dropped on a refusal.
     extras = [{"temperature": 0.4, "response_format": {"type": "json_object"}}, {"response_format": {"type": "json_object"}}, {}]
     if provider() in LOCAL_THINKERS:
@@ -687,8 +699,10 @@ def _without_thinking(text) -> str:
     return re.sub(r"(?is)^.*</think>", "", text).strip()
 
 
-def _anthropic(model, prompt, schema, timeout=None):
-    body = {"model": model, "max_tokens": 8192, "messages": [{"role": "user", "content": _wrapped(prompt, schema)}]}
+def _anthropic(model, prompt, schema, timeout=None, images=None):
+    content = ([{"type": "image", "source": {"type": "base64", "media_type": typ, "data": base64.b64encode(raw).decode()}}
+                for raw, typ in (images or [])] + [{"type": "text", "text": _wrapped(prompt, schema)}]) if images else _wrapped(prompt, schema)
+    body = {"model": model, "max_tokens": 8192, "messages": [{"role": "user", "content": content}]}
     r = httpx.post(f"{base_url()}/messages", json=body, timeout=timeout or 180,
                    headers={"x-api-key": key(), "anthropic-version": "2023-06-01"})
     if r.status_code != 200:
