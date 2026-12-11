@@ -7,7 +7,8 @@ temp = tempfile.mkdtemp(prefix="ck-propay-")
 os.environ.update(CLIPKONTRAST_DATA=temp, DATABASE_URL="", CLIPKONTRAST_ACCOUNTS="1", CLIPKONTRAST_FETCH_MODEL="0", CLIPKONTRAST_UPDATE_CHECK="0")
 sys.path.insert(0, ".")
 import sqlalchemy as sa  # noqa: E402
-from studio import auth, billing, db, earn, notices  # noqa: E402
+from studio import auth, billing, config, db, earn, notices  # noqa: E402
+config.PRO_ON = True        # Pro is off in the product since 11 Dec 2026; checked as it works when Pro is on
 fails = []
 
 

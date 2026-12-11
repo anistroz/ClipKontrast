@@ -858,7 +858,7 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
   <a href="/" aria-label="ClipKontrast home"><img src="/brand/logo-light.svg" alt="ClipKontrast"></a>
   <div class="who" role="navigation" aria-label="Who you are"><a class="on" href="/earn" aria-current="page"><i></i><span><span class="long">For </span>Clippers</span></a><a href="/launch"><i></i><span><span class="long">For </span>Brands</span></a></div>
   <nav aria-label="Sections">
-    <a href="#how">How it works</a><a href="#campaigns">Campaigns</a><a class="nv-x" href="#leaderboard">Leaderboard</a><a href="#faq">FAQ</a><a href="/pro">Pro</a>
+    <a href="#how">How it works</a><a href="#campaigns">Campaigns</a><a class="nv-x" href="#leaderboard">Leaderboard</a><a href="#faq">FAQ</a><a href="/pro" data-pro-link hidden>Pro</a>
   </nav>
   <span class="sp"></span>
   <div class="rg" id="rg"></div>
@@ -869,7 +869,7 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
   <button class="menu-btn" type="button" data-act="menu" aria-label="Menu" aria-expanded="false" aria-controls="mnav"><span></span><span></span></button>
 </div>
 <div class="mnav" id="mnav" hidden>
-  <a href="#how">How it works</a><a href="#campaigns">Campaigns</a><a href="#leaderboard">Leaderboard</a><a href="#faq">FAQ</a><a href="/pro">ClipKontrast Pro</a><a href="/download">Download the app</a><a href="/launch">For brands: launch a campaign</a>
+  <a href="#how">How it works</a><a href="#campaigns">Campaigns</a><a href="#leaderboard">Leaderboard</a><a href="#faq">FAQ</a><a href="/pro" data-pro-link hidden>ClipKontrast Pro</a><a href="/download">Download the app</a><a href="/launch">For brands: launch a campaign</a>
   <div class="mnav-rg" id="mnavRg"></div>
   <div class="mnav-auth" id="mnavAuth"><a class="btn" href="/login?next=%2Fearn">Sign in</a><a class="btn primary" href="/signup?next=%2Fearn%23me">Start earning</a></div>
 </div></header>
@@ -1030,7 +1030,7 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
   </div>
 </section>
 
-<section id="pricing">
+<section id="pricing" hidden>
   <div class="wrap">
     <div class="kicker reveal"><i></i>Pricing</div>
     <h2 class="reveal">Free to clip. Pro to earn more. <span>Everything you need to start is free. Pro is for clippers who post every day.</span></h2>
@@ -2614,11 +2614,13 @@ const PZ_PRO = ["Every clip the AI finds, not just 5", "Live clipping while the 
 function pzMoney(n, usd) { return usd ? "$" + Number(n).toLocaleString("en-US") : "₹" + Number(n).toLocaleString("en-IN"); }
 async function loadPricing() {
   try { PZ.pub = await api("/api/public/pro"); } catch { PZ.pub = null; }
+  document.querySelectorAll("[data-pro-link]").forEach(a => { a.hidden = !(PZ.pub && PZ.pub.on !== false); });
   drawPricing();
 }
 function drawPricing() {
   const box = $("#pz"); if (!box) return;
-  const pub = PZ.pub; if (!pub || !pub.prices) { $("#pricing").hidden = true; return; }
+  const pub = PZ.pub; if (!pub || !pub.prices || pub.on === false) { $("#pricing").hidden = true; return; }    // Pro off: no prices
+  $("#pricing").hidden = false;
   const usd = (pub.currency || (RG.r === "global" ? "USD" : "INR")) === "USD", P = pub.prices[usd ? "USD" : "INR"], L = pub.launch || {};
   const launch = !usd && L.on, y = PZ.per === "yearly";
   const save = Math.round((1 - P.yearly / (P.monthly * 12)) * 100);
@@ -2638,7 +2640,7 @@ document.addEventListener("click", e => { const b = e.target.closest('[data-act=
 // the launch popup: once per visitor, 10 seconds in or halfway down the page; closed, it stays away for 7 days
 function launchPopup() {
   const pub = PZ.pub, L = pub && pub.launch;
-  if (!L || !L.on || (pub.currency || (RG.r === "global" ? "USD" : "INR")) !== "INR") return;
+  if (!pub || pub.on === false || !L || !L.on || (pub.currency || (RG.r === "global" ? "USD" : "INR")) !== "INR") return;
   if (Date.now() < Number(localStorage.getItem("ck_launch_hide") || 0) || $("#lpop")) return;
   const show = () => {
     localStorage.setItem("ck_launch_hide", String(Date.now() + 7 * 86400000));

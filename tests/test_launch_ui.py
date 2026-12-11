@@ -2,6 +2,8 @@
 left, monthly and yearly, the popup once, never to someone on Pro.
 Usage: test_launch_ui.py <project root>"""
 import os, subprocess, sys, tempfile, time, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pro_on import SERVER  # noqa: E402  (Pro is off in the product; these screens are checked with it on)
 import httpx
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "."
 PORT = 8878
@@ -9,7 +11,7 @@ SITE = f"http://127.0.0.1:{PORT}"
 data = tempfile.mkdtemp(prefix="ck-launch-ui-")
 common = {"DATABASE_URL": "", "CLIPKONTRAST_FETCH_MODEL": "0", "CLIPKONTRAST_UPDATE_CHECK": "0", "CLIPKONTRAST_AUTO_RELOAD": "0",
           "CLIPKONTRAST_WHISPER": "0", "CLIPKONTRAST_DATA": data, "CLIPKONTRAST_ACCOUNTS": "1"}
-srv = subprocess.Popen([sys.executable, "-m", "studio.server"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={
+srv = subprocess.Popen(SERVER, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={
     **os.environ, **common, "CLIPKONTRAST_PORT": str(PORT), "CLIPKONTRAST_PUBLIC_URL": SITE, "CLIPKONTRAST_EARN_ONLY": "1",
     "CLIPKONTRAST_VERIFY_EMAIL": "0", "CLIPKONTRAST_EARN_URL": SITE})
 code = 1

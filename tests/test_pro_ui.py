@@ -4,6 +4,8 @@ the website, its PRO marks, the upgrade card and Pro turning on. Starts two serv
 The app is started with a test key and Pro's locks on through a launcher (they are constants, not settings).
 Usage: test_pro_ui.py <project root>"""
 import os, subprocess, sys, tempfile, time, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pro_on import SERVER  # noqa: E402  (Pro is off in the product; these screens are checked with it on)
 from pathlib import Path
 import httpx
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "."
@@ -38,7 +40,7 @@ seed = ("import sys; sys.path.insert(0, '.')\n"
         "earn.save_campaign({'title': 'Valorant Masters × Snax', 'creator_name': 'Snax', 'platforms': ['youtube'], 'budget': 300000,"
         " 'rate_per_1k': 60, 'status': 'live', 'pro_only': True, 'sources': 'Day 1 | https://www.youtube.com/watch?v=AAAAAAAAAAA'})\n")
 subprocess.run([sys.executable, "-c", seed], cwd=ROOT, check=True, env=site_env)
-site = subprocess.Popen([sys.executable, "-m", "studio.server"], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={
+site = subprocess.Popen(SERVER, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={
     **site_env, "CLIPKONTRAST_PORT": str(SITE_PORT), "CLIPKONTRAST_PUBLIC_URL": SITE, "CLIPKONTRAST_EARN_ONLY": "1",
     "CLIPKONTRAST_VERIFY_EMAIL": "0", "CLIPKONTRAST_EARN_URL": SITE, "CLIPKONTRAST_LICENSE_KEY": PRIV})
 launch = (f"import sys, runpy; sys.path.insert(0, '.')\nfrom studio import config\nconfig.LICENSE_PUBLIC_KEYS = [{PUB!r}]\nconfig.PRO_ON = True\n"

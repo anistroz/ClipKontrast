@@ -354,9 +354,11 @@ def dodo_webhook_secret() -> str:
 # Only the key(s) in this list are trusted: there is deliberately no setting to add one, so nobody can point their
 # app at a key of their own. (python -m studio.license keygen makes a pair.)
 LICENSE_PUBLIC_KEYS: list = ["bjUmntDpcaYTuHDWJZ7FH08ogIrD5T7B1rUwwXNfIRs="]     # clipkontrast.com's licence key (public)
-# Pro's locks are on only from the release that turns this on (with the public key above). Until then every feature
-# stays open for everyone, as before. A constant, not a setting: a setting could be turned off by anyone.
-PRO_ON = True
+# Pro's locks are on only while this is on (with the public key above). Off, every feature is open for everyone: in
+# the app, on Earn (Pro-only campaigns are open to all) and in billing (no new Pro, nothing taken from payouts). A
+# constant, not a setting: a setting could be turned off by anyone. Pro was on from 1 Dec 2026 and switched off on
+# 11 Dec 2026, so everyone gets the full ClipKontrast; its code, plans and licences all stay, for turning it back on.
+PRO_ON = False
 PRO_TRIAL = False                  # the 3-day thank-you trial for people who used the app before Pro: ended on 3 Dec 2026, and any trial still running ends with it
 PRO_LAUNCH = 1796113648.0          # 1 Dec 2026, 08:27 UTC, the release that switched Pro on: an app with videos from before it was in use before Pro (3 days of Pro once)
 

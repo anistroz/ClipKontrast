@@ -3014,6 +3014,8 @@ def billing_status(request: Request):
 def billing_subscribe(request: Request, body: dict = Body(...)):
     _need_verified()
     me_ = _me(request)
+    if not config.PRO_ON:
+        raise HTTPException(400, "Everything in ClipKontrast is free right now, Pro included. Nothing to pay.")
     try:
         auth.throttle("billing:" + me_.id, 10, 3600)
     except auth.AuthError:
@@ -3066,7 +3068,8 @@ def pro_public(request: Request):
     where = geo.region(_ip(request))
     return {"region": where, "currency": {"in": "INR", "global": "USD"}.get(where, ""), "prices": billing.prices(), "features": plans.FEATURES, "free": {"styles": len(plans.FREE_STYLES), "max_clips": plans.FREE_MAX_CLIPS},
             "max_devices": license.MAX_DEVICES, "ready": billing.ready(),
-            "offer": {k: v for k, v in (billing.offer() or {}).items() if k != "code"} or None, "launch": billing.launch()}
+            "offer": {k: v for k, v in (billing.offer() or {}).items() if k != "code"} or None, "launch": billing.launch(),
+            "on": config.PRO_ON}           # off: everything is free, and the site shows no prices
 
 
 @app.get("/link")
@@ -3421,7 +3424,7 @@ def earn_admin_clippers(request: Request):
 @app.get("/api/admin/earn/owed")
 def earn_admin_owed(request: Request):
     _admin(request)
-    return {"owed": earn.owed(), "payouts": earn.payouts(), "pro_price": earn.PRO_PAYOUT_PRICE}
+    return {"owed": earn.owed(), "payouts": earn.payouts(), "pro_price": earn.PRO_PAYOUT_PRICE if config.PRO_ON else 0}
 
 
 @app.get("/api/admin/earn/owed.csv")

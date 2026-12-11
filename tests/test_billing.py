@@ -10,6 +10,7 @@ os.environ.update(CLIPKONTRAST_DATA=tempfile.mkdtemp(prefix="pc-billing-"), DATA
 sys.path.insert(0, ".")
 from fastapi.testclient import TestClient  # noqa: E402
 from studio import auth, billing, config, db, server  # noqa: E402
+config.PRO_ON = True        # Pro is off in the product since 11 Dec 2026; billing is checked as it works when Pro is on
 db.init()
 fails = []
 

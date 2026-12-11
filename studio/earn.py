@@ -649,7 +649,7 @@ def _camp_dict(r, st: dict, admin=False, member=False, detail=True) -> dict:
          "used_pct": round(min(100.0, committed / r.budget * 100), 1) if r.budget else 0,
          "clips": st["clips"], "views": st["views"], "clippers": st["clippers"],
          "open": _is_open(r, committed), "state": _state(r, committed), "member": member, "sort_order": r.sort_order,
-         "premium": bool(r.premium), "pro_only": bool(getattr(r, "pro_only", False)), "free_views": r.free_views or 0,
+         "premium": bool(r.premium), "pro_only": config.PRO_ON and bool(getattr(r, "pro_only", False)), "free_views": r.free_views or 0,
          "tier_rates": dict(zip(levels.LEVELS, levels.parse_rates(r.tier_rates))) if r.premium else None}
     if d["state"] == "ended":
         d["showcase"] = _showcase(r, st)            # an ended campaign is shown for what it achieved
@@ -916,7 +916,7 @@ def _camp_row(c, cid: str):
 def _need_level(c, camp, uid: str):
     if camp.premium and levels.level_of(c.execute(sa.select(db.earn_levels).where(db.earn_levels.c.user_id == uid)).first()) == "starter":
         raise EarnError("This campaign is for approved clippers. Apply once with your page and your best edit; most answers come in 2 days.")
-    if getattr(camp, "pro_only", False):
+    if config.PRO_ON and getattr(camp, "pro_only", False):          # with Pro off, a Pro-only campaign is open to all
         from . import billing
         admin = c.execute(sa.select(db.users.c.is_admin).where(db.users.c.id == uid)).scalar()
         if not admin and not billing.is_pro(uid):
@@ -1486,7 +1486,10 @@ PRO_PAYOUT_DAYS = 30
 
 
 def _taken(c, uid: str | None = None) -> dict:
-    """What has been taken for Pro from payouts not sent yet, per clipper."""
+    """What has been taken for Pro from payouts not sent yet, per clipper. With Pro off, nothing: Pro is free, so a
+    clipper who took it from their payout gets the whole payout."""
+    if not config.PRO_ON:
+        return {}
     d = db.earn_deductions.c
     q = sa.select(d.user_id, sa.func.sum(d.amount)).where(d.payout_id.is_(None)).group_by(d.user_id)
     if uid:
@@ -1498,6 +1501,8 @@ def pro_offer(uid: str, owed_now: float) -> dict:
     """For the Earn page: can this clipper get Pro from their payout now, and are they on Pro already."""
     from . import billing
     st = billing.status(uid)
+    if not config.PRO_ON:
+        return {"price": PRO_PAYOUT_PRICE, "days": PRO_PAYOUT_DAYS, "pro": True, "until": None, "eligible": False, "off": True}
     return {"price": PRO_PAYOUT_PRICE, "days": PRO_PAYOUT_DAYS, "pro": st["pro"],
             "until": st.get("granted_until") or st.get("paid_until"),
             "eligible": PRO_PAYOUT_PRICE > 0 and not st["pro"] and owed_now >= PRO_PAYOUT_PRICE}
@@ -1506,6 +1511,8 @@ def pro_offer(uid: str, owed_now: float) -> dict:
 def pro_from_payout(uid: str) -> dict:
     """Start Pro for a month, its price taken from the money on its way to this clipper."""
     from . import billing
+    if not config.PRO_ON:
+        raise EarnError("Everything in ClipKontrast is free right now, Pro included. Nothing to pay.")
     if PRO_PAYOUT_PRICE <= 0:
         raise EarnError("Pro from your payout isn't on offer right now.")
     s = db.earn_submissions.c
@@ -1528,6 +1535,8 @@ def pro_offer_notify() -> dict:
     """Tell every clipper who can get Pro from their payout (once each)."""
     from . import billing
     told = 0
+    if not config.PRO_ON:
+        return {"told": 0}
     for o in owed():
         if PRO_PAYOUT_PRICE > 0 and o["amount"] >= PRO_PAYOUT_PRICE and not billing.is_pro(o["user_id"]):
             _notify(o["user_id"], "Get Pro from your payout",

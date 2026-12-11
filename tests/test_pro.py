@@ -15,6 +15,7 @@ sys.path.insert(0, ".")
 from fastapi.testclient import TestClient  # noqa: E402
 from studio import auth, billing, config, db, earn, license as lic, plans, pro, server  # noqa: E402
 db.init()
+config.PRO_ON = True       # Pro is off in the product since 11 Dec 2026; these checks keep its code working for when it is back
 config.PRO_TRIAL = True     # these checks make sure the trial still works if it is switched back on (it is off in the product since 3 Dec)
 fails = []
 

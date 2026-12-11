@@ -72,6 +72,11 @@ header .bar .cta:hover{background:#D4FA5A}
 .ck{display:flex;gap:10px;align-items:flex-start;padding:6px 0}.ck svg{color:var(--lime);margin-top:3px}.ck.no{color:var(--faint)}.ck.no svg{color:var(--faint)}
 .plan .btn{width:100%;margin-top:auto}
 .plan .go{margin-top:22px}
+body.off .plans,body.off .trust,body.off #offer,body.off #where,body.off #faq{display:none}
+.freeall{max-width:620px;margin:30px auto 0;border:1px solid rgba(198,244,50,.4);border-radius:20px;padding:26px 28px;background:linear-gradient(135deg,rgba(198,244,50,.09),rgba(198,244,50,.02));text-align:left}
+.freeall ul{margin:14px 0 20px;padding:0;list-style:none;display:grid;gap:8px;color:var(--dim);font-size:15px}
+.freeall ul li:before{content:"✓";color:var(--brand);font-weight:800;margin-right:10px}
+.freeall .row{display:flex;gap:10px;flex-wrap:wrap}
 .trust{display:flex;justify-content:center;gap:24px;flex-wrap:wrap;color:var(--faint);font-size:13px;margin-top:18px}
 .note{max-width:720px;margin:28px auto 0;padding:14px 18px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);display:flex;gap:12px;align-items:flex-start}
 .note.ok{border-color:rgba(61,220,132,.4)}.note.bad{border-color:rgba(255,107,94,.45)}
@@ -110,6 +115,11 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap}footer a{color:var(--dim);text
     <h1>Clip faster. Look better. Earn more.</h1>
     <p>Free forever for making clips. Pro for the editor, the styles and the money campaigns.</p>
     <div class="offer" id="offer" hidden></div>
+    <div class="freeall" id="freeAll" hidden>
+      <b style="font-size:19px">Everything in ClipKontrast is free right now</b>
+      <ul id="freeAllList"></ul>
+      <div class="row"><a class="btn p go" href="/download">Download free</a><a class="btn go" href="/earn#campaigns">See paid campaigns</a></div>
+    </div>
     <p class="where" id="where"></p>
   </section>
 
@@ -146,7 +156,7 @@ footer .wrap{display:flex;gap:18px;flex-wrap:wrap}footer a{color:var(--dim);text
     <p style="color:var(--faint);font-size:13px;margin-top:10px">Pro works on up to <span id="maxDev">3</span> computers. Sign one out to add another; it stops being Pro within a few hours.</p>
   </section>
 
-  <section class="sec">
+  <section class="sec" id="faq">
     <h2>Questions</h2>
     <div class="faq">
       <div class="card"><b>Is the free plan really free?</b><p>Yes. Make as many clips as you like with your own AI key or the free AI on your computer. Nothing expires.</p></div>
@@ -292,9 +302,15 @@ document.addEventListener("click", async e => {
   if (q.get("paid")) note("ok", "Welcome to ClipKontrast Pro 🎉", "Pro is on. In the app, press Sign in (or Refresh) to use it there. A receipt is on its way to your email.");
   else if (q.get("failed")) note("bad", "The payment didn't go through", "Nothing was charged. Try again, or use another card or UPI.");
   else if (q.get("pending")) note("", "Your payment is being confirmed", "This usually takes under a minute. Refresh this page in a moment.");
-  try { const pub = await api("/api/public/pro"); S.prices = pub.prices; S.offer = pub.offer; S.launch = pub.launch || null; if (pub.currency) S.cur = pub.currency; } catch { S.prices = {INR: {monthly: 199, yearly: 1499}, USD: {monthly: 9, yearly: 79}}; }
+  try { const pub = await api("/api/public/pro"); S.prices = pub.prices; S.offer = pub.offer; S.launch = pub.launch || null; S.off = pub.on === false; if (pub.currency) S.cur = pub.currency; } catch { S.prices = {INR: {monthly: 199, yearly: 1499}, USD: {monthly: 9, yearly: 79}}; }
   if (S.offer) { const o = $("#offer"); o.hidden = false;
     o.innerHTML = `<b>${esc(S.offer.text)}</b> · until ${esc(new Date(S.offer.ends * 1000).toLocaleDateString(S.cur === "USD" ? "en-US" : "en-IN", {day: "numeric", month: "long"}))}. Applied at checkout.`; }
+  if (S.off) {                 // Pro is switched off: every feature is free, so there's nothing to buy here
+    document.body.classList.add("off");
+    $(".hero h1").textContent = "Every feature. Free.";
+    $(".hero p").textContent = "Pro is switched off for now: live clipping, Studio, every caption style and every campaign are open to everyone.";
+    $("#freeAll").hidden = false; $("#freeAllList").innerHTML = PRO.slice(1, -1).concat([["Every paid campaign on Earn"]]).map(([t]) => `<li>${esc(t)}</li>`).join("");
+  }
   try { S.user = (await api("/api/auth/me")).user; } catch { S.user = null; }
   if (S.user) {
     try { S.bill = await api("/api/billing"); } catch {}
@@ -302,7 +318,7 @@ document.addEventListener("click", async e => {
   }
   if (S.bill && S.bill.trial && S.bill.pro && !q.get("paid")) note("", "You're on your 3-day Pro trial", "You can upgrade any time: pick monthly or yearly below. Your trial days stay until they end, and Pro carries on after.");
   draw();
-  if (S.user && q.get("buy") && !(S.bill && S.bill.renews)) buy();       // back from signing up: straight on to the checkout
+  if (S.user && q.get("buy") && !S.off && !(S.bill && S.bill.renews)) buy();       // back from signing up: straight on to the checkout
   if (q.get("pending") && S.user) setTimeout(async () => { try { S.bill = await api("/api/billing"); if (S.bill.pro) { note("ok", "Welcome to ClipKontrast Pro 🎉", "Pro is on."); draw(); } } catch {} }, 8000);
 })();
 </script>

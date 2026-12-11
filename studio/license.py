@@ -246,6 +246,13 @@ def issue(token: str, device_hash: str, ip: str = "") -> dict:
     st = billing.status(u.id)
     pro = bool(st["pro"] or u.is_admin)
     until = 0.0
+    if not config.PRO_ON:
+        # Pro is off and everything is free: an app from before the switch, signed in, gets every feature on its next
+        # refresh (its locks still read the licence). The date runs a month ahead and moves on with every refresh.
+        payload = {"v": 1, "sub": u.id, "dev": device_hash, "plan": "pro", "features": list(plans.PRO),
+                   "pro_until": int(now + 30 * 86400), "iat": int(now), "exp": int(now + LICENSE_DAYS * 86400),
+                   "trial": False, "jti": secrets.token_hex(8)}
+        return {"license": sign(payload), "email": u.email, "plan": "pro", "pro_until": payload["pro_until"]}
     if pro:
         until = max(float(st.get("paid_until") or 0) + billing.GRACE if st.get("paid_until") else 0.0,
                     float(st.get("granted_until") or 0), now + 3650 * 86400 if u.is_admin else 0.0)
