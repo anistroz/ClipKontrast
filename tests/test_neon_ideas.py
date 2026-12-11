@@ -103,8 +103,10 @@ with ctx.as_user(user.id):
     r = web.get(f"/api/jobs/{job['id']}/clips/clip01/frame")
     check("a frame of the clip's video comes back, to draw on", (r.status_code, r.json()["image"].startswith("data:image/jpeg;base64,")), (200, True))
     check("...with the box in use", [round(v, 3) for v in r.json()["box"]], [round(400 / 1280, 3), round(200 / 720, 3), round(300 / 1280, 3), round(200 / 720, 3)])
+    config.PRO_ON = True                     # Pro is off in the product since 11 Dec 2026; its lock is checked as it works when on
     r = web.post(f"/api/jobs/{job['id']}/facecam", json={"box": [0.7, 0.0, 0.3, 0.3], "clip": "clip01"}, headers=O)
-    check("on the free plan, drawing the webcam is refused: it is part of Pro (402)", (r.status_code, "Pro" in r.text, queued), (402, True, []))
+    check("with Pro on, drawing the webcam on the free plan is refused: it is part of Pro (402)", (r.status_code, "Pro" in r.text, queued), (402, True, []))
+    config.PRO_ON = False
     from studio import pro as _pro
     _pro.has = lambda feature: True          # from here: someone on Pro
     check("a box outside the picture is refused", web.post(f"/api/jobs/{job['id']}/facecam", json={"box": [0.9, 0.9, 0.5, 0.5]}, headers=O).status_code, 400)
