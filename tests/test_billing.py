@@ -69,6 +69,8 @@ def fake(method, url, json=None, headers=None, timeout=None):
     if (headers or {}).get("Authorization") != f"Bearer {KEY}":
         return R(401, {"code": "UNAUTHORIZED", "message": "Invalid API key"})
     path = url.replace(billing.api(), "")
+    if method == "GET" and path.startswith("/products/"):         # one product: the one named in the settings
+        return R(200, {"product_id": path.split("/")[2], "price": {"price": dd.get("named_price", 0)}})
     if method == "GET" and path.startswith("/products"):
         return R(200, {"items": []})
     if method == "POST" and path == "/products":
@@ -99,7 +101,7 @@ check("without Dodo's API key on the server, subscribing says payments aren't se
 config.dodo_api_key = real_key
 
 st = b.get("/api/billing").json()
-check("a new account is on the free plan, and is told the prices", (st["plan"], st["prices"]), ("free", {"monthly": 499, "yearly": 3999}))
+check("a new account is on the free plan, and is told the prices", (st["plan"], st["prices"]), ("free", {"monthly": 199, "yearly": 1499}))
 
 # ---- subscribing: a Dodo checkout page
 r = b.post("/api/billing/subscribe", json={"period": "lifetime"}, headers=ORIGIN)
@@ -108,14 +110,14 @@ r = b.post("/api/billing/subscribe", json={"period": "monthly"}, headers={"Origi
 check("subscribing from another website is refused", r.status_code, 403)
 r = b.post("/api/billing/subscribe", json={"period": "monthly"}, headers=ORIGIN)
 sub = r.json()
-check("subscribing gives the browser Dodo's checkout page, for ₹499", (r.status_code, sub.get("checkout_url", "").startswith("https://test.checkout.dodopayments.com/"), sub.get("amount")),
-      (200, True, 499))
+check("subscribing gives the browser Dodo's checkout page, for ₹199", (r.status_code, sub.get("checkout_url", "").startswith("https://test.checkout.dodopayments.com/"), sub.get("amount")),
+      (200, True, 199))
 check("...and never the API key", KEY not in r.text)
 prod = dd["products"][0]
-check("the monthly product is made in Dodo for ₹499 (in paise), in rupees, billed every month, renewing until cancelled",
+check("the monthly product is made in Dodo for ₹199 (in paise), in rupees, billed every month, renewing until cancelled",
       (prod["price"]["type"], prod["price"]["price"], prod["price"]["currency"], prod["price"]["payment_frequency_interval"],
        prod["price"]["subscription_period_count"], prod["price"]["subscription_period_interval"], prod["tax_category"]),
-      ("recurring_price", 49900, "INR", "Month", 20, "Year", "saas"))
+      ("recurring_price", 19900, "INR", "Month", 20, "Year", "saas"))
 co = next(c[2] for c in dd["calls"] if c[1].endswith("/checkouts"))
 check("...and the checkout carries the account it's for, the person's email, and comes back to the Pro page",
       (co["product_cart"], co["metadata"]["user_id"], co["customer"]["email"], co["return_url"]),
@@ -248,6 +250,15 @@ check("test mode talks to Dodo's test server", billing.api(), "https://test.dodo
 b2u, b2 = person("second@example.com")
 b2.post("/api/billing/subscribe", json={"period": "monthly"}, headers=ORIGIN)
 check("the Dodo product is made once and then reused (one per price: Rs monthly, $ monthly, $ yearly)", len([p for p in dd["products"] if p["price"]["currency"] == "INR" and p["price"]["payment_frequency_interval"] == "Month"]), 1)
+# ---- a product named in the settings for the old price is never used after a price change
+config.DODO_PRODUCT_MONTHLY, dd["named_price"] = "pdt_named", 49900          # made for ₹499; the page now says ₹199
+billing._named_seen.clear()
+check("a named product still at the old price isn't used: checkout charges what the page shows",
+      billing._product_id("monthly", "INR") != "pdt_named" and billing._product_id("monthly", "INR").startswith("pdt_"))
+dd["named_price"] = 19900
+billing._named_seen.clear()
+check("...one at the new price is used", billing._product_id("monthly", "INR"), "pdt_named")
+config.DODO_PRODUCT_MONTHLY = ""
 # ---- deleting an account with a renewing plan cancels it at Dodo right away
 from studio import account  # noqa: E402
 sid2 = new_sub(b2u.id, "monthly", "second@example.com")

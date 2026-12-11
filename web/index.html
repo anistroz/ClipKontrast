@@ -1866,7 +1866,7 @@ function proMilestone() {
   upgrade("", `${n} clips made 🎉`, "You're clipping like a pro. Studio, Hype Edit and the Pro caption styles make them stand out, and Pro-only campaigns pay more.");
 }
 function proPrice() {
-  const P = (S.pro && S.pro.prices) || {INR: {monthly: 499, yearly: 3999}, USD: {monthly: 9, yearly: 79}};
+  const P = (S.pro && S.pro.prices) || {INR: {monthly: 199, yearly: 1499}, USD: {monthly: 9, yearly: 79}};
   // the website decides by where this computer connects from (a VPN counts); offline, the time zone guesses
   const usd = S.pro && S.pro.currency ? S.pro.currency === "USD" : !/^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || "");
   const m = n => usd ? "$" + n : "₹" + Number(n).toLocaleString("en-IN");

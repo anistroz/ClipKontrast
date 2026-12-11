@@ -287,7 +287,7 @@ document.addEventListener("click", async e => {
   if (q.get("paid")) note("ok", "Welcome to ClipKontrast Pro 🎉", "Pro is on. In the app, press Sign in (or Refresh) to use it there. A receipt is on its way to your email.");
   else if (q.get("failed")) note("bad", "The payment didn't go through", "Nothing was charged. Try again, or use another card or UPI.");
   else if (q.get("pending")) note("", "Your payment is being confirmed", "This usually takes under a minute. Refresh this page in a moment.");
-  try { const pub = await api("/api/public/pro"); S.prices = pub.prices; S.offer = pub.offer; if (pub.currency) S.cur = pub.currency; } catch { S.prices = {INR: {monthly: 499, yearly: 3999}, USD: {monthly: 9, yearly: 79}}; }
+  try { const pub = await api("/api/public/pro"); S.prices = pub.prices; S.offer = pub.offer; if (pub.currency) S.cur = pub.currency; } catch { S.prices = {INR: {monthly: 199, yearly: 1499}, USD: {monthly: 9, yearly: 79}}; }
   if (S.offer) { const o = $("#offer"); o.hidden = false;
     o.innerHTML = `<b>${esc(S.offer.text)}</b> · until ${esc(new Date(S.offer.ends * 1000).toLocaleDateString(S.cur === "USD" ? "en-US" : "en-IN", {day: "numeric", month: "long"}))}. Applied at checkout.`; }
   try { S.user = (await api("/api/auth/me")).user; } catch { S.user = null; }

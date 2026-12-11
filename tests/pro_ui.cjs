@@ -12,12 +12,12 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     const anon = await b.newPage({ viewport: { width: 1440, height: 1000 }, timezoneId: "Asia/Kolkata" });
     anon.on("pageerror", e => errs.push("site: " + e.message));
     await anon.goto(SITE + "/pro", { waitUntil: "networkidle" });
-    check("the Pro page shows both plans, each with its own price: yearly in rupees to someone in India", (await anon.innerText("#yAmt")).includes("₹3,999") && (await anon.innerText("#mAmt")).includes("₹499"), await anon.innerText("#pick"));
-    check("...yearly next to twelve months of monthly, and its monthly figure, billed yearly (no per-day pricing)", (await anon.innerText("#yAmt")).includes("₹5,988") && (await anon.innerText("#ySub")).includes("₹333/month") && !(await anon.innerText("main")).includes(" a day"));
-    check("...yearly is picked first, and the button says which plan and its price", (await anon.getAttribute('#pick .opt[data-v="yearly"]', "aria-checked")) === "true" && (await anon.innerText("#buy")).includes("Pro Yearly · ₹3,999/year"), await anon.innerText("#buy"));
+    check("the Pro page shows both plans, each with its own price: yearly in rupees to someone in India", (await anon.innerText("#yAmt")).includes("₹1,499") && (await anon.innerText("#mAmt")).includes("₹199"), await anon.innerText("#pick"));
+    check("...yearly next to twelve months of monthly, and its monthly figure, billed yearly (no per-day pricing)", (await anon.innerText("#yAmt")).includes("₹2,388") && (await anon.innerText("#ySub")).includes("₹125/month") && !(await anon.innerText("main")).includes(" a day"));
+    check("...yearly is picked first, and the button says which plan and its price", (await anon.getAttribute('#pick .opt[data-v="yearly"]', "aria-checked")) === "true" && (await anon.innerText("#buy")).includes("Pro Yearly · ₹1,499/year"), await anon.innerText("#buy"));
     check("...there's no India / Global switch: the price follows where the visitor is", (await anon.locator("#segCur").count()) === 0 && (await anon.innerText("#where")).includes("India"));
     await anon.click('#pick .opt[data-v="monthly"]');
-    check("picking Monthly marks it and the button follows", (await anon.getAttribute('#pick .opt[data-v="monthly"]', "aria-checked")) === "true" && (await anon.innerText("#buy")).includes("Pro Monthly · ₹499/month"), await anon.innerText("#buy"));
+    check("picking Monthly marks it and the button follows", (await anon.getAttribute('#pick .opt[data-v="monthly"]', "aria-checked")) === "true" && (await anon.innerText("#buy")).includes("Pro Monthly · ₹199/month"), await anon.innerText("#buy"));
     await anon.click('#pick .opt[data-v="yearly"]');
     await anon.screenshot({ path: path.join(SHOTS, "site-pro.png"), fullPage: true });
     await anon.click("#buy");
@@ -41,7 +41,7 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     // once, on the free plan: "ClipKontrast Pro is here"
     await app.waitForSelector("#formdlg[open] .pl-launch", { timeout: 10000 }).catch(() => {});
     const launch = await app.evaluate(() => document.querySelector("#formdlg[open] .pl-launch")?.innerText || "");
-    check("the free plan opens \"ClipKontrast Pro is here\" once, with every Pro feature and the price", launch.includes("Pro is here") && launch.includes("Live clipping") && launch.includes("₹333/month, billed yearly") && launch.includes("See Pro plans"), launch.slice(0, 300));
+    check("the free plan opens \"ClipKontrast Pro is here\" once, with every Pro feature and the price", launch.includes("Pro is here") && launch.includes("Live clipping") && launch.includes("₹125/month, billed yearly") && launch.includes("See Pro plans"), launch.slice(0, 300));
     await app.waitForTimeout(500); await app.screenshot({ path: path.join(SHOTS, "app-launch.png") });
     await app.keyboard.press("Escape"); await app.waitForTimeout(300);
     await app.goto(APP + "/app", { waitUntil: "networkidle" }); await app.waitForTimeout(3500);
@@ -60,8 +60,8 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     await app.click('#nav [data-pro="studio"]');
     await app.waitForSelector("#formdlg[open] .pro-up", { timeout: 5000 });
     const card = await app.innerText("#formdlg");
-    check("a click on Studio opens the upgrade card instead, about Studio, with the price", card.includes("Edit like a pro with ClipKontrast Studio") && card.includes("₹499"), card.slice(0, 200));
-    check("...the yearly price next to twelve months of monthly (real prices), per month billed yearly", card.includes("₹5,988") && card.includes("₹3,999") && card.includes("₹333/month, billed yearly") && !card.includes(" a day"), card);
+    check("a click on Studio opens the upgrade card instead, about Studio, with the price", card.includes("Edit like a pro with ClipKontrast Studio") && card.includes("₹199"), card.slice(0, 200));
+    check("...the yearly price next to twelve months of monthly (real prices), per month billed yearly", card.includes("₹2,388") && card.includes("₹1,499") && card.includes("₹125/month, billed yearly") && !card.includes(" a day"), card);
     check("...and Studio didn't open", new URL(app.url()).pathname.startsWith("/app"));
     await app.waitForTimeout(500);                       // the card fades in
     await app.screenshot({ path: path.join(SHOTS, "app-upgrade.png") });

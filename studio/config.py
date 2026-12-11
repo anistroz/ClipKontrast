@@ -322,8 +322,8 @@ def brevo_api_key() -> str:
 DODO_MODE = "test" if (env("CLIPKONTRAST_DODO_MODE") or "live").strip().lower() == "test" else "live"
 DODO_PRODUCT_MONTHLY = (env("CLIPKONTRAST_DODO_PRODUCT_MONTHLY") or "").strip()   # optional: a product made in Dodo's dashboard
 DODO_PRODUCT_YEARLY = (env("CLIPKONTRAST_DODO_PRODUCT_YEARLY") or "").strip()     # (otherwise this code makes them once)
-PRO_PRICE_MONTHLY = int(env("CLIPKONTRAST_PRO_MONTHLY_INR") or 499)          # rupees
-PRO_PRICE_YEARLY = int(env("CLIPKONTRAST_PRO_YEARLY_INR") or 3999)
+PRO_PRICE_MONTHLY = int(env("CLIPKONTRAST_PRO_MONTHLY_INR") or 199)          # rupees
+PRO_PRICE_YEARLY = int(env("CLIPKONTRAST_PRO_YEARLY_INR") or 1499)
 PRO_PRICE_MONTHLY_USD = int(env("CLIPKONTRAST_PRO_MONTHLY_USD") or 9)      # dollars, for everyone outside India
 PRO_PRICE_YEARLY_USD = int(env("CLIPKONTRAST_PRO_YEARLY_USD") or 79)
 # A launch offer, only when all three are set: a discount code made in Dodo's dashboard, what it gives in a few words

@@ -17,7 +17,7 @@ How a payment goes:
 Pro lasts until what has been paid for runs out (paid_until). Cancelling stops the next renewal, and Pro stays until
 the end of the period already paid. An admin can also give Pro for free (granted_until), for approved clippers.
 
-The products (₹499 a month, ₹3,999 a year by default) are made in Dodo once, by this code, the first time someone
+The products (₹199 a month, ₹1,499 a year by default) are made in Dodo once, by this code, the first time someone
 subscribes, and remembered in billing.json; or made in Dodo's dashboard and named in the settings."""
 from __future__ import annotations
 
@@ -106,13 +106,30 @@ def _plans_file():
     return config.DATA_DIR / "billing.json"
 
 
+_named_seen: dict = {}
+
+
+def _named_price_ok(pid: str, paise: int) -> bool:
+    """Is a product named in the settings still for the price on the website? After a price change it isn't: checkout
+    would charge the old price while the page shows the new one, so a product for the new price is used instead.
+    When Dodo can't be asked, the named product is trusted, as before."""
+    key = (pid, paise)
+    if key not in _named_seen:
+        try:
+            got = (_dodo("GET", f"/products/{pid}").get("price") or {}).get("price")
+            _named_seen[key] = got is None or int(got) == int(paise)
+        except Exception:  # noqa: BLE001
+            return True
+    return _named_seen[key]
+
+
 def _product_id(period: str, currency: str = "INR") -> str:
     """The Dodo product for this period, currency and price: named in the settings (rupee products), or made once and
     remembered (a new price makes a new product)."""
     named = (config.DODO_PRODUCT_YEARLY if period == "yearly" else config.DODO_PRODUCT_MONTHLY) if currency == "INR" else ""
-    if named:
-        return named
     amount = price(period, currency)
+    if named and _named_price_ok(named, amount * 100):
+        return named
     key = f"dodo:{config.DODO_MODE}:{period}:{currency}:{amount}"
     with _lock:
         try:

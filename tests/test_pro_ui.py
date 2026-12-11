@@ -59,7 +59,7 @@ try:
     asha, boss = account("asha@example.com"), account("boss@example.com", admin=True)
     asha.put("/api/earn/profile", json={"display_name": "Asha", "whatsapp": "+919876543210", "upi": "asha@okaxis", "youtube": "@asha"})
     pub = httpx.get(SITE + "/api/public/pro").json()
-    check("the website tells anyone Pro's prices in rupees and dollars", (pub["prices"]["INR"]["monthly"], pub["prices"]["USD"]["yearly"]) == (499, 79), pub)
+    check("the website tells anyone Pro's prices in rupees and dollars", (pub["prices"]["INR"]["monthly"], pub["prices"]["USD"]["yearly"]) == (199, 79), pub)
     check("an app's Pro status says the locks are on and it isn't signed in", httpx.get(APP + "/api/pro").json().get("on") is True)
     ak, bk = next(iter(asha.cookies.jar)), next(iter(boss.cookies.jar))
     r = subprocess.run(["node", "tests/pro_ui.cjs", SITE, APP, str(SHOTS), ak.name, ak.value, bk.name, bk.value], cwd=ROOT, timeout=400,
