@@ -25,6 +25,9 @@
     ["togi", "lifestyle", "3D creator", "Togi", "3D video campaign", "20M", "views", "A campaign built on Togi's 3D videos.", ""],
     ["jonathan", "gaming", "Gaming · Football", "Jonathan Gaming", "Campaign on Earn", "6.6M", "views from 600 clips", "Football mobile game Diwali campaign with Sunil Chhetri, clipped by our clippers on Earn.", "earn"],
   ];
+  // The campaigns ClipKontrast ran. Every other card is a creator who runs clipping campaigns with someone else: those
+  // cards sit in their own section, are never called ours, and their numbers are never added to "views delivered".
+  const OURS = new Set(["mizo", "jonathan", "soty", "biggboss", "sapne", "iman"]);
   // Photos used under a free licence (Wikimedia Commons): the licence asks for the photographer and the licence to be
   // named, so they're listed under the cards. id: [photographer, licence, licence link, the photo's page]
   const CREDITS = {
@@ -37,11 +40,12 @@
   const asNum = t => { const m = /^([\d.]+)\s*([KM])\+?$/.exec(t); return m ? parseFloat(m[1]) * (m[2] === "M" ? 1e6 : 1e3) : 0; };
   const isViews = c => /\b(views|impressions)\b/.test(c[6]) && !/reach|followers/.test(c[6]);
   const sum = list => list.filter(isViews).reduce((t, c) => t + asNum(c[5]), 0);
-  window.CK_DELIVERED = {other: sum(CREATORS.filter(c => c[8] !== "earn")), campaigns: sum(CREATORS.filter(c => c[8] === "earn"))};
+  // Only ClipKontrast's own campaigns count as views we delivered; the other creators' numbers are theirs.
+  const MINE = CREATORS.filter(c => OURS.has(c[0])), THEIRS = CREATORS.filter(c => !OURS.has(c[0]));
+  window.CK_DELIVERED = {other: sum(MINE.filter(c => c[8] !== "earn")), campaigns: sum(MINE.filter(c => c[8] === "earn"))};
   if (!root) return;
   const seen = window.CK_DELIVERED.other + window.CK_DELIVERED.campaigns;
-  const reach = CREATORS.filter(c => /monthly reach/.test(c[6])).reduce((t, c) => t + asNum(c[5]), 0);
-  const TOTALS = [[Math.floor(seen / 1e6) + "M", "+", "views delivered"], [Math.floor(reach / 1e6) + "M", "+", "monthly reach"], [String(CREATORS.length), "", "creators & brands"]];
+  const TOTALS = [[Math.floor(seen / 1e6) + "M", "+", "views delivered"], [String(MINE.length), "", "creators & brands scaled"]];
   const TABS = [["all", "All"], ["gaming", "Gaming"], ["entertainment", "Entertainment"], ["business", "Business"], ["finance", "Finance"], ["podcast", "Podcasts"], ["lifestyle", "Lifestyle"]];
   // a poster's letters: one word gives its capitals (IShowSpeed: IS, TJR: TJR), more words the first and last that
   // start with a capital (Student of the Year: SY, Bigg Boss 20: BB)
@@ -100,6 +104,10 @@
 .ckc-l{display:block;font:500 11.5px "Geist Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--ckfaint);margin-top:8px}
 .ckc-go{display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08);font-size:14px;font-weight:600;color:#E9E1DA;text-decoration:none;transition:color .2s}
 .ckc-go:hover{color:var(--ckl)}.ckc-go svg{width:13px;height:13px;fill:currentColor}
+.ckc-sub{margin:30px 0 20px;padding-top:34px;border-top:1px solid var(--ckline)}
+#creators.ckc .ckc-sub h3{margin:0;font-size:clamp(26px,2.8vw,38px);letter-spacing:-.03em;line-height:1.1;color:#F5EFEA;font-weight:700}
+#creators.ckc .ckc-sub h3 .ckc-serif{font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:400;color:var(--ckl)}
+#creators.ckc .ckc-sub p{margin:10px 0 0;color:var(--ckdim);font-size:16px;max-width:640px}
 .ckc-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:6px}
 #creators.ckc .ckc-foot p{margin:0;color:var(--ckfaint);font-size:14px}
 .ckc-btn{display:inline-flex;align-items:center;gap:8px;height:50px;padding:0 24px;border-radius:14px;background:var(--ckl);color:var(--ckink);font:600 16px "Geist",system-ui,sans-serif;text-decoration:none;box-shadow:0 10px 40px -8px rgba(198,244,50,.55);transition:transform .2s var(--ckease)}
@@ -122,16 +130,7 @@
   const CREDITS_HTML = () => Object.entries(CREDITS).map(([id, [by, lic, licUrl, page]]) =>
     `${nameOf(id)} by <a href="${page}" target="_blank" rel="noopener noreferrer">${by}</a>, cropped, <a href="${licUrl}" target="_blank" rel="noopener noreferrer">${lic}</a>`).join(" · ");
   const count = (k) => String(k === "all" ? CREATORS.length : CREATORS.filter((c) => c[1] === k).length).padStart(2, "0");
-  root.innerHTML = `
-<div class="ckc-wrap">
-  <div class="ckc-top">
-    <div><div class="ckc-kick"><i></i>Track record</div>
-      <h2>Creators we've <span class="ckc-serif">scaled</span></h2>
-      <p class="ckc-lead">Founders, traders, podcasters and streamers. Short-form clips that moved their numbers, not just their feeds.</p></div>
-    <div class="ckc-totals">${TOTALS.map(([n, plus, what]) => `<div><b>${n}<em>${plus}</em></b><span>${what}</span></div>`).join("")}</div>
-  </div>
-  <div class="ckc-tabs" role="group" aria-label="Show creators by type">${TABS.map(([k, t], i) => `<button type="button" data-k="${k}" aria-pressed="${i ? "false" : "true"}">${t}<small>${count(k)}</small></button>`).join("")}</div>
-  <div class="ckc-grid">${CREATORS.map(([img, cat, niche, name, sub, num, what, bio, link], i) => `
+  const card = ([img, cat, niche, name, sub, num, what, bio, link], i) => `
   <article class="ckc-c" data-cat="${cat}">
     <div class="ckc-ph" style="--ckh:${(i * 47) % 360}deg"><div class="ckc-art" aria-hidden="true"><b>${initials(name)}</b><span>${name}</span></div><img src="/brand/creator-${img}.jpg" alt="${name}" loading="lazy" decoding="async" width="560" height="700" onerror="this.remove()"><span class="ckc-chip">${niche}</span></div>
     <div class="ckc-in">
@@ -143,10 +142,23 @@
         : link === "earn" ? `<a class="ckc-go" href="/earn#campaigns">See campaigns ${ARROW}</a>`
         : `<a class="ckc-go" href="${cta}">Run a campaign like this ${ARROW}</a>`}
     </div>
-  </article>`).join("")}
+  </article>`;
+  root.innerHTML = `
+<div class="ckc-wrap">
+  <div class="ckc-top">
+    <div><div class="ckc-kick"><i></i>Track record</div>
+      <h2>Creators we've <span class="ckc-serif">scaled</span></h2>
+      <p class="ckc-lead">Streamers, shows and founders whose clipping campaigns ClipKontrast ran. Short-form clips that moved their numbers, not just their feeds.</p></div>
+    <div class="ckc-totals">${TOTALS.map(([n, plus, what]) => `<div><b>${n}<em>${plus}</em></b><span>${what}</span></div>`).join("")}</div>
+  </div>
+  <div class="ckc-tabs" role="group" aria-label="Show creators by type">${TABS.map(([k, t], i) => `<button type="button" data-k="${k}" aria-pressed="${i ? "false" : "true"}">${t}<small>${count(k)}</small></button>`).join("")}</div>
+  <div class="ckc-grid">${MINE.map(card).join("")}</div>
+  <div class="ckc-sub"><h3>Creators running <span class="ckc-serif">clipping campaigns</span></h3>
+    <p>The biggest names already grow with clipping. These are their campaigns, run by them and other teams, not by ClipKontrast. Yours could be next.</p></div>
+  <div class="ckc-grid">${THEIRS.map(card).join("")}
   </div>
 </div>
-<div class="ckc-wrap ckc-foot"><p>Results from ClipKontrast campaigns and our creator-growth work. And many more.</p>
+<div class="ckc-wrap ckc-foot"><p>Top: results from ClipKontrast campaigns. Below: other creators' public clipping campaigns.</p>
   <a class="ckc-btn" href="${cta}">Launch your campaign ${ARROW}</a></div>
 ${Object.keys(CREDITS).length ? `<div class="ckc-wrap"><p class="ckc-cred">Photos: ${CREDITS_HTML()}.</p></div>` : ""}`;
 
@@ -155,6 +167,6 @@ ${Object.keys(CREDITS).length ? `<div class="ckc-wrap"><p class="ckc-cred">Photo
     if (!b) return;
     root.querySelectorAll(".ckc-tabs button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     root.querySelectorAll(".ckc-c").forEach((c) => { c.hidden = b.dataset.k !== "all" && c.dataset.cat !== b.dataset.k; });
-    root.querySelector(".ckc-grid").scrollLeft = 0;   // on a phone the row slides; start it at the first card again
+    root.querySelectorAll(".ckc-grid").forEach((g) => { g.scrollLeft = 0; });   // on a phone the rows slide; start them at the first card again
   });
 })();
