@@ -259,6 +259,31 @@ dd["named_price"] = 19900
 billing._named_seen.clear()
 check("...one at the new price is used", billing._product_id("monthly", "INR"), "pdt_named")
 config.DODO_PRODUCT_MONTHLY = ""
+# ---- the launch offer in India: the launch price for the first N people who pay, counted for real, then the price after
+billing._LAUNCH.clear()
+L = billing.launch()
+check("the launch offer is on, for 100 spots, at ₹199 / ₹1,499, then ₹299 / ₹2,499",
+      (L["on"], L["spots"], L["price"], L["after"]), (True, 100, {"monthly": 199, "yearly": 1499}, {"monthly": 299, "yearly": 2499}))
+taken0 = L["taken"]
+check("the spots taken are the people who really paid in rupees (not grants)", taken0, lambda n: 0 <= n < 100)
+config.PRO_LAUNCH_SPOTS = taken0 + 2
+billing._LAUNCH.clear()
+check("with spots left, new people pay the launch price", billing.price("monthly", "INR"), 199)
+for i in range(2):
+    pu, _ = person(f"paid{i}@example.com")
+    billing._save(pu.id, paid_until=NOW + 86400 * 30, status="active", currency="INR")
+gu, _ = person("granted@example.com")
+billing.grant(gu.id, 30, note="Approved clipper")
+billing._LAUNCH.clear()
+L = billing.launch()
+check("once every spot is paid for, the offer ends (a free grant didn't take one)", (L["on"], L["left"], L["taken"]), (False, 0, taken0 + 2))
+check("...and new people pay the price after it, monthly and yearly", (billing.price("monthly", "INR"), billing.price("yearly", "INR")), (299, 2499))
+check("...which the website shows", billing.prices()["INR"], {"monthly": 299, "yearly": 2499})
+check("dollar prices don't change with the Indian launch", billing.price("monthly", "USD"), 9)
+pub = TestClient(server.app, base_url=BASE).get("/api/public/pro").json()
+check("the public Pro page is told the launch offer, with the real spots", (pub["launch"]["on"], pub["launch"]["spots"]), (False, taken0 + 2))
+config.PRO_LAUNCH_SPOTS = 100
+billing._LAUNCH.clear()
 # ---- deleting an account with a renewing plan cancels it at Dodo right away
 from studio import account  # noqa: E402
 sid2 = new_sub(b2u.id, "monthly", "second@example.com")

@@ -324,6 +324,11 @@ DODO_PRODUCT_MONTHLY = (env("CLIPKONTRAST_DODO_PRODUCT_MONTHLY") or "").strip() 
 DODO_PRODUCT_YEARLY = (env("CLIPKONTRAST_DODO_PRODUCT_YEARLY") or "").strip()     # (otherwise this code makes them once)
 PRO_PRICE_MONTHLY = int(env("CLIPKONTRAST_PRO_MONTHLY_INR") or 199)          # rupees
 PRO_PRICE_YEARLY = int(env("CLIPKONTRAST_PRO_YEARLY_INR") or 1499)
+# Launch offer: the prices above for the first PRO_LAUNCH_SPOTS people who pay in rupees (theirs stays at that price, as
+# Dodo renews each subscription at the price it started on); after that, new subscriptions cost these. 0 spots: no launch.
+PRO_LAUNCH_SPOTS = int(env("CLIPKONTRAST_PRO_LAUNCH_SPOTS") or 100)
+PRO_PRICE_MONTHLY_AFTER = int(env("CLIPKONTRAST_PRO_MONTHLY_INR_AFTER") or 299)
+PRO_PRICE_YEARLY_AFTER = int(env("CLIPKONTRAST_PRO_YEARLY_INR_AFTER") or 2499)
 PRO_PRICE_MONTHLY_USD = int(env("CLIPKONTRAST_PRO_MONTHLY_USD") or 9)      # dollars, for everyone outside India
 PRO_PRICE_YEARLY_USD = int(env("CLIPKONTRAST_PRO_YEARLY_USD") or 79)
 # A launch offer, only when all three are set: a discount code made in Dodo's dashboard, what it gives in a few words

@@ -97,6 +97,7 @@ def main() -> int:
                 ("Rising now and Careful mode in a browser", ["tests/test_rising_careful_ui.py", str(ROOT)]),
                 ("Pro from your payout: nothing to pay today, the price comes out of the payout", ["tests/test_pro_from_payout.py"]),
                 ("decision import: reopen a wrong rejection, only clips sent in by a date", ["tests/test_import_reopen.py"]),
+                ("launch offer in a browser: prices on the home page, the real spots left, the popup once", ["tests/test_launch_ui.py", str(ROOT)]),
                 ("Pro from your payout in a browser: the offer, the sum, Pro on; the admin's payout", ["tests/test_pro_payout_ui.py", str(ROOT)]),
                 ("the facecam where most clips found it, remembered per streamer", ["tests/test_facecam_memory.py"]),
                 ("cut silences and filler words; the AI checks each facecam", ["tests/test_tighten.py"]),

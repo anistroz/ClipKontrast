@@ -60,10 +60,36 @@ def ready() -> bool:
 CURRENCIES = ("INR", "USD")
 
 
+_LAUNCH: dict = {}
+
+
+def launch() -> dict:
+    """The launch offer in India, counted for real: the launch price is for the first PRO_LAUNCH_SPOTS people who have
+    paid in rupees (an admin's grant or Pro from a payout doesn't take a spot). Read again at most every 20 seconds."""
+    spots = config.PRO_LAUNCH_SPOTS
+    if _LAUNCH and time.time() - _LAUNCH["at"] < 20 and _LAUNCH["v"]["spots"] == spots:
+        return _LAUNCH["v"]
+    taken = 0
+    if spots > 0:
+        s = db.subscriptions.c
+        with db.engine.connect() as c:
+            taken = int(c.execute(sa.select(sa.func.count()).select_from(db.subscriptions)
+                                  .where(s.paid_until > 0, s.currency == "INR")).scalar() or 0)
+    v = {"on": spots > 0 and taken < spots, "spots": spots, "taken": min(taken, spots), "left": max(0, spots - taken),
+         "price": {"monthly": config.PRO_PRICE_MONTHLY, "yearly": config.PRO_PRICE_YEARLY},
+         "after": {"monthly": config.PRO_PRICE_MONTHLY_AFTER, "yearly": config.PRO_PRICE_YEARLY_AFTER}}
+    _LAUNCH.update(at=time.time(), v=v)
+    return v
+
+
 def price(period: str, currency: str = "INR") -> int:
-    """Pro's price in whole rupees (India) or dollars (everyone else)."""
+    """Pro's price in whole rupees (India) or dollars (everyone else). In India: the launch price while spots are left,
+    then the price after it (people who joined at the launch price keep it)."""
     if currency == "USD":
         return config.PRO_PRICE_YEARLY_USD if period == "yearly" else config.PRO_PRICE_MONTHLY_USD
+    L = launch()
+    if L["spots"] > 0 and not L["on"]:
+        return config.PRO_PRICE_YEARLY_AFTER if period == "yearly" else config.PRO_PRICE_MONTHLY_AFTER
     return config.PRO_PRICE_YEARLY if period == "yearly" else config.PRO_PRICE_MONTHLY
 
 
@@ -79,7 +105,7 @@ def offer() -> dict | None:
 
 
 def prices() -> dict:
-    return {"INR": {"monthly": config.PRO_PRICE_MONTHLY, "yearly": config.PRO_PRICE_YEARLY},
+    return {"INR": {"monthly": price("monthly", "INR"), "yearly": price("yearly", "INR")},
             "USD": {"monthly": config.PRO_PRICE_MONTHLY_USD, "yearly": config.PRO_PRICE_YEARLY_USD}}
 
 
@@ -187,7 +213,7 @@ def status(uid: str) -> dict:
             # the 3-day thank-you trial (or other free Pro an admin gave): Pro now, but nothing paid, so Pro can be bought
             "trial": bool(granted > now and "trial" in (r.grant_note or "").lower()) if r else False,
             "cancel_at_end": bool(r and r.cancel_at_end),
-            "prices": {"monthly": config.PRO_PRICE_MONTHLY, "yearly": config.PRO_PRICE_YEARLY}, "all_prices": prices(),
+            "prices": {"monthly": price("monthly", "INR"), "yearly": price("yearly", "INR")}, "all_prices": prices(), "launch": launch(),
             "currency": (r.currency if r and r.currency in CURRENCIES else "INR"), "portal": bool(r and r.customer_id), "ready": ready()}
 
 

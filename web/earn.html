@@ -815,6 +815,42 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
 #stories .who2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--dim);flex-wrap:wrap}
 #stories .who2 b{color:var(--text)}#stories .earn{font-size:12px;font-weight:700;color:var(--deep);background:var(--soft);border-radius:999px;padding:3px 9px;white-space:nowrap}
 @media (max-width:860px){#stories .rv{grid-template-columns:1fr 1fr}}@media (max-width:560px){#stories .rv{grid-template-columns:1fr}}
+/* Pro: prices on the home page, and the launch offer (counted for real: the spots left come from the server) */
+#pricing .pz{display:grid;grid-template-columns:1fr 1.15fr;gap:18px;margin-top:28px;align-items:stretch}
+@media (max-width:860px){#pricing .pz{grid-template-columns:1fr}}
+.pz-c{border:1px solid var(--line);border-radius:22px;padding:26px;background:#fff;display:flex;flex-direction:column}
+.pz-c h3{margin:0;font-size:18px}.pz-c .amt{font-size:44px;font-weight:800;letter-spacing:-.04em;color:var(--ink);margin:10px 0 2px}
+.pz-c .amt small{font-size:15px;font-weight:600;color:var(--dim);letter-spacing:0;margin-left:4px}
+.pz-c .amt s{font-size:20px;color:var(--faint);font-weight:600;margin-right:8px}
+.pz-c .sub{color:var(--dim);font-size:14px}
+.pz-c ul{list-style:none;margin:18px 0 22px;padding:0;display:flex;flex-direction:column;gap:9px;font-size:14.5px}
+.pz-c li{display:flex;gap:10px;align-items:flex-start}.pz-c li:before{content:"✓";font-weight:800;color:var(--deep)}
+.pz-c .go{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:14px;font-weight:700;font-size:15.5px;text-decoration:none}
+.pz-free .go{border:1px solid var(--line-2);color:var(--text)}
+.pz-pro{background:var(--frame);border-color:var(--frame);color:var(--frame-text)}
+.pz-pro h3,.pz-pro .amt{color:#fff}.pz-pro .amt small,.pz-pro .sub{color:var(--frame-dim)}.pz-pro li:before{color:var(--brand)}
+.pz-pro .go{background:var(--brand);color:var(--ink)}
+.pz-per{display:flex;gap:6px;background:rgba(255,255,255,.08);border-radius:12px;padding:4px;margin-top:14px;width:max-content}
+.pz-per button{border:0;background:transparent;color:var(--frame-dim);font:inherit;font-weight:600;font-size:13.5px;padding:7px 14px;border-radius:9px;cursor:pointer}
+.pz-per button.on{background:rgba(255,255,255,.14);color:#fff}.pz-per em{font-style:normal;color:var(--brand);font-size:12px;margin-left:4px}
+.pz-launch{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line-b);background:var(--soft);border-radius:16px;padding:12px 16px;margin-top:22px;font-size:14.5px;color:var(--ink)}
+.pz-launch b{font-weight:800}.pz-launch .bar{flex:1;min-width:140px;height:8px;border-radius:9px;background:rgba(26,33,0,.1);overflow:hidden}
+.pz-launch .bar i{display:block;height:100%;background:var(--deep);border-radius:9px}
+.pz-note{margin-top:14px;color:var(--faint);font-size:12.5px}
+/* the launch popup: once, 10 seconds in or halfway down, never to Pro members */
+.lnch-back{position:fixed;inset:0;background:rgba(15,10,8,.55);z-index:300;display:grid;place-items:center;padding:16px}
+.lnch-back .lnch{animation:lnchIn .22s var(--ease)}
+@keyframes lnchIn{from{transform:translateY(12px) scale(.98)}}
+.lnch{width:min(440px,100%);background:var(--frame);color:var(--frame-text);border-radius:22px;padding:26px;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.lnch .x{position:absolute;right:14px;top:12px;border:0;background:transparent;color:var(--frame-dim);font-size:22px;cursor:pointer;line-height:1}
+.lnch .lnch-tag{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--brand)}
+.lnch .lnch-tag i{width:7px;height:7px;border-radius:50%;background:var(--brand)}
+.lnch h3{margin:10px 0 6px;font-size:26px;letter-spacing:-.03em;color:#fff;line-height:1.15}
+.lnch p{margin:0;color:var(--frame-dim);font-size:14.5px;line-height:1.5}.lnch p b{color:#fff}
+.lnch .spots{margin:18px 0;display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--frame-dim)}
+.lnch .spots .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.lnch .spots .bar i{display:block;height:100%;background:var(--brand)}
+.lnch .go{display:flex;align-items:center;justify-content:center;height:50px;border-radius:14px;background:var(--brand);color:var(--ink);font-weight:800;text-decoration:none;font-size:15.5px}
+.lnch .later{display:block;margin:10px auto 0;border:0;background:transparent;color:var(--frame-dim);font:inherit;font-size:13.5px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -991,6 +1027,16 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
     <div class="kicker reveal"><i></i>Clippers who got paid</div>
     <h2 class="reveal">In their own words. <span>Every story is from a clipper who earned on ClipKontrast.</span></h2>
     <div class="rv" id="storyWall"></div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <div class="kicker reveal"><i></i>Pricing</div>
+    <h2 class="reveal">Free to clip. Pro to earn more. <span>Everything you need to start is free. Pro is for clippers who post every day.</span></h2>
+    <div id="pzLaunch"></div>
+    <div class="pz" id="pz"></div>
+    <p class="pz-note" id="pzNote"></p>
   </div>
 </section>
 
@@ -2557,6 +2603,70 @@ const startAscii = () => { try { GradientASCII($("#ga"), {colors: ["#c6f432", "#
 window.GradientASCII ? startAscii() : addEventListener("load", startAscii, {once: true});
 watchReveal();
 load().then(route).catch(e => toast(e.message, "bad"));
+// ---------------------------------------------------------------- Pro: prices on the home page, and the launch offer
+// The launch price is for the first 100 people who pay (in India); the spots left are counted by the server, never made up.
+const PZ = {per: "yearly", pub: null};
+const PZ_FREE = ["Clips from any YouTube, Twitch or Kick link, or a file", "Unlimited, with your own AI key or the free AI on your PC",
+  "3 caption styles, English and Hinglish", "Every layout, facecam top too", "Up to 5 clips per video", "Earn: open paid campaigns"];
+const PZ_PRO = ["Every clip the AI finds, not just 5", "Live clipping while the stream is on", "Find Moments: type it, get that clip",
+  "ClipKontrast Studio, Hype Edit and all 11 caption styles", "Creator tag, and posting to Instagram, YouTube and TikTok",
+  "Pro-only campaigns that pay more per 1,000 views"];
+function pzMoney(n, usd) { return usd ? "$" + Number(n).toLocaleString("en-US") : "₹" + Number(n).toLocaleString("en-IN"); }
+async function loadPricing() {
+  try { PZ.pub = await api("/api/public/pro"); } catch { PZ.pub = null; }
+  drawPricing();
+}
+function drawPricing() {
+  const box = $("#pz"); if (!box) return;
+  const pub = PZ.pub; if (!pub || !pub.prices) { $("#pricing").hidden = true; return; }
+  const usd = (pub.currency || (RG.r === "global" ? "USD" : "INR")) === "USD", P = pub.prices[usd ? "USD" : "INR"], L = pub.launch || {};
+  const launch = !usd && L.on, y = PZ.per === "yearly";
+  const save = Math.round((1 - P.yearly / (P.monthly * 12)) * 100);
+  const amt = y ? P.yearly : P.monthly, after = launch ? (y ? L.after.yearly : L.after.monthly) : 0;
+  $("#pzLaunch").innerHTML = launch ? `<div class="pz-launch reveal in"><span>🚀 <b>Launch price for the first ${L.spots} Pro clippers</b>, and it stays yours as long as you keep Pro. After that, ${pzMoney(L.after.monthly)}/month.</span>
+      <span class="bar" aria-hidden="true"><i style="width:${Math.max(3, L.taken / L.spots * 100)}%"></i></span><b>${L.left} of ${L.spots} left</b></div>` : "";
+  box.innerHTML = `<div class="pz-c pz-free"><h3>Free</h3><div class="amt">${pzMoney(0, usd)}<small>forever</small></div><div class="sub">Everything you need to start clipping and earning.</div>
+      <ul>${PZ_FREE.map(x => `<li>${esc(x)}</li>`).join("")}</ul><a class="go" href="/download" data-openapp>Download free</a></div>
+    <div class="pz-c pz-pro"><h3>Pro</h3>
+      <div class="pz-per" role="group" aria-label="Billing period"><button type="button" class="${y ? "on" : ""}" data-act="pzper" data-p="yearly">Yearly<em>Save ${save}%</em></button><button type="button" class="${y ? "" : "on"}" data-act="pzper" data-p="monthly">Monthly</button></div>
+      <div class="amt">${after ? `<s>${pzMoney(after, usd)}</s>` : ""}${pzMoney(amt, usd)}<small>/ ${y ? "year" : "month"}</small></div>
+      <div class="sub">${y ? `${pzMoney(usd ? (P.yearly / 12).toFixed(2) : Math.round(P.yearly / 12), usd)}/month, billed once a year` : "Cancel anytime"}</div>
+      <ul>${PZ_PRO.map(x => `<li>${esc(x)}</li>`).join("")}</ul><a class="go" href="/pro?plan=${y ? "yearly" : "monthly"}">Get Pro · ${pzMoney(amt, usd)}/${y ? "year" : "month"} →</a></div>`;
+  $("#pzNote").textContent = "Secure checkout by Dodo Payments · Cards, UPI and wallets · Full refund within 7 days of your first payment";
+}
+document.addEventListener("click", e => { const b = e.target.closest('[data-act="pzper"]'); if (!b) return; PZ.per = b.dataset.p; drawPricing(); });
+// the launch popup: once per visitor, 10 seconds in or halfway down the page; closed, it stays away for 7 days
+function launchPopup() {
+  const pub = PZ.pub, L = pub && pub.launch;
+  if (!L || !L.on || (pub.currency || (RG.r === "global" ? "USD" : "INR")) !== "INR") return;
+  if (Date.now() < Number(localStorage.getItem("ck_launch_hide") || 0) || $("#lpop")) return;
+  const show = () => {
+    localStorage.setItem("ck_launch_hide", String(Date.now() + 7 * 86400000));
+    document.body.insertAdjacentHTML("beforeend", `<div class="lnch-back" id="lpop" role="dialog" aria-modal="true" aria-labelledby="lpT"><div class="lnch">
+      <button class="x" data-act="lpclose" aria-label="Close">×</button><span class="lnch-tag"><i></i>Launch offer</span>
+      <h3 id="lpT">ClipKontrast Pro at ${pzMoney(L.price.monthly)}/month, for the first ${L.spots} clippers</h3>
+      <p>Every clip the AI finds, live clipping, Studio and Pro-only campaigns that pay more. Your price stays <b>${pzMoney(L.price.monthly)}</b> as long as you keep Pro; after the first ${L.spots}, it's ${pzMoney(L.after.monthly)}.</p>
+      <div class="spots"><span><b style="color:#fff">${L.left} of ${L.spots}</b> launch spots left</span><span class="bar"><i style="width:${Math.max(3, L.taken / L.spots * 100)}%"></i></span></div>
+      <a class="go" href="/pro?plan=monthly">Get Pro at ${pzMoney(L.price.monthly)}/month →</a><button class="later" data-act="lpclose">Not now</button></div></div>`);
+  };
+  const inView = el => { const r = el && el.getBoundingClientRect(); return !!r && r.top < innerHeight && r.bottom > 0; };
+  let tries = 0;
+  const go = async () => {
+    if (S.user) { try { if ((await api("/api/billing")).pro) return; } catch {} }       // never to someone on Pro already
+    // not over another window (a new badge, Pro from payout), nor over the prices: tried again a little later
+    if (inView($("#pricing")) || $("#unlock") || $("#ppd")) { if (++tries < 6) setTimeout(go, 8000); return; }
+    if ($("#lpop")) return;
+    show();
+  };
+  let done = false;
+  const once = () => { if (done) return; done = true; removeEventListener("scroll", onScroll); go(); };
+  const onScroll = () => { if (scrollY > (document.body.scrollHeight - innerHeight) / 2) once(); };
+  addEventListener("scroll", onScroll, {passive: true});
+  setTimeout(once, 10000);
+}
+document.addEventListener("click", e => { if (e.target.closest('[data-act="lpclose"]') || e.target.id === "lpop") $("#lpop")?.remove(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#lpop")?.remove(); });
+loadPricing().then(launchPopup);
 </script>
 </body>
 </html>

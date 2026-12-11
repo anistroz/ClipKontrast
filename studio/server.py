@@ -3066,7 +3066,7 @@ def pro_public(request: Request):
     where = geo.region(_ip(request))
     return {"region": where, "currency": {"in": "INR", "global": "USD"}.get(where, ""), "prices": billing.prices(), "features": plans.FEATURES, "free": {"styles": len(plans.FREE_STYLES), "max_clips": plans.FREE_MAX_CLIPS},
             "max_devices": license.MAX_DEVICES, "ready": billing.ready(),
-            "offer": {k: v for k, v in (billing.offer() or {}).items() if k != "code"} or None}
+            "offer": {k: v for k, v in (billing.offer() or {}).items() if k != "code"} or None, "launch": billing.launch()}
 
 
 @app.get("/link")
