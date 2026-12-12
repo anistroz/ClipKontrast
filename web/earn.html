@@ -761,8 +761,6 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
 .gwait-l .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
 .gwait-r{padding:36px 36px;background:linear-gradient(160deg,rgba(198,244,50,.16),rgba(198,244,50,.02) 70%);border-left:1px solid var(--frame-line);display:grid;gap:18px;align-content:center}
 .gwait-r div b{display:block;font-size:34px;letter-spacing:-1px;color:var(--brand);line-height:1}.gwait-r div span{display:block;font-size:14px;color:var(--frame-dim);margin-top:6px}
-.proof-head{margin-top:56px}.proof-head h3{font-size:24px;margin:10px 0 0;letter-spacing:-.5px}.proof-head p{color:var(--dim);margin:6px 0 0}
-.proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:22px}
 .pf{display:flex;gap:16px;align-items:center;border:1px solid var(--line);border-radius:var(--r-lg);padding:14px;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .pf:hover{border-color:var(--line-2)}
 .pf .pfa{width:96px;height:96px;border-radius:12px;overflow:hidden;flex:none;background:var(--muted)}.pf .pfa img,.pf .pfa .gen{width:100%;height:100%;object-fit:cover;display:block}
@@ -1307,15 +1305,8 @@ function card(c) {
     <div class="foot"><span><b>${num(c.clippers)}</b> clippers · <b>${num(c.clips)}</b> clips</span><span>${(S.me?.joined || []).includes(c.id) && c.open ? `<span class="jn">✓ Joined</span> · ` : ""}${stateLine(c)}</span></div>
   </button>`;
 }
-function proofCard(c) {
-  const sc = c.state === "ended" ? (c.showcase || {}) : {}, views = sc.views || c.views || 0, clips = sc.clips || c.clips || 0, people = sc.clippers || c.clippers || 0;
-  const art = c.cover ? `<img src="${esc(c.cover)}" alt="">` : `<div class="gen" style="background:${esc(c.accent)}"></div>`;
-  const inner = `<div class="pfa">${art}</div><div><small>${c.state === "ended" ? "✓ Completed" : "Live in India"}</small><h4>${esc(c.title)}</h4>
-    <div class="pfs">${views ? `<span><b>${short(views)}</b>views</span>` : ""}${people ? `<span><b>${num(people)}</b>clippers</span>` : ""}${clips ? `<span><b>${num(clips)}</b>clips</span>` : ""}</div></div>`;
-  return c.state === "ended" ? `<button class="pf reveal" data-open="${esc(c.slug)}">${inner}</button>` : `<div class="pf reveal" style="cursor:default">${inner}</div>`;
-}
 function drawCampsGlobal() {
-  const o = S.data.overview, cs = S.data.campaigns.filter(c => c.state !== "soon" && c.state !== "starts" && (c.views || c.clips || (c.showcase && c.showcase.views)));
+  const o = S.data.overview;
   $("#campaigns .kicker").innerHTML = "<i></i>Global campaigns";
   $("#campaigns h2").innerHTML = "Campaigns in US dollars. <span>Opening soon.</span>";
   $("#campaigns .sub").textContent = "We're bringing paid clipping campaigns to clippers everywhere. Each one has a fixed budget and a fixed rate per 1,000 views, and the clips posted early earn the most.";
@@ -1327,10 +1318,7 @@ function drawCampsGlobal() {
           : "Join the waitlist and you'll hear first when the first campaign paid in US dollars opens. You can start practising with the free clip maker today."}</p>
         <div class="btns">${on ? "" : `<a class="btn primary" href="${esc(signupHref("/earn#me"))}">Join the waitlist ${ARROW}</a>`}<a class="btn ghost-d" href="${esc(window.CK_DOWNLOAD || "/download")}">Download the free app</a></div></div>
       <div class="gwait-r"><div><b>${num(o.clippers)}</b><span>clippers in campaigns so far</span></div><div><b>${short(delivered())}+</b><span>views delivered for creators</span></div><div><b>Free</b><span>AI clip maker, on your own computer</span></div></div>
-    </div>`
-    + (cs.length ? `<div class="proof-head reveal"><div class="kicker"><i></i>Already running in India</div><h3>What our clippers have delivered so far.</h3>
-      <p>Campaigns in India pay in rupees by UPI, so they're for clippers in India. Global campaigns are next.</p></div>
-      <div class="proof">${cs.map(proofCard).join("")}</div>` : "");
+    </div>`;
   watchReveal();
 }
 function drawCamps() {
