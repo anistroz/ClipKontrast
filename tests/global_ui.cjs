@@ -21,14 +21,15 @@ const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ?
   check("...the switch says Global", /Global/.test(await text(us, "#rg")));
   check("...numbers in K and M, past spend in dollars, no lakh or crore", !/ Cr\b| L\b|₹/.test(await text(us, ".ticker")) && /\$/.test(await text(us, ".ticker")) && /M/.test(await text(us, ".ticker")), await text(us, ".ticker"));
   const camps = await text(us, "#camps");
-  check("...the campaigns section is the waitlist and what was delivered in India, with no rupee rates to join", /global campaigns open|Be first in/i.test(camps) && /Already running in India/i.test(camps) && !/₹/.test(camps) && !/per 1,000 views/.test(camps), camps);
+  check("...the campaigns section is the waitlist, with no rupee rates to join and no India campaigns listed", /global campaigns open|Be first in/i.test(camps) && !/Already running in India/i.test(camps) && !/₹/.test(camps) && !/per 1,000 views/.test(camps), camps);
   check("...the calculator works with an example rate in dollars", /\$/.test(await text(us, "#calc")) && !/₹/.test(await text(us, "#calc")));
   check("...the FAQ and footer don't promise UPI", !/UPI/.test(await text(us, "#faq")) && !/UPI/.test(await text(us, "footer")));
   await us.screenshot({ path: OUT + "/global-hero.png" });
   await us.$eval("#campaigns", e => e.scrollIntoView()); await us.waitForTimeout(900);
   await us.screenshot({ path: OUT + "/global-campaigns.png" });
-  // a finished campaign opens with its budget in dollars
-  await us.click(".pf[data-open]"); await us.waitForSelector(".show-sheet"); await us.waitForTimeout(500);
+  // a finished campaign, opened from its link, shows its budget in dollars (the campaigns tab no longer lists it)
+  const endedSlug = await us.evaluate(() => (S.data.campaigns.find(c => c.state === "ended") || {}).slug);
+  await us.evaluate(slug => { location.hash = "#c=" + slug; }, endedSlug); await us.waitForSelector(".show-sheet"); await us.waitForTimeout(500);
   const sheet = await text(us, ".show-sheet");
   check("a finished campaign shows its budget in dollars on the global version", /\$4,545/.test(sheet) && !/₹/.test(sheet), sheet);
   await us.click('.show-sheet [data-act="close"]');
@@ -73,6 +74,7 @@ const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ?
   // ---- a brand on the global /launch page
   const lp = await page("Europe/London", null, { scale: 2 });
   await lp.goto(SITE + "/launch", { waitUntil: "networkidle" }); await lp.waitForTimeout(1500);
+  await lp.click("#openForm"); await lp.waitForTimeout(400);           // the form opens from its button
   const start = await text(lp, "#start");
   check("the global launch page takes budgets in dollars", /\$1,000/.test(start) && /\$2\.5K/.test(start) && !/₹|lakh/.test(start), start.slice(0, 500));
   check("...and doesn't mention UPI or India-only clippers", !/UPI/.test(await text(lp, "body")) && !/across India/.test(await text(lp, "body")));
