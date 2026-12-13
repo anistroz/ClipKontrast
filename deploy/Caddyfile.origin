@@ -22,3 +22,9 @@
 	}
 	reverse_proxy app:8765
 }
+
+# www.<domain> sends people to the main address (same page, same path). Needs a DNS record for www pointing at this server.
+www.{$CLIPKONTRAST_DOMAIN} {
+	tls /secrets/cloudflare-origin.crt /secrets/cloudflare-origin.key
+	redir https://{$CLIPKONTRAST_DOMAIN}{uri} permanent
+}
