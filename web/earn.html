@@ -212,6 +212,12 @@ header.nav{margin-bottom:-76px;z-index:30}
 .plats{display:flex;gap:6px;flex-wrap:wrap}
 .plat{font-size:12px;font-weight:600;padding:4px 9px;border-radius:7px;background:var(--muted);color:var(--dim);display:inline-flex;align-items:center;gap:6px}
 .plat i{width:7px;height:7px;border-radius:2px;display:inline-block}
+.camp .apl{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r);font-weight:700;font-size:14px;text-align:center;line-height:1.3}
+.camp .apl svg{width:16px;height:16px;fill:currentColor}
+.camp .apl.go{background:var(--brand);color:var(--ink);border:1px solid var(--brand);transition:background .15s ease}
+.camp .apl.go:hover{background:var(--brand-hi);border-color:var(--brand-hi)}
+.camp .apl.wait{background:#fff;border:1px dashed var(--line-2);color:var(--dim);font-weight:600}
+.camp .apl.ok{background:#fff;border:1px solid var(--line-2);color:var(--text);font-weight:600}
 .camp .foot{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--dim);border-top:1px solid var(--line);padding:12px 18px}
 .camp .foot b{color:var(--text)}
 .empty{border:1px dashed var(--line-2);border-radius:var(--r-lg);padding:48px 24px;text-align:center;color:var(--dim);margin-top:36px}
@@ -1289,6 +1295,17 @@ function srcLink(line, newest) {
   const label = m && m[1] ? m[1].trim() : "", url = m ? m[2] : line;
   return `<a href="${esc(safeUrl(url))}" target="_blank" rel="noopener">${label ? `<b>${esc(label)}</b>` : "↗"} <span>${esc(label ? url.replace(/^https?:\/\/(www\.)?/, "") : url)}</span>${newest ? '<em class="new-src">Latest</em>' : ""}</a>`;
 }
+// Premium campaigns take approved clippers only, so people can apply before one opens and be ready on day one.
+function applyLine(c) {
+  const st = c.state || (c.open ? "open" : c.status);
+  if (!c.premium || !["soon", "starts", "open"].includes(st)) return "";
+  const lv = myLevel(), ap = S.me?.level?.application;
+  if (lv !== "starter") return st === "open" ? "" : `<span class="apl ok">✓ You're approved · ${esc(LV[lv][1])}. You can join the day it opens.</span>`;
+  if (ap && ap.status === "pending") return `<span class="apl wait">⏳ Your application is being reviewed</span>`;
+  if (ap && ap.status === "rejected" && ap.reapply_at && ap.reapply_at * 1000 > Date.now())
+    return `<span class="apl wait">You can apply again from ${esc(new Date(ap.reapply_at * 1000).toLocaleDateString("en-IN", {day: "numeric", month: "short"}))}</span>`;
+  return `<span class="apl go" data-act="apply-open">Apply now ${ARROW}</span>`;
+}
 function card(c) {
   const locked = c.state === "soon" || c.state === "starts";
   return `<button class="camp reveal${locked ? " locked" : ""}" data-open="${esc(c.slug)}">
@@ -1301,6 +1318,7 @@ function card(c) {
       ${tiersRow(c)}
       ${c.budget ? `<div class="budget"><div class="row"><span><b>${inr(c.remaining)}</b> left</span><span>of ${inr(c.budget)}</span></div><div class="meter"><i style="width:0" data-w="${100 - c.used_pct}"></i></div></div>` : ""}
       ${plats(c)}
+      ${applyLine(c)}
     </div>
     <div class="foot"><span><b>${num(c.clippers)}</b> clippers · <b>${num(c.clips)}</b> clips</span><span>${(S.me?.joined || []).includes(c.id) && c.open ? `<span class="jn">✓ Joined</span> · ` : ""}${stateLine(c)}</span></div>
   </button>`;
@@ -1366,7 +1384,12 @@ async function openCampaign(slug) {
   const me = S.user, prof = S.me?.profile;
   let cta;
   const stc = c.state || (c.open ? "open" : c.status);
-  if (stc === "soon") cta = me ? `<button class="btn" disabled>🔒 Coming soon</button><div style="font-size:13px;color:var(--dim);text-align:center">Fill in your payout profile now, so you can join the moment it opens.</div>`
+  const ap0 = S.me?.level?.application, later = stc === "soon" || stc === "starts";
+  if (later && c.premium && !me) cta = `<a class="btn primary" href="${signupHref("/earn#me")}">Sign up and apply ${ARROW}</a><div style="font-size:13px;color:var(--dim);text-align:center">This campaign is for approved clippers. Apply now, so you're approved before it opens.</div>`;
+  else if (later && c.premium && myLevel() !== "starter") cta = `<button class="btn" disabled>✓ You're approved · ${esc(LV[myLevel()][1])}</button><div style="font-size:13px;color:var(--dim);text-align:center">${stc === "starts" ? "It opens " + esc(date(c.starts_at)) + "." : "We'll tell you the moment it opens."} Fill in your payout profile now, so you can join straight away.</div>`;
+  else if (later && c.premium && ap0 && ap0.status === "pending") cta = `<button class="btn" disabled>⏳ Your application is being reviewed</button><div style="font-size:13px;color:var(--dim);text-align:center">Most answers come within 2 days, well before it opens.</div>`;
+  else if (later && c.premium) cta = `<button class="btn primary" data-act="apply-open">Apply now ${ARROW}</button><div style="font-size:13px;color:var(--dim);text-align:center">Only approved clippers can join. Apply now with your page, your insights and your best edit, so you're in on day one.</div>`;
+  else if (stc === "soon") cta = me ? `<button class="btn" disabled>🔒 Coming soon</button><div style="font-size:13px;color:var(--dim);text-align:center">Fill in your payout profile now, so you can join the moment it opens.</div>`
     : `<a class="btn primary" href="${signupHref("/earn#c=" + c.slug)}">Sign up now, join when it opens ${ARROW}</a>`;
   else if (stc === "starts") cta = `<button class="btn" disabled>🔒 Opens ${esc(date(c.starts_at))}</button>`;
   else if (!c.open) cta = `<button class="btn" disabled>${stc === "paused" ? "Paused for now" : stc === "full" ? "Budget used up" : "Not taking clips"}</button>`;
@@ -2472,7 +2495,7 @@ document.addEventListener("click", e => {
   if (e.target.closest("#mnav a") && !e.target.closest("[data-act]")) { $("#mnav").hidden = true; $(".menu-btn").setAttribute("aria-expanded", "false"); }
 });
 document.addEventListener("click", async e => {
-  const o = e.target.closest("[data-open]"); if (o) { e.preventDefault(); closeSheet(); openCampaign(o.dataset.open); return; }
+  const o = e.target.closest("[data-open]"); if (o && !e.target.closest('[data-act="apply-open"]')) { e.preventDefault(); closeSheet(); openCampaign(o.dataset.open); return; }
   const a = e.target.closest("[data-act]"); if (!a) return;
   const act = a.dataset.act;
   if (act === "close" || (act === "close-bg" && e.target === a)) return closeSheet();

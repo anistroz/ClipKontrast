@@ -62,6 +62,7 @@ def main() -> int:
                 ("Earn: public view numbers count only clips that can be trusted", ["tests/test_public_views.py"]),
                 ("Earn: levels, premium campaigns, badges and the weekly leaderboard", ["tests/test_levels.py"]),
                 ("Earn: applying, approval and levels in a browser", ["tests/test_levels_ui.py", str(ROOT)]),
+                ("Earn: applying to a premium campaign before it opens", ["tests/test_soon_apply_ui.py", str(ROOT)]),
                 ("the website's top bar fits every screen, the same on every page, with a phone menu", ["tests/test_site_nav.py", str(ROOT)]),
                 ("after a payout: the card to share in three looks, and clippers' stories in a browser", ["tests/test_stories_ui.py", str(ROOT)]),
                 ("Hearing laughs, cheers and music; headings platforms hold back", ["tests/test_sounds.py"]),
