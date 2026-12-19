@@ -414,6 +414,7 @@ footer a{color:var(--dim);text-decoration:none;margin-left:18px}
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn primary" href="#start">Launch a campaign</a><a class="btn talk" href="#start" hidden>Book a call on WhatsApp</a></div></div>
 
   <footer><span>© <span class="fy"></span> ClipKontrast · <span class="rgf" id="rgf"></span></span><span><a href="/earn">For clippers</a><a href="/download">Clip maker</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="/contact">Contact</a></span></footer>
+<script>const escH = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));   // text from the server, never markup</script>
 <script>document.querySelectorAll(".fy").forEach(e => e.textContent = new Date().getFullYear());</script>
 </div>
 <script>
@@ -585,7 +586,7 @@ fetch("/api/earn/public/app").then(r => r.ok ? r.json() : null).then(d => {
   $("#lvTitle").textContent = c.title; $("#lvSub").textContent = c.tagline || (c.creator_name ? "With " + c.creator_name : "");
   $("#lvPool").textContent = cash(c.budget); $("#lvClippers").textContent = nloc(c.clippers);
   $("#lvClips").textContent = nloc(c.clips); $("#lvRate").textContent = G ? "$" + (c.rate_per_1k / USD_INR).toFixed(2) : cash(c.rate_per_1k);
-  $("#lvArt").innerHTML = c.cover ? `<img src="${c.cover}" alt="">` : `<div class="gen">${(c.creator_name || c.title).slice(0, 2).toUpperCase()}</div>`;
+  $("#lvArt").innerHTML = c.cover ? `<img src="${escH(c.cover)}" alt="">` : `<div class="gen">${escH((c.creator_name || c.title).slice(0, 2).toUpperCase())}</div>`;
   document.querySelectorAll("#live .reveal").forEach(el => el.classList.add("in"));
 }).catch(() => {});
 // the campaign form stays closed until someone asks for it: the button in #start, or any "Launch a campaign" link

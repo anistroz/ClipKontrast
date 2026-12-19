@@ -1,6 +1,8 @@
 # HTTPS certificates are fetched automatically for the domain.
 {$CLIPKONTRAST_DOMAIN} {
 	encode zstd gzip
+	header -Server            # don't announce the server software
+	header -Via
 	@upload path /api/upload /api/upload/*
 	request_body @upload {
 		max_size 2200MB

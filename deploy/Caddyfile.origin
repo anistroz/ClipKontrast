@@ -4,6 +4,8 @@
 {$CLIPKONTRAST_DOMAIN} {
 	tls /secrets/cloudflare-origin.crt /secrets/cloudflare-origin.key
 	encode zstd gzip
+	header -Server            # don't announce the server software
+	header -Via
 	@upload path /api/upload /api/upload/*
 	request_body @upload {
 		max_size 2200MB

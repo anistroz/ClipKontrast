@@ -3513,10 +3513,10 @@ def main():
         # restart by itself whenever the server code changes (pages in web/ never need a restart)
         uvicorn.run("studio.server:app", host=config.HOST, port=config.PORT, log_level="warning", backlog=4096, reload=True,
                     reload_dirs=[str(config.ROOT / "studio")], reload_includes=["*.py"],
-                    proxy_headers=_trust_proxy(), forwarded_allow_ips=list(_PROXY_CIDRS))
+                    proxy_headers=_trust_proxy(), forwarded_allow_ips=list(_PROXY_CIDRS), server_header=False)
         return
     uvicorn.run(app, host=config.HOST, port=config.PORT, log_level="warning", backlog=4096,
-                proxy_headers=_trust_proxy(), forwarded_allow_ips=list(_PROXY_CIDRS))
+                proxy_headers=_trust_proxy(), forwarded_allow_ips=list(_PROXY_CIDRS), server_header=False)
 
 
 if __name__ == "__main__":

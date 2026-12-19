@@ -16,7 +16,11 @@ from . import config, db
 COOKIE = "clipkontrast_session"
 # No commas, semicolons, quotes, brackets or backslashes: in an email header those turn one address into several.
 EMAIL_RE = re.compile(r"^[^@\s,;:<>\"()\[\]\\]{1,64}@[^@\s,;:<>\"()\[\]\\]{1,180}\.[A-Za-z]{2,24}$")
-_SCRYPT = {"n": 2 ** 15, "r": 8, "p": 1}
+_SCRYPT = {"n": 2 ** 17, "r": 8, "p": 1}       # OWASP's minimum for scrypt: about 0.4 s and 128 MB per check
+_SCRYPT_MEM = 256 * 1024 * 1024                 # room for N=2^17 (it needs 128 MB); older, cheaper hashes fit too
+# At most this many password checks at once: each holds 128 MB for a moment, so a burst of sign-ins (or someone
+# hammering the login from many addresses) queues up instead of using up the server's memory.
+_HASHING = threading.BoundedSemaphore(int(config.env("CLIPKONTRAST_PASSWORD_SLOTS", "2") or 2))
 _states: dict = {}            # one-time values for the Google redirect: state -> (created, next path)
 _attempts = collections.defaultdict(collections.deque)
 _lock = threading.Lock()
@@ -29,17 +33,28 @@ class AuthError(ValueError):
 # ---------------------------------------------------------------- passwords
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
-    h = hashlib.scrypt(password.encode(), salt=salt, dklen=32, maxmem=64 * 1024 * 1024, **_SCRYPT)
+    with _HASHING:
+        h = hashlib.scrypt(password.encode(), salt=salt, dklen=32, maxmem=_SCRYPT_MEM, **_SCRYPT)
     return f"scrypt${_SCRYPT['n']}${_SCRYPT['r']}${_SCRYPT['p']}${salt.hex()}${h.hex()}"
 
 
 def verify_password(password: str, stored: str) -> bool:
     try:
         _, n, r, p, salt, h = stored.split("$")
-        got = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), dklen=32, maxmem=64 * 1024 * 1024,
-                             n=int(n), r=int(r), p=int(p))
+        with _HASHING:
+            got = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), dklen=32, maxmem=_SCRYPT_MEM,
+                                 n=int(n), r=int(r), p=int(p))
         return hmac.compare_digest(got.hex(), h)
     except Exception:  # noqa: BLE001
+        return False
+
+
+def needs_rehash(stored: str) -> bool:
+    """A hash made with weaker settings than today's (passwords set before the cost went up)."""
+    try:
+        _, n, r, p, _salt, _h = stored.split("$")
+        return (int(n), int(r), int(p)) < (_SCRYPT["n"], _SCRYPT["r"], _SCRYPT["p"])
+    except ValueError:
         return False
 
 
@@ -257,6 +272,9 @@ def login(email: str, password: str):
         raise AuthError("That email and password don't match.")
     if u.disabled:
         raise AuthError("This account has been disabled.")
+    if needs_rehash(u.password_hash):                # set before the cost went up: store it again at today's cost
+        with db.engine.begin() as c:
+            c.execute(db.users.update().where(db.users.c.id == u.id).values(password_hash=hash_password(password)))
     return get_user(u.id)
 
 

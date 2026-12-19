@@ -2803,7 +2803,7 @@ function livePreview(u) {
   liveTimer = setTimeout(async () => {
     try {
       const p = await api("/api/channel-preview?url=" + encodeURIComponent(u)); if (me !== liveSeq) return;
-      box.innerHTML = `<div class="chprev">${p.pic ? `<img src="${p.pic}" alt="">` : `<span class="ph"></span>`}<div><b>${esc(p.name)}</b><span>${esc([p.platform, p.followers].filter(Boolean).join(" · "))}</span></div></div>`;
+      box.innerHTML = `<div class="chprev">${p.pic ? `<img src="${esc(p.pic)}" alt="">` : `<span class="ph"></span>`}<div><b>${esc(p.name)}</b><span>${esc([p.platform, p.followers].filter(Boolean).join(" · "))}</span></div></div>`;
     } catch (err) { if (me === liveSeq) box.innerHTML = `<div class="chprev bad">${esc(err.message)}</div>`; }
   }, 450);
 }
@@ -3244,7 +3244,7 @@ document.addEventListener("pointerout", e => { if (e.target.closest?.(".sty")) s
 const LAYOUT_SHORT = {blur:"Blurred fill", zoom:"Zoomed in", crop:"Fill screen", gameplay:"Gameplay + facecam", split:"Facecam top, game below"};
 function picker(id, aria, items, val) {
   const cur = items.find(x => String(x.v) === String(val)) || items[0];
-  const av = x => x.img ? `<img class="av" src="${x.img}" alt="">` : `<span class="av">${x.icon ? ic(x.icon) : esc((x.label || "?").trim().slice(0, 1).toUpperCase())}</span>`;
+  const av = x => x.img ? `<img class="av" src="${esc(x.img)}" alt="">` : `<span class="av">${x.icon ? ic(x.icon) : esc((x.label || "?").trim().slice(0, 1).toUpperCase())}</span>`;
   return `<div class="pick"><input type="hidden" id="${id}" value="${esc(cur.v)}">
     <button type="button" class="chip pick-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(aria)}">${ic(cur.icon || "user")}<span class="pv">${esc(cur.label)}</span>${ic("caret").replace("<svg", '<svg class="car"')}</button>
     <div class="pick-menu" role="listbox">${items.map(x => `<button type="button" class="pick-opt" role="option" data-v="${esc(x.v)}" aria-selected="${String(x.v) === String(cur.v)}">${av(x)}<span class="pl">${esc(x.label)}</span>${ic("check").replace("<svg", '<svg class="tick"')}</button>`).join("")}${id === "o_creator" ? `${items.length < 2 ? `<p class="pick-empty">No creators yet. Add one to keep each streamer's clips, settings and accounts together.</p>` : ""}<button type="button" class="pick-new" data-act="newcreator"><span class="av">${ic("plus")}</span>New creator</button>` : ""}</div></div>`;
@@ -4857,7 +4857,7 @@ document.addEventListener("click", async e => {
         timer = setTimeout(async () => {
           try {
             const p = await api("/api/channel-preview?url=" + encodeURIComponent(u)); if (me !== seq) return;
-            box.innerHTML = `<div class="chprev">${p.pic ? `<img src="${p.pic}" alt="">` : `<span class="ph"></span>`}<div><b>${esc(p.name)}</b><span>${esc([p.platform, p.followers].filter(Boolean).join(" · "))}</span></div></div>`;
+            box.innerHTML = `<div class="chprev">${p.pic ? `<img src="${esc(p.pic)}" alt="">` : `<span class="ph"></span>`}<div><b>${esc(p.name)}</b><span>${esc([p.platform, p.followers].filter(Boolean).join(" · "))}</span></div></div>`;
             const n = $("#nc_name"); if (!n.value.trim() || n.value === auto) { n.value = auto = p.name; }
           } catch (err) { if (me === seq) box.innerHTML = `<div class="chprev bad">${esc(err.message)}</div>`; }
         }, 400);
