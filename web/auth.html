@@ -112,6 +112,7 @@ const asked = next && /^\/(?![\/\\])[^\\\t\r\n]*$/.test(next) ? next : "";
 // with nothing asked for: the earnings page on the Earn website (set once the settings below arrive), the clip studio elsewhere
 let dest = asked || "/app";
 document.title = up ? "Create your ClipKontrast account" : "Sign in to ClipKontrast";
+document.querySelector('meta[name="description"]').content = up ? "Create a free ClipKontrast account to join paid clipping campaigns and get paid per 1,000 views." : "Sign in to your ClipKontrast account to send clips and see your earnings.";
 $("h").textContent = up ? "Create your account" : "Welcome back";
 $("p").textContent = up ? "Join paid campaigns in a couple of minutes." : "Sign in to see your campaigns and earnings.";
 $("go").textContent = up ? "Create account" : "Sign in";

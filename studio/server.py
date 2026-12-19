@@ -18,7 +18,10 @@ import sqlalchemy as sa
 import uvicorn
 from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.routing import Match
 
 from . import admin as admins
 from . import account, billing, geo, license, load, plans, pro, rising
@@ -110,6 +113,27 @@ def _startup():
 
 
 # ================================================================ the gate: who is asking, and are they allowed
+def _wants_page(req: Request) -> bool:
+    """A person's browser asking for a page (not a script asking the API, not a picture or a file)."""
+    return not req.url.path.startswith(("/api/", "/media/")) and "text/html" in req.headers.get("accept", "")
+
+
+def _route_exists(scope) -> bool:
+    return any(r.matches(scope)[0] != Match.NONE for r in app.router.routes)
+
+
+def _not_found_page() -> HTMLResponse:
+    return HTMLResponse((WEB / "404.html").read_text(encoding="utf-8"), 404, headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_error(request: Request, exc: StarletteHTTPException):
+    """A page that isn't there gets a real page with links back in; the API keeps its plain JSON answers."""
+    if exc.status_code == 404 and request.method in ("GET", "HEAD") and _wants_page(request):
+        return _not_found_page()
+    return await http_exception_handler(request, exc)
+
+
 class Gate:
     """Runs before every request: finds the signed-in user, blocks what needs sign-in, blocks cross-site form
     posts, caps upload size and adds security headers."""
@@ -184,6 +208,8 @@ class Gate:
                 # changes must come from our own pages: the browser has to say so, and it has to match
                 if not _from_here(req, must_say=True):
                     return await deny(403, "Cross-site requests are not allowed.")
+        if method in ("GET", "HEAD") and _wants_page(req) and not _route_exists(scope):
+            return await _not_found_page()(scope, receive, send)        # a page that doesn't exist: the same for everyone
         if not user and not is_open:
             if path == "/app" or path.startswith("/app/"):
                 return await deny(401, "", redirect="/login")

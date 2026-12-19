@@ -139,6 +139,7 @@ def main() -> int:
                 ("fetching a stretch of a long YouTube video", ["tests/test_downloads.py"]),
                 ("the Windows app updating itself", ["tests/test_selfupdate.py"]),
                 ("download page, its links, a campaign note, new columns on an older database", ["tests/test_download_page.py"]),
+                ("website basics: the 404 page, titles, descriptions, phone menus, footers, the copyright year", ["tests/test_site_basics.py", str(ROOT)]),
                 ("ended campaigns as a showcase, and the campaign order", ["tests/test_showcase.py"]),
                 ("bug reports from the app on someone's computer", ["tests/test_bug_reports.py", "local"]),
                 ("bug reports on the website: limits, screenshots, who reads them", ["tests/test_bug_reports.py", "website"]),

@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="/assets/sitenav.js?v=1"></script>
 <style>
 :root{--brand:#C6F432;--ink:#1A2100;--soft:#F5FDE0;--deep:#4E6B00;
   --frame:#1E1612;--frame-2:#2C221D;--frame-text:#F4EEEA;--frame-dim:#A99A91;
@@ -23,17 +24,7 @@ h1,h2,p{margin:0}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .wrap{max-width:640px;margin:0 auto;padding:0 20px}
-header{background:var(--frame);color:var(--frame-text);padding-top:14px}
-header .bar{display:flex;align-items:center;gap:14px;height:62px;width:calc(100% - 48px);max-width:1112px;margin:0 auto;padding:0 9px 0 20px;
   border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.035)}
-header .bar img{height:30px;width:auto;display:block}
-header .bar nav{margin-left:auto;display:flex;gap:2px}
-header .bar nav a{color:#B9ABA2;text-decoration:none;font-size:14.5px;font-weight:500;padding:8px 12px;border-radius:999px;white-space:nowrap}
-header .bar nav a:hover{color:#fff;background:rgba(255,255,255,.07)}
-header .bar .cta{display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:999px;background:#C6F432;color:#1A2100;font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap;box-shadow:0 10px 30px -8px rgba(198,244,50,.55)}
-header .bar .cta:hover{background:#D4FA5A}
-@media (max-width:700px){header .bar{padding-left:14px;width:calc(100% - 32px)}header .bar img{height:26px}header .bar nav a.hide-s{display:none}}
-@media (max-width:480px){header .bar nav{display:none}header .bar .cta{margin-left:auto}}
 .hero{background:var(--frame);color:var(--frame-text);padding:28px 0 72px}
 .hero h1{font-size:clamp(30px,5vw,42px);line-height:1.1;letter-spacing:-.02em;font-weight:800}
 .hero p{color:var(--frame-dim);margin-top:10px;font-size:17px}
@@ -58,14 +49,27 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#9BC21A;box-sh
 .done b{display:block;font-size:24px;margin-bottom:6px}
 .done p{color:var(--dim)}
 .foot{color:var(--dim);font-size:14px;text-align:center;padding:24px 0 48px}
+/* the top bar comes from /assets/sitenav.js (the same bar as /earn and /launch, with its phone menu); here it sits on the dark band */
+header.nav{background:var(--frame-band,#1E1612);position:relative}
+header.nav .btn.primary{display:inline-flex;align-items:center;justify-content:center;background:#C6F432;border:1px solid #C6F432;color:#1A2100;font-weight:600;text-decoration:none}
+header.nav .btn.primary:hover{background:#D4FA5A}
+header.nav .mnav .btn{display:flex;align-items:center;border:1px solid rgba(255,255,255,.14);color:#F4EEEA;text-decoration:none;font-weight:600;font-size:15px}
+header.nav .mnav .btn.primary{background:#C6F432;border-color:#C6F432;color:#1A2100}
+footer.sitefoot{border-top:1px solid rgba(0,0,0,.08);padding:28px 20px 40px;font-size:14px;color:#6D6159}
+footer.sitefoot>div{max-width:1112px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+footer.sitefoot nav{display:flex;flex-wrap:wrap;gap:8px 18px}footer.sitefoot a{color:inherit;text-decoration:none}footer.sitefoot a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
-<header><div class="bar">
-  <a href="/" aria-label="ClipKontrast home"><img src="/brand/logo-light.svg" alt="ClipKontrast"></a>
-  <nav><a class="hide-s" href="/earn#campaigns">Campaigns</a><a class="hide-s" href="/launch">For brands</a><a href="/download">Download app</a></nav>
-  <a class="cta" href="/earn">Start earning</a>
-</div></header>
+<header class="nav" id="nav"><div class="wrap">
+  <a class="logo" href="/" aria-label="ClipKontrast home"><img src="/brand/logo-light.svg" alt="ClipKontrast"></a>
+  <div class="who" role="navigation" aria-label="Who you are"><a class="on" href="/earn"><i></i><span><span class="long">For </span>Clippers</span></a><a href="/launch" data-menu="For brands: launch a campaign"><i></i><span><span class="long">For </span>Brands</span></a></div>
+  <nav aria-label="Sections"><a href="/earn#how">How it works</a><a href="/earn#campaigns">Campaigns</a><a href="/download">Clip maker</a><a href="/earn#me">My earnings</a></nav>
+  <span class="sp"></span>
+  <div class="right"><a class="btn primary" href="/earn">Start earning</a></div>
+  <button class="menu-btn" type="button" data-navmenu aria-label="Menu" aria-expanded="false" aria-controls="mnav"><span></span><span></span></button>
+</div>
+<div class="mnav" id="mnav" data-auto hidden></div></header>
 
 <section class="hero"><div class="wrap">
   <h1>Report a problem</h1>
@@ -95,6 +99,8 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#9BC21A;box-sh
   <p class="foot">Never send passwords, OTPs or your UPI PIN in a report. We'll never ask for them.</p>
 </main>
 
+<footer class="sitefoot"><div><span>© <span class="fy"></span> ClipKontrast</span><nav aria-label="Footer"><a href="/earn">Earn</a><a href="/launch">For brands</a><a href="/download">Clip maker</a><a href="/report">Report a problem</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="/contact">Contact</a></nav></div></footer>
+<script>document.querySelectorAll(".fy").forEach(e => e.textContent = new Date().getFullYear());</script>
 <script>
 (function () {
   const $ = id => document.getElementById(id);

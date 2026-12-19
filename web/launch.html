@@ -413,7 +413,8 @@ footer a{color:var(--dim);text-decoration:none;margin-left:18px}
   <div class="final reveal"><h2>Ready to be <span class="serif lime">everywhere</span>?</h2><p>Tell us about your campaign. We'll take it from there.</p>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn primary" href="#start">Launch a campaign</a><a class="btn talk" href="#start" hidden>Book a call on WhatsApp</a></div></div>
 
-  <footer><span>© ClipKontrast · <span class="rgf" id="rgf"></span></span><span><a href="/earn">For clippers</a><a href="/download">Clip maker</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="/contact">Contact</a></span></footer>
+  <footer><span>© <span class="fy"></span> ClipKontrast · <span class="rgf" id="rgf"></span></span><span><a href="/earn">For clippers</a><a href="/download">Clip maker</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="/contact">Contact</a></span></footer>
+<script>document.querySelectorAll(".fy").forEach(e => e.textContent = new Date().getFullYear());</script>
 </div>
 <script>
 document.documentElement.classList.add("js");
