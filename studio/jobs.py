@@ -1239,7 +1239,7 @@ def _src_height(o: dict, layout=None) -> int:
     want = int(o.get("quality") or 720)
     # Fill the screen and Zoomed in also blow a part of the picture up (a 720p video's middle is only 405 pixels
     # wide, stretched to 1080): from 720p those clips came out blurry too.
-    if (layout or o.get("layout")) in render.FACECAM_LAYOUTS + ("crop", "zoom"):
+    if (layout or o.get("layout")) in render.FACECAM_LAYOUTS + ("crop", "zoom", "podcast"):   # podcast: halves blown up
         want = max(want, config.MAX_SOURCE_HEIGHT)
     return want
 

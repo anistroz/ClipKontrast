@@ -4,9 +4,10 @@ import shutil
 import subprocess
 import time
 import tempfile
+import traceback
 from pathlib import Path
 
-from . import config, roman
+from . import config, roman, split
 from .media import NO_WINDOW, run
 
 W, H = config.OUT_W, config.OUT_H
@@ -144,7 +145,8 @@ def install_fonts():
 
 LAYOUTS = {"blur": "Full frame + blurred fill", "zoom": "Zoomed in + blurred fill", "crop": "Fill the screen (centre crop)",
            "gameplay": "Gameplay fills the screen, facecam in the corner",
-           "split": "Facecam on top, gameplay below"}
+           "split": "Facecam on top, gameplay below",
+           "podcast": "Podcast split screen: two people one above the other, one full screen, switching with the camera"}
 FACECAM_LAYOUTS = ("gameplay", "split")     # the layouts that need the webcam to be found first
 SPLIT_TOP = 720        # how tall the webcam part of the split layout is; the game takes the 1200 below it
 # How the split layout can share the frame between the webcam (top) and the game (below), as the webcam's height.
@@ -287,8 +289,35 @@ def _mark_y(cap_y):
     return cap_y + 128 if cap_y + 128 <= 1660 else cap_y - 140
 
 
+def _placed(groups, places, start):
+    """Caption groups where the captions move with the layout (places: [(from, to, height)] in clip seconds): a group
+    never runs across a change, and each comes with its height and the moment it must be gone. (From PeakCut
+    upstream, MIT.)"""
+    def at(w):
+        t = w["s"] - start
+        return next((i for i, (a, b, _y) in enumerate(places) if t < b), len(places) - 1)
+    out, spots = [], []
+    for g in groups:
+        cur, here = [], None
+        for w in g:
+            i = at(w)
+            if cur and places[i][2] != places[here][2]:
+                out.append(cur)
+                spots.append((places[here][2], places[here][1]))
+                cur = []
+            cur.append(w)
+            here = i
+        out.append(cur)
+        last = here                                   # gone at the next change of height
+        while last + 1 < len(places) and places[last + 1][2] == places[here][2]:
+            last += 1
+        spots.append((places[here][2], places[last][1]))
+    return out, spots
+
+
 def build_ass(words, start, end, hook, style_name, highlight, hook_y, cap_y, watermark="", hook_fx="box", hook_dur=0.0,
-              hook_font=None, cap_font=None) -> str:
+              hook_font=None, cap_font=None, places=None) -> str:
+    """places: where the captions go over time, when the layout changes (the podcast split)."""
     st = STYLES.get(style_name, STYLES["bounce"])
     if cap_font:                      # the person's own font for the captions, in the style's colours and sizes
         st = dict(st, font=cap_font)
@@ -321,9 +350,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     for i, w in enumerate(inside[:-1]):
         w["e"] = max(w["s"], min(w["e"], inside[i + 1]["s"]))
     groups = _groups(inside, st["per"])
+    spots = None
+    if places and groups:
+        groups, spots = _placed(groups, places, start)
     for gi, g in enumerate(groups):
         g_start = max(0.0, g[0]["s"] - start)
         g_end = min(g[-1]["e"] + 0.25, groups[gi + 1][0]["s"] if gi + 1 < len(groups) else end) - start
+        if spots:
+            cap_y, until = spots[gi]
+            g_end = min(g_end, max(until, g_start + 0.1))
         if g_end - g_start < 0.02:
             continue
         texts = []
@@ -730,7 +765,17 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         want = "blur"
     top_h = split_top(clip)
     game = _box(clip.get("game"))
+    pod_plan = None
+    if want == "podcast":                 # who is on screen, shot by shot (studio/split.py)
+        try:
+            pod_plan = split.plan(src, start, end, src_w, src_h)
+        except Exception:  # noqa: BLE001 - the clip is still made, whole over a blurred fill
+            traceback.print_exc()
+        if not pod_plan:
+            want = "blur"
     layout, fg_h, hook_y, cap_y = geometry(src_w, src_h, want, top_h)
+    if pod_plan:
+        layout, hook_y, cap_y = "podcast", 200, H // 2
     hook_y = _hook_y(layout, hook_y, face)
     from . import edit as editmod
     ed = clip.get("edit") or {}                     # what was done in the editor: cuts, effects, sounds, text
@@ -757,9 +802,16 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
             keep = []
     shown = tightened_words(words, start, keep) if keep else words
     length = sum(b - a for a, b in keep) if keep else end - start
+    pod = split.after_cuts(pod_plan, keep) if pod_plan else None     # the plan follows the cuts
+    if pod_plan and not pod:              # every stretch cut out (can't happen with real cuts): the plan as it was
+        pod, keep = pod_plan, []
+        shown, length = words, end - start
+    # captions move with the layout, unless the editor put them somewhere of its own
+    places = split.cap_places(pod) if pod and not ed.get("cap_y") else None
+    picture = split.graph(pod) if pod else ""
     ass = build_ass(shown if clip.get("captions", True) else [], start, start + length, clip.get("hook", ""), clip.get("style", "bounce"),
                     clip.get("highlight_words", []), hook_y, cap_y, watermark=clip.get("watermark", ""), hook_fx=hook_fx, hook_dur=hook_dur,
-                    hook_font=hook_font, cap_font=cap_font)
+                    hook_font=hook_font, cap_font=cap_font, places=places)
     moments = zoom_moments(src, start, end) if clip.get("zoom") else []
     if keep:
         moments = [m for m in (_remap(t, keep) for t in moments) if m is not None and 0.8 < m < length - 1.5]
@@ -803,7 +855,8 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         if post or sfx or over:
             try:
                 out = _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass, face=face, z=z, keep=keep,
-                                 game=game, top_h=top_h, tag=tag, post=post, sfx=sfx, over=over, fonts=fonts, progress=progress, voice=ed.get("voice"), follow=follow, gop=int(clip.get("gop") or 0))
+                                 game=game, top_h=top_h, tag=tag, post=post, sfx=sfx, over=over, fonts=fonts, progress=progress, voice=ed.get("voice"), follow=follow, gop=int(clip.get("gop") or 0),
+                                 picture=picture)
             except RuntimeError as e:
                 # effects this ffmpeg can't make: the clip is still made, with the edit's cuts and text, without them
                 print(f"  Effects not added to {name}: {str(e)[-300:]}", flush=True)
@@ -811,7 +864,8 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
         try:
             if out is None:
                 out = _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass, face=face, z=z, keep=keep,
-                                 game=game, top_h=top_h, tag=tag, fonts=fonts, progress=progress, voice=ed.get("voice"), follow=follow, gop=int(clip.get("gop") or 0))
+                                 game=game, top_h=top_h, tag=tag, fonts=fonts, progress=progress, voice=ed.get("voice"), follow=follow, gop=int(clip.get("gop") or 0),
+                                 picture=picture)
                 if post or sfx or over:
                     out["fx_note"] = "The effects couldn't be added on this computer, so the clip was made without them."
         except RuntimeError as e:
@@ -819,10 +873,13 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
                 raise
             print(f"  Cuts and zoom not made in {name}: {str(e)[-300:]}", flush=True)
             # a zoom or cuts this ffmpeg can't make: the clip is made without them, never not at all
+            # without the cuts, the podcast plan is the one made for the whole clip
+            places = split.cap_places(pod_plan) if pod_plan and not ed.get("cap_y") else None
             ass = build_ass(words if clip.get("captions", True) else [], start, end, clip.get("hook", ""), clip.get("style", "bounce"),
                             clip.get("highlight_words", []), hook_y, cap_y, watermark=clip.get("watermark", ""), hook_fx=hook_fx, hook_dur=hook_dur,
-                            hook_font=hook_font, cap_font=cap_font)
-            out = _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass, face=face, game=game, top_h=top_h, tag=tag, fonts=fonts, progress=progress, voice=ed.get("voice"), follow=follow, gop=int(clip.get("gop") or 0))
+                            hook_font=hook_font, cap_font=cap_font, places=places)
+            out = _render_in(work, src, out_dir, name, start, end, layout, fg_h, ass, face=face, game=game, top_h=top_h, tag=tag, fonts=fonts, progress=progress, voice=ed.get("voice"), follow=follow, gop=int(clip.get("gop") or 0),
+                             picture=split.graph(pod_plan) if pod_plan else "")
             if ed.get("cuts") or post or sfx or over:      # say so: the edit didn't make it into the clip
                 out["fx_note"] = ("Your cuts and effects couldn't be made on this computer, so the clip was made without them. "
                                   "Use Report a problem so we can fix it.")
@@ -835,7 +892,7 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
 
 def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layout, fg_h, ass: str, face=None, z="", keep=None,
                game=None, top_h=SPLIT_TOP, tag=None, post="", sfx=None, over=None, fonts=None, progress=None, voice=None,
-               follow="", gop=0) -> dict:
+               follow="", gop=0, picture="") -> dict:
     (work / f"{name}.ass").write_text(ass, encoding="utf-8")
     (work / "f").mkdir(exist_ok=True)
     for f in config.FONTS_DIR.glob("*.ttf"):
@@ -846,7 +903,7 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
         except OSError:
             pass
     from . import tools as _tools
-    pic = _filter(layout, fg_h, face, z, game, top_h, follow)
+    pic = picture or _filter(layout, fg_h, face, z, game, top_h, follow)     # picture: the podcast split's own graph
     if post:             # the editor's look, punch-ins and transitions, on the laid-out picture, under the captions
         pic += post + ";"
     lab = "[vp]" if post else "[v0]"

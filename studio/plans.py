@@ -10,7 +10,7 @@ in the page, so changing the page doesn't unlock anything."""
 from __future__ import annotations
 
 FREE_STYLES = ("bounce", "hype", "pop")
-FREE_LAYOUTS = ("blur", "zoom", "crop", "gameplay", "split")     # every layout: the facecam ones are free since 3 Dec 2026
+FREE_LAYOUTS = ("blur", "zoom", "crop", "gameplay", "split", "podcast")     # every layout: the facecam ones are free since 3 Dec 2026
 FREE_MAX_CLIPS = 5
 FREE_MAX_CREATORS = 3
 FREE_STYLE = "bounce"          # what a Pro-only style becomes on the free plan

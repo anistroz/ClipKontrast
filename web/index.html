@@ -435,6 +435,7 @@ img.av{object-fit:cover}
 .lay-prev.crop .ph i{left:0;right:0;top:0;height:100%;transform:none}
 .lay-prev.split .ph::before{bottom:auto;height:38%;background:#F4EEEA;filter:none;opacity:1}
 .lay-prev.split .ph i{top:38%;bottom:0;height:auto;transform:none}
+.lay-prev.podcast .ph i{top:0;bottom:0;height:auto;transform:none;background:linear-gradient(#C6F432 0 47%,#1E1612 47% 53%,#D4FA5A 53%)}
 .seg{display:flex;gap:4px;background:var(--card);border-radius:10px;padding:4px}
 .composer.compact .seg{background:var(--muted)}
 .seg button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 6px;border:0;border-radius:7px;background:transparent;color:var(--dim);font-size:13px;font-weight:600;cursor:pointer;transition:background-color .15s ease,color .15s ease}
@@ -921,7 +922,7 @@ a.lnk{color:var(--brand-ink);text-decoration:none;font-weight:600}
 .sty:disabled{opacity:.4;cursor:default}
 .composer.compact .styles{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 .styles{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
-.look .tiles3{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.look .tiles3{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .look .tile-o{background:var(--muted);padding:5px 5px 7px;gap:5px;font-size:11.5px;line-height:1.25}
 .look .lay-prev{height:44px}
 .look .tile-o[aria-pressed=true]{background:var(--brand-soft);color:var(--brand-ink);box-shadow:inset 0 0 0 2px var(--brand-deep)}
@@ -1774,7 +1775,7 @@ function ask(title, text, okLabel = "Confirm", danger = false) {
    What's Pro is marked with data-pro="<feature>" wherever it's drawn. On the free plan those show a small PRO mark and a
    click opens the upgrade card instead (the checks that count are in the app's engine: this is only the page).
    Before Pro's launch release (S.pro.on false), and for anyone on Pro or an admin, nothing is marked or stopped. */
-const FREE_STYLES = ["bounce", "hype", "pop"], FREE_LAYOUTS = ["blur", "zoom", "crop", "gameplay", "split"];
+const FREE_STYLES = ["bounce", "hype", "pop"], FREE_LAYOUTS = ["blur", "zoom", "crop", "gameplay", "split", "podcast"];
 const PRO_NAMES = {studio: "ClipKontrast Studio", hype_edit: "Hype Edit and effects", styles: "This caption style", facecam: "Facecam layouts",
   live: "Live clipping", autopost: "Connected accounts and posting", library: "Your library", clips: "More than 5 clips a video", earn_pro: "Pro-only campaigns",
   tag: "The creator tag", frame: "Frame and exact timing", creators: "More than 3 creators", find: "Find Moments"};
@@ -3180,7 +3181,7 @@ function lookPanel(c) {
     <div class="styles" role="group" aria-labelledby="o_style_label">${Object.entries(S.status.styles).map(([k, v]) =>
       `<button type="button" class="sty" data-seg="o_style" data-v="${esc(k)}"${proAttr("o_style", k)} aria-pressed="${k === style}" data-caption-style${caps ? "" : " disabled"} title="${esc(v)}">
         <video src="/brand/styles/${esc(k)}.webm" poster="/brand/styles/${esc(k)}.jpg" muted loop playsinline preload="none" aria-hidden="true"></video><span>${esc(v)}</span></button>`).join("")}</div>
-    <div class="look-h" style="margin-top:12px"><b>Layout</b><span class="sub">Gaming stream with a webcam? Pick <b>Facecam top</b>.</span><span class="grow"></span>
+    <div class="look-h" style="margin-top:12px"><b>Layout</b><span class="sub">Gaming stream with a webcam? Pick <b>Facecam top</b>. Two people talking? <b>Podcast split</b>.</span><span class="grow"></span>
       <label class="mini-sw" title="Quiet pauses and filler words (um, uh) are cut out, so the clip moves faster. The game's action is never cut."><input type="checkbox" id="o_tight" ${tight ? "checked" : ""}>Cut silences</label>
       <label class="mini-sw" title="The picture punches in on the loudest moments: a shout, a laugh, the big reaction"><input type="checkbox" id="o_zoom" ${zoom ? "checked" : ""}>Auto zoom</label></div>
     ${choice("o_layout", Object.entries(S.status.layouts).map(([k, v]) => ({v:k, label:LAYOUT_SHORT[k] || v, title:v, prev:`<span class="lay-prev ${esc(k)}"><span class="ph"><i></i></span></span>`})), layout)}
@@ -3241,7 +3242,7 @@ function saveLook(change) {
 function playLooks() { $$(".sty video").forEach(v => { const on = v.parentElement.matches(":hover, [aria-pressed=true]"); if (on && v.paused) { v.play().catch(() => {}); } else if (!on && !v.paused) v.pause(); }); }
 document.addEventListener("pointerover", e => { if (e.target.closest?.(".sty")) playLooks(); });
 document.addEventListener("pointerout", e => { if (e.target.closest?.(".sty")) setTimeout(playLooks, 0); });
-const LAYOUT_SHORT = {blur:"Blurred fill", zoom:"Zoomed in", crop:"Fill screen", gameplay:"Gameplay + facecam", split:"Facecam top, game below"};
+const LAYOUT_SHORT = {blur:"Blurred fill", zoom:"Zoomed in", crop:"Fill screen", gameplay:"Gameplay + facecam", split:"Facecam top, game below", podcast:"Podcast split"};
 function picker(id, aria, items, val) {
   const cur = items.find(x => String(x.v) === String(val)) || items[0];
   const av = x => x.img ? `<img class="av" src="${esc(x.img)}" alt="">` : `<span class="av">${x.icon ? ic(x.icon) : esc((x.label || "?").trim().slice(0, 1).toUpperCase())}</span>`;
@@ -4180,7 +4181,7 @@ function drawOverview() {
 /* ============================================================ Home, the Editor page and the Library */
 /* The quick picks under the link on Home: three caption styles and three layouts, one tap each. They press the
    same buttons as More options, so both always agree and Make clips reads them the same way. */
-const QUICK_LAYOUT = {split: "Facecam top", gameplay: "Gameplay + cam", crop: "Fill screen", zoom: "Zoomed in", blur: "Blurred fill"};
+const QUICK_LAYOUT = {split: "Facecam top", gameplay: "Gameplay + cam", crop: "Fill screen", zoom: "Zoomed in", blur: "Blurred fill", podcast: "Podcast split"};
 function quickPicks() {
   const st = S.status.styles || {}, ly = S.status.layouts || {};
   const style = lsGet("ck_style") in st ? lsGet("ck_style") : "bounce", layout = lsGet("ck_layout") in ly ? lsGet("ck_layout") : "blur";
