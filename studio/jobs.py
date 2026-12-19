@@ -1253,20 +1253,58 @@ def _piece_again(job, clip):
     d = Path(job["dir"])
     want = max(0.0, clip["start"] - PAD)
     until = clip["end"] + PAD if not job.get("duration") else min(job["duration"], clip["end"] + PAD)
-    try:
-        piece = media.download_section(src["url"], d / "clips", f"{clip['id']}.src", want, until,
-                                       _src_height(job["options"], clip.get("layout")), exact=True)
-        meta = media.probe(piece)
-    except Exception as e:  # noqa: BLE001
-        raise RuntimeError(f"Could not fetch this part of the video: {safe.friendly(e, 250)}") from e
+    for i, wait in enumerate(PIECE_TRIES):         # tried as often as the first time round (From PeakCut upstream, MIT)
+        if wait and not _wait_unless_stopped(job, wait):
+            raise RuntimeError("Stopped.")
+        try:
+            piece = media.download_section(src["url"], d / "clips", f"{clip['id']}.src", want, until,
+                                           _src_height(job["options"], clip.get("layout")), exact=True)
+            meta = media.probe(piece)
+            break
+        except Exception as e:  # noqa: BLE001
+            if i == len(PIECE_TRIES) - 1 or job.get("stop"):
+                raise RuntimeError(f"Could not fetch this part of the video. {safe.friendly(e, 400)}") from e
+            media._yt_refused_until = 0.0          # the next try asks YouTube again
     clip.update(src=str(piece), src_offset=round(want, 2), src_end=round(want + meta["duration"], 2))
     clip["end"] = min(clip["end"], clip["src_end"])
     job.setdefault("width", meta["width"])
     job.setdefault("height", meta["height"])
 
 
+PIECE_TRIES = (0, 20, 60)   # seconds waited before each try at a clip's stretch
+
+
+def _wait_unless_stopped(job, secs) -> bool:
+    """Wait this long, unless Stop is pressed first. False if it was."""
+    end = time.time() + secs
+    while time.time() < end:
+        if job.get("stop"):
+            return False
+        time.sleep(min(1.0, max(0.0, end - time.time())))
+    return not job.get("stop")
+
+
 def _fetch_piece(job, clip, full_audio):
-    """Long videos: download just this clip's stretch and pin down exactly where it starts."""
+    """Long videos: download just this clip's stretch and pin down exactly where it starts. Tried a few times, a
+    little apart (YouTube now and then refuses one stretch, or every download for a few minutes). From PeakCut
+    upstream, MIT."""
+    before = clip.get("status")
+    if before == "error":                          # given up on already: nothing to try again
+        return _fetch_piece_once(job, clip, full_audio)
+    for i, wait in enumerate(PIECE_TRIES):
+        if wait and not _wait_unless_stopped(job, wait):
+            return
+        if i:                                      # the last try's error is cleared, the clip carries on as it was
+            clip["status"] = before
+            clip.pop("error", None)
+        _fetch_piece_once(job, clip, full_audio)
+        if clip.get("status") != "error":
+            return
+        if i < len(PIECE_TRIES) - 1:
+            media._yt_refused_until = 0.0          # the next try asks YouTube again
+
+
+def _fetch_piece_once(job, clip, full_audio):
     d = Path(job["dir"])
     o = job["options"]
     try:
@@ -1292,7 +1330,7 @@ def _fetch_piece(job, clip, full_audio):
         job.setdefault("width", meta["width"])
         job.setdefault("height", meta["height"])
     except Exception as e:  # noqa: BLE001
-        clip.update(status="error", error=f"Could not fetch this part of the video: {safe.friendly(e, 250)}")
+        clip.update(status="error", error=f"Could not fetch this part of the video. {safe.friendly(e, 400)}")
 
 
 BLOCK = 10 * 60         # long videos are transcribed and clipped one block at a time
