@@ -7,6 +7,7 @@ import queue
 import re
 import shutil
 import subprocess
+import tempfile
 import threading
 import zlib
 import time
@@ -877,7 +878,8 @@ def _render_one(job, clip, words):
                     note = (note + " " if note else "") + mnote
         except Exception:  # noqa: BLE001 - only a warning: never in the way of a clip
             pass
-        clip.update(out, layout_used=used, layout_note=note, status="done", version=clip.get("version", 0) + 1, error=None)
+        clip.update(out, layout_used=used, layout_note=note, status="done", version=clip.get("version", 0) + 1, error=None,
+                    touched_at=time.time())            # made (or made again): the full video's countdown starts from here
         clip.pop("made", None)
         post = {k: clip.get(k) for k in ("title", "description", "hashtags", "hook", "start", "end", "score")}
         (d / "clips" / f"{clip['id']}.json").write_text(json.dumps(post, indent=1), encoding="utf-8")
@@ -2398,7 +2400,7 @@ def _run_job(job):
              "Done, but that moment wasn't found" if o.get("find") else "Done, but nothing clip-worthy was found")
     if job.get("stop"):
         raise Stopped()                    # Stop was pressed during the last step: it stays stopped
-    _set(job, status="done", stage=stage, progress=1.0, took=round(time.time() - t0))
+    _set(job, status="done", stage=stage, progress=1.0, took=round(time.time() - t0), done_at=time.time())
     try:
         from . import notices
         name = job.get("title") or job["source"].get("name") or "your video"
@@ -2502,6 +2504,170 @@ def _pick_up_after_restart():
             save(j)
 
 
+# ---------------------------------------------------------------- full videos deleted after a set time (Settings, Storage)
+# Off unless the owner picks a time. Then, that long after a video's clips were last made, its full file is deleted;
+# each clip first gets its own part of the video (with PAD seconds either side), so it can still be re-trimmed and
+# made again. A video being made, a live recording, a video with no finished clips, or one whose clips are being
+# made or edited right now is never touched. (From PeakCut upstream, MIT, adapted.)
+KEEP_CHOICES = (0, 1, 3, 7, 30)          # days; 0: keep everything
+EXPIRE_EVERY = 3600                       # seconds between looks
+
+
+def _keep_file() -> Path:
+    return config.DATA_DIR / "keep_videos.json"
+
+
+def keep_days() -> int:
+    """How many days a full video is kept once its clips are made (0: for good)."""
+    try:
+        v = int(json.loads(_keep_file().read_text(encoding="utf-8")).get("days") or 0)
+        return v if v in KEEP_CHOICES else 0
+    except (OSError, ValueError, AttributeError, TypeError):
+        return 0
+
+
+def set_keep_days(days) -> int:
+    try:
+        v = int(days)
+    except (TypeError, ValueError):
+        raise ValueError("Pick one of the choices.")
+    if v not in KEEP_CHOICES:
+        raise ValueError("Pick one of the choices.")
+    _keep_file().write_text(json.dumps({"days": v}), encoding="utf-8")
+    return v
+
+
+def _source_files(job) -> list:
+    """The full video (downloaded or uploaded) in this video's own folder, if it is still there."""
+    d = Path(job["dir"])
+    found = {p for p in d.glob("source.*") if p.is_file()}
+    for key in (job.get("source_path"), (job.get("source") or {}).get("path")):
+        if key and Path(key).is_file() and Path(key).parent == d:
+            found.add(Path(key))
+    return sorted(p for p in found if p.suffix.lower() not in (".json", ".txt", ".jpg", ".png") and not p.name.endswith((".part", ".ytdl")))
+
+
+def gone_at(job, days=None):
+    """When this video's full file is deleted (seconds), or None when it isn't."""
+    days = keep_days() if days is None else days
+    if not days or job.get("kind") == "live" or job.get("status") != "done" or job.get("stop"):
+        return None
+    done = [c for c in job.get("clips", []) if c.get("status") == "done"]
+    if not done or not _source_files(job):
+        return None
+    if (job.get("source") or {}).get("type") != "url" and any(not m.get("clip") for m in job.get("moments") or []):
+        return None                       # an uploaded file with found moments still to pick: they'd have nothing to come from
+    base = float(job.get("done_at") or (float(job.get("created") or 0) + float(job.get("took") or 0)))
+    base = max([base] + [float(c.get("touched_at") or 0) for c in job.get("clips", [])])
+    return base + days * 86400
+
+
+def _audio_window(src: Path, a: float, b: float) -> np.ndarray:
+    """The sound of src from a to b seconds (16 kHz mono), decoded exactly from a."""
+    wav = Path(tempfile.mkdtemp(prefix="pkw")) / "w.wav"
+    try:
+        media.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{max(0.0, a):.3f}", "-t", f"{max(0.5, b - a):.3f}", "-i", str(src),
+                   "-vn", "-ac", "1", "-ar", "16000", "-af", "aresample=async=1:first_pts=0", "-c:a", "pcm_s16le", str(wav)],
+                  timeout=600)
+        return media.load_audio(wav)
+    finally:
+        shutil.rmtree(wav.parent, ignore_errors=True)
+
+
+def slim(job) -> int:
+    """Delete a finished video's full file, keeping what each clip needs: its own part of the video with PAD seconds
+    either side, so it can still be re-trimmed and made again. Bytes freed.
+
+    A clip's part is cut without re-encoding, which lands on a keyframe a little before the asked time; where it
+    really starts is found by matching its sound against the full video's sound around that time. If any clip's part
+    can't be made, the whole video is left alone."""
+    files = _source_files(job)
+    if not files or job.get("kind") == "live":
+        return 0
+    d = Path(job["dir"])
+    src = Path(job["source_path"]) if job.get("source_path") and Path(job["source_path"]).is_file() else files[0]
+    todo = [c for c in job.get("clips", []) if c.get("status") == "done" and not c.get("src")]
+    made = []
+    try:
+        for clip in todo:
+            want = max(0.0, clip["start"] - PAD)
+            until = clip["end"] + PAD if not job.get("duration") else min(float(job["duration"]), clip["end"] + PAD)
+            piece = d / "clips" / f"{clip['id']}.src{src.suffix.lower() or '.mp4'}"
+            media.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{want:.3f}", "-t", f"{until - want:.3f}", "-i", str(src),
+                       "-map", "0:v:0?", "-map", "0:a:0?", "-c", "copy", "-avoid_negative_ts", "make_zero", str(piece)], timeout=900)
+            made.append(piece)
+            meta = media.probe(piece)
+            if meta["duration"] < (clip["end"] - clip["start"]) * 0.9:
+                raise RuntimeError("the part kept came out too short")
+            wav = d / "clips" / f"{clip['id']}.slim.wav"
+            try:
+                media.extract_audio(piece, wav)
+                part = media.load_audio(wav)
+            finally:
+                wav.unlink(missing_ok=True)
+            w0 = max(0.0, want - 25)
+            around = _audio_window(src, w0, want + min(meta["duration"], 30) + 25)
+            off = w0 + media.find_offset(around, part, want - w0)
+            clip["_slim"] = (str(piece), round(off, 2), round(off + meta["duration"], 2))
+    except Exception:
+        for p in made:
+            p.unlink(missing_ok=True)
+        for c in todo:
+            c.pop("_slim", None)
+        raise
+    for c in todo:
+        piece, a, b = c.pop("_slim")
+        c.update(src=piece, src_offset=a, src_end=b)
+    freed = 0
+    for f in files:
+        try:
+            size = f.stat().st_size
+            f.unlink()
+            freed += size
+        except OSError:
+            pass
+    for f in list(d.glob("*.part")) + list(d.glob("*.ytdl")):
+        f.unlink(missing_ok=True)
+    job.pop("source_path", None)
+    (job.get("source") or {}).pop("path", None)
+    job["slimmed_at"] = time.time()
+    save(job)
+    return freed
+
+
+def expire_videos(now=None) -> int:
+    """Delete the full videos whose time is up (keeping each clip's part). How many."""
+    days = keep_days()
+    if not days:
+        return 0
+    now = now or time.time()
+    n = 0
+    for j in all_jobs():
+        job = _jobs.get(j["id"])
+        g = gone_at(job, days) if job else None
+        if g is None or g > now or job["id"] in _making or any(clip_busy(job, c) for c in job.get("clips", [])):
+            continue
+        token = ctx._uid.set(job["user"])
+        try:
+            if slim(job):
+                n += 1
+        except Exception:  # noqa: BLE001 - tried again at the next look
+            traceback.print_exc()
+        finally:
+            ctx._uid.reset(token)
+    return n
+
+
+def _expire_loop():
+    time.sleep(600)                       # not while the app is starting
+    while True:
+        try:
+            expire_videos()
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+        time.sleep(EXPIRE_EVERY)
+
+
 def start():
     load.start()
     load_all()
@@ -2510,3 +2676,4 @@ def start():
         threading.Thread(target=_worker, daemon=True).start()
     threading.Thread(target=_worker, args=(True,), daemon=True).start()   # re-making a single clip never waits behind whole videos
     threading.Thread(target=_live_worker, daemon=True).start()
+    threading.Thread(target=_expire_loop, daemon=True).start()

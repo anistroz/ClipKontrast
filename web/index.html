@@ -3717,7 +3717,8 @@ function jobHtml(j) {
   const busy = j.status === "queued" || j.status === "running";
   const who = !creatorId() && j.creator ? S.creators.find(c => c.id === j.creator)?.name : "";
   const meta = [who, j.uploader, j.duration ? fmt(j.duration) + " long" : "", j.clips.length ? j.clips.length + (j.clips.length === 1 ? " clip" : " clips") : "",
-                j.took ? "made in " + fmt(j.took) : "", j.kind === "live" ? "recording, " + j.stage.toLowerCase() : ""].filter(Boolean).map(esc).join(" · ");
+                j.took ? "made in " + fmt(j.took) : "", j.kind === "live" ? "recording, " + j.stage.toLowerCase() : "",
+                j.slimmed_at ? "full video deleted to save space, clips kept" : ""].filter(Boolean).map(esc).join(" · ");
   const pic = j.thumb ? `<img src="/media/${esc(j.id)}/thumb.jpg" alt="" loading="lazy">` : ic(j.source?.type === "file" ? "film" : "link");
   return `<div class="job-head"><div class="jt"><span class="jthumb">${pic}${j.duration ? `<span class="du">${fmt(j.duration)}</span>` : ""}</span><div style="min-width:0"><h3>${esc(j.title || j.source.name)}</h3><p class="sub">${meta}</p></div></div>
       <div class="row" style="flex-wrap:nowrap;gap:4px">${busy ? (j.stop ? (j.delete_when_stopped ? `<span class="sub">Deleting when stopped…</span>` : `<span class="sub">Stopping…</span><button class="btn sm icon ghost" data-act="deljob" data-j="${j.id}" title="Delete it as soon as it has stopped" aria-label="Delete this video when it has stopped">${ic("trash")}</button>`) : `<button class="btn sm" data-act="stopjob" data-j="${j.id}" title="Stop making this video. Clips already made stay.">${ic("stop")}Stop</button>`) : `
@@ -4568,6 +4569,11 @@ async function drawSettings() {
                 <p class="sub">The change happens the next time ClipKontrast starts, so nothing is moved while a video is being made.</p>
                 <div class="row"><button class="btn primary" data-act="storsave">Use this folder</button><button class="btn ghost" data-act="storchange">Cancel</button></div></div>`
             : `<div class="row" style="margin-top:16px"><button class="btn" data-act="storchange">Change folder</button></div>`}</section>`;
+      const KEEP_LABEL = d => d ? `${d} ${d === 1 ? "day" : "days"} after its clips are made` : "Never (keep everything)";
+      body.insertAdjacentHTML("beforeend", `<section class="set-sec"><h2>Delete full videos by themselves <span class="mo-new">NEW</span></h2>
+          <p class="help">Long videos and recordings take the most room. ClipKontrast can delete a video's full file some time after its clips are made. <b>Your clips are never deleted</b>, and each clip keeps its own part of the video, so you can still re-trim and re-make it.</p>
+          <label class="f" style="max-width:360px">Delete a full video<select id="keep_days">${(s.keep_choices || [0]).map(d => `<option value="${d}"${d === s.keep_days ? " selected" : ""}>${KEEP_LABEL(d)}</option>`).join("")}</select></label>
+          <p class="sub" style="margin-top:10px">A video still being made, a live recording, or a video with no clips yet is never deleted. Off until you choose a time.</p></section>`);
       if (S.status.accounts === false) {          // the app on someone's own computer: problems can report themselves
         let st = {}; try { st = await api("/api/settings"); } catch {}
         body.insertAdjacentHTML("beforeend", `<section class="set-sec"><h2>Help fix problems faster</h2>
@@ -4775,6 +4781,14 @@ document.addEventListener("change", async e => {
   if (t.hasAttribute("data-caption-toggle")) {
     if (t.id === "o_captions") t.dataset.overridden = "true";
     syncCaptionStyle(t);
+  }
+  if (t.id === "keep_days") {
+    const was = S.stor?.keep_days ?? 0, days = Number(t.value);
+    try {
+      await send("/api/storage/keep", {days}, "PUT"); if (S.stor) S.stor.keep_days = days;
+      toast(days ? `Full videos will be deleted ${days} ${days === 1 ? "day" : "days"} after their clips are made. Your clips stay.` : "Full videos are kept.", "ok");
+    } catch (err) { toast(err.message, "bad"); t.value = String(was); }
+    return;
   }
   if (t.id === "auto_reports") { try { await send("/api/settings", {auto_reports: t.checked}, "PUT"); toast(t.checked ? "Problems will be reported by themselves. Thank you!" : "Automatic reports are off.", "ok"); } catch (err) { toast(err.message, "bad"); t.checked = !t.checked; } return; }
   if (t.id === "ai_provider") { $("#ai_models").innerHTML = ""; if (S.ai && t.value !== S.ai.provider) { $("#ai_model").value = ""; $("#ai_base").value = ""; } return aiHints(); }

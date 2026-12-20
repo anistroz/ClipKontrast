@@ -2330,11 +2330,25 @@ def _on_this_computer(request: Request) -> bool:
     return not any(request.headers.get(h) for h in proxied)
 
 
+def _storage_info(request: Request) -> dict:
+    from . import storage
+    return {**storage.info(_on_this_computer(request)), "keep_days": jobs.keep_days(), "keep_choices": list(jobs.KEEP_CHOICES)}
+
+
 @app.get("/api/storage")
 def storage_get(request: Request):
-    from . import storage
     _admin(request)
-    return storage.info(_on_this_computer(request))
+    return _storage_info(request)
+
+
+@app.put("/api/storage/keep")
+def storage_keep(request: Request, body: dict = Body(...)):
+    """How long a full video is kept once its clips are made: {"days": 0 | 1 | 3 | 7 | 30} (0: for good)."""
+    _admin(request)
+    try:
+        return {"keep_days": jobs.set_keep_days(body.get("days"))}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.post("/api/storage/open")
@@ -2366,11 +2380,11 @@ def storage_put(request: Request, body: dict = Body(...)):
     try:
         if body.get("cancel"):
             storage.cancel_change()
-            return storage.info(_on_this_computer(request))
+            return _storage_info(request)
         storage.change(str(body.get("path") or ""), bool(body.get("move", True)))
     except ValueError as e:
         raise HTTPException(400, str(e))
-    return storage.info(_on_this_computer(request))
+    return _storage_info(request)
 
 
 @app.get("/api/apps")
