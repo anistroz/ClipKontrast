@@ -1034,6 +1034,28 @@ def link_preview(request: Request, url: str = ""):
         raise HTTPException(422, safe.link_reason(e))
 
 
+@app.get("/api/preview/frames")
+def link_frames(request: Request, url: str = ""):
+    """A link's length and small pictures from along it, for the strip in "Clip an exact moment". Without them the
+    dialog works as before, so a failure here is an empty answer. (From PeakCut upstream, MIT.)"""
+    u = _me(request)
+    if config.EARN_ONLY and not (u and u.is_admin):
+        raise HTTPException(404, "Not found")              # clip-making is off on an Earn-only website
+    url = url.strip()[:500]
+    if not media.site_allowed(url):
+        raise HTTPException(400, "Paste a full link to a YouTube, Twitch or Kick video.")
+    try:
+        auth.throttle(f"frames:{u.id}", 20, 60)
+    except auth.AuthError:
+        raise HTTPException(429, "Too many links at once. Wait a moment.")
+    try:
+        return _lookup(media.preview_frames, url)
+    except HTTPException:
+        raise
+    except Exception:  # noqa: BLE001 - no strip; the dialog still works
+        return {"duration": 0, "frames": []}
+
+
 @app.get("/api/frame")
 def link_frame(request: Request, url: str = "", at: float = 0.35, creator: str = "", t: float = -1):
     """A frame of a video link, to set the webcam and the game on before the clips are made, with where they were

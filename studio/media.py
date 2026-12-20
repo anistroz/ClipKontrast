@@ -194,9 +194,8 @@ _UNFIXABLE = re.compile(r"private video|members.only|join this channel|has been 
                         r"not available in your country|live event will begin|premieres in|unsupported url|is not a valid url", re.I)
 
 
-def info(url: str) -> dict:
-    """Title, channel and length, without downloading anything. If YouTube asks one of its apps to prove it isn't
-    a bot, the next is asked; YouTube is only taken as refusing when all of them were refused."""
+def _extract(url: str, process: bool = True) -> dict:
+    """yt-dlp's answer for a link, without downloading anything, asking YouTube's apps one after another."""
     clients = YT_CLIENTS if is_youtube(url) else [None]
     token = _defer.set(True)
     refused, other = 0, None
@@ -204,7 +203,7 @@ def info(url: str) -> dict:
         for n, client in enumerate(clients):
             try:
                 with _youtube_guard(url), _ydl(_with_client({}, client)) as ydl:
-                    i = ydl.extract_info(url, download=False)
+                    i = ydl.extract_info(url, download=False, **({} if process else {"process": False}))
                 break
             except YouTubeBlocked:
                 refused += 1
@@ -222,6 +221,13 @@ def info(url: str) -> dict:
                 raise
     finally:
         _defer.reset(token)
+    return i
+
+
+def info(url: str) -> dict:
+    """Title, channel and length, without downloading anything. If YouTube asks one of its apps to prove it isn't
+    a bot, the next is asked; YouTube is only taken as refusing when all of them were refused."""
+    i = _extract(url)
     return {"title": i.get("title") or "", "uploader": i.get("uploader") or i.get("channel") or "",
             "duration": float(i.get("duration") or 0), "is_live": bool(i.get("is_live")),
             "thumbnail": i.get("thumbnail") or "", "kind": i.get("_type") or "video",
@@ -334,6 +340,75 @@ def preview(url: str) -> dict:
     if len(_PREVIEWS) > 300:
         _PREVIEWS.pop(next(iter(_PREVIEWS)))
     _PREVIEWS[url] = out
+    return out
+
+
+_STRIPS: dict = {}
+STRIP_N = 14
+
+
+def preview_frames(url: str, n: int = STRIP_N) -> dict:
+    """A link's length and a few small pictures from along it, for the strip in "Clip an exact moment". The pictures
+    come from the site's own seek-bar previews (YouTube's storyboards), so nothing of the video is downloaded, and come
+    back inline, since the page may only load images from this site. A site without them gives no pictures. Cached.
+    (From PeakCut upstream, MIT, adapted: the pictures are cut out with Pillow.)"""
+    url = url.strip()
+    if url in _STRIPS:
+        return _STRIPS[url]
+    i = _extract(url, process=False)
+    dur = float(i.get("duration") or 0)
+    out = {"duration": dur, "frames": []}
+    boards = sorted((f for f in i.get("formats") or [] if f.get("format_note") == "storyboard"
+                     and f.get("fragments") and f.get("rows") and f.get("columns") and f.get("width") and f.get("height")),
+                    key=lambda f: f["width"])
+    sb = next((f for f in boards if f["width"] >= 120), boards[-1] if boards else None)
+    if sb and dur > 0:
+        import base64
+        import io
+        import urllib.request
+        from concurrent.futures import ThreadPoolExecutor
+        from PIL import Image
+        cols, rows = int(sb["columns"]), int(sb["rows"])
+        per, frags, w, h = cols * rows, sb["fragments"], int(sb["width"]), int(sb["height"])
+        step = float(frags[0].get("duration") or dur / len(frags)) / per        # seconds one small picture stands for
+        want = []
+        for k in range(n):
+            at = int((k + 0.5) * dur / n / max(step, 0.001))
+            fi = min(len(frags) - 1, at // per)
+            want.append((fi, min(per - 1, at - fi * per)))
+
+        def get(fi):
+            u = str(frags[fi].get("url") or "")
+            if not u.startswith("https://"):
+                return fi, b""
+            try:
+                req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+                with urllib.request.urlopen(req, timeout=8) as r:
+                    return fi, r.read(4_000_000)
+            except Exception:  # noqa: BLE001
+                return fi, b""
+        with ThreadPoolExecutor(6) as ex:
+            sheets = dict(ex.map(get, sorted({fi for fi, _ in want})))
+        opened = {}
+        for fi, c in want:
+            try:
+                if fi not in opened:
+                    im = Image.open(io.BytesIO(sheets.get(fi) or b""))
+                    if im.width > 8000 or im.height > 8000:           # not a seek-bar sheet: nothing taken from it
+                        raise ValueError("too big")
+                    opened[fi] = im.convert("RGB")
+                x, y = c % cols * w, c // cols * h
+                buf = io.BytesIO()
+                opened[fi].crop((x, y, x + w, y + h)).save(buf, "JPEG", quality=70)
+                out["frames"].append("data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode())
+            except Exception:  # noqa: BLE001 - one picture less on the strip
+                pass
+        if len(out["frames"]) < n // 2:                               # a strip with holes says nothing: none at all
+            out["frames"] = []
+    if len(_STRIPS) > 60:
+        _STRIPS.pop(next(iter(_STRIPS)))
+    if dur:
+        _STRIPS[url] = out
     return out
 
 

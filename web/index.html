@@ -853,6 +853,11 @@ a.lnk{color:var(--brand-ink);text-decoration:none;font-weight:600}
 .mo-prev iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .mo-shots{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px}
 .mo-shots figure{margin:0}
+.mo-strip{position:relative;display:flex;height:52px;border-radius:9px;overflow:hidden;margin:6px 0 -4px;background:#120d0b;pointer-events:none}
+.mo-strip img{flex:1;min-width:0;height:100%;object-fit:cover;display:block;border-right:1px solid #000}
+.mo-strip .dim{position:absolute;top:0;bottom:0;background:rgba(10,7,6,.62)}
+.mo-strip .sel{position:absolute;top:0;bottom:0;min-width:3px;border:2px solid var(--brand);border-radius:6px;box-shadow:0 0 0 1px #000 inset;box-sizing:border-box}
+.mo-new{display:inline-block;font:700 9.5px/1 Inter,system-ui,sans-serif;letter-spacing:.04em;color:#000;background:var(--brand);padding:3px 6px;border-radius:999px;margin-left:6px;vertical-align:2px}
 .mo-shot{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#111;display:grid;place-items:center;color:#aaa;font-size:12.5px}
 .mo-shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .mo-shot.busy::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.35)}
@@ -3015,11 +3020,12 @@ function openMoment(kind, id) {
   let exact = item.range ? item.range.exact : true;
   const title = kind === "link" ? item.info?.title : item.file?.name;
   d.innerHTML = `<div class="dlg mo"><h2>Clip an exact moment</h2>
-    <p class="help">${esc(title || "")} · ${hms(dur)} long. Drag the two handles, or type the times (like <b>1:02:30</b>). Use the small buttons to move a second at a time.</p>
+    <p class="help">${esc(title || "")} · ${hms(dur)} long. Drag the two handles, or type the times (like <b>1:02:30</b>). Use the small buttons to move a second at a time.<span id="moStripNote" hidden> <span class="mo-new">NEW</span> The strip shows pictures from along the video, so you can see where things happen.</span></p>
     <div class="mo-shots">
       <figure><div class="mo-shot" id="moShotA">Loading the picture…</div><figcaption><span>Start</span><b id="moCapA"></b></figcaption></figure>
       <figure><div class="mo-shot" id="moShotB">Loading the picture…</div><figcaption><span>End</span><b id="moCapB"></b></figcaption></figure></div>
     ${yid ? `<div class="mo-yt"><a class="btn sm" id="moYT" target="_blank" rel="noopener" href="#">${ic("play")}Watch on YouTube from the start</a></div>` : ""}
+    <div class="mo-strip" id="moStrip" hidden aria-hidden="true"></div>
     <div class="dual"><div class="track"></div><div class="fill" id="moFill"></div>
       <input type="range" id="moA" min="0" max="${dur}" step="1" aria-label="Start">
       <input type="range" id="moB" min="0" max="${dur}" step="1" aria-label="End"></div>
@@ -3082,6 +3088,34 @@ function openMoment(kind, id) {
     if ($("#moLen")) $("#moLen").innerHTML = `Clip length: <b>${hms(Math.max(0, len))}</b>${exact ? "" : " to choose from"}`;
     return !err;
   };
+  // the strip: small pictures from along the video, the part picked outlined (from PeakCut upstream, MIT)
+  const strip = $("#moStrip");
+  const stripMark = (a, b) => {
+    if (strip.hidden) return;
+    strip.querySelector(".dim.l").style.width = a + "%"; strip.querySelector(".dim.r").style.left = b + "%";
+    const sel = strip.querySelector(".sel"); sel.style.left = a + "%"; sel.style.width = (b - a) + "%";
+  };
+  const stripShow = frames => {
+    if (!frames?.length || !strip.isConnected) return;
+    strip.innerHTML = frames.map(f => `<img src="${esc(f)}" alt="" draggable="false">`).join("") +
+      `<div class="dim l" style="left:0"></div><div class="dim r" style="right:0"></div><div class="sel"></div>`;
+    strip.hidden = false; $("#moStripNote").hidden = false;
+    const a = dur ? Math.min(st, en) / dur * 100 : 0, b = dur ? Math.max(st, en) / dur * 100 : 0;
+    stripMark(a, b);
+  };
+  (async () => {
+    if (item.strip) return stripShow(item.strip);
+    if (kind === "link") {
+      const r = await api("/api/preview/frames?url=" + encodeURIComponent(item.url)).catch(() => null);
+      if (r?.frames?.length) { item.strip = r.frames; stripShow(r.frames); }
+    } else if (item.src && dur) {        // a file on this computer: read in the browser, one picture after another
+      const got = [];
+      for (let k = 0; k < 14 && strip.isConnected && d.open; k++) {
+        try { got.push((await fileFrame(item.src, 0, (k + 0.5) * dur / 14)).image); } catch { return; }
+      }
+      if (got.length === 14) { item.strip = got; stripShow(got); }
+    }
+  })();
   const fa = $("#moFa"), fb = $("#moFb");
   let f0 = 0, f1 = dur;
   const zoom = () => {                                      // the fine slider: 5 minutes either side of the moment
@@ -3100,6 +3134,7 @@ function openMoment(kind, id) {
     sa.classList.remove("bad"); sb.classList.remove("bad");
     const fill = $("#moFill"), a = dur ? Math.min(st, en) / dur * 100 : 0, b = dur ? Math.max(st, en) / dur * 100 : 0;
     fill.style.left = a + "%"; fill.style.width = (b - a) + "%";
+    stripMark(a, b);
     check();
   };
   ia.addEventListener("input", () => { st = +ia.value; if (st >= en) { en = Math.min(dur, st + (exact ? 30 : 300)); } show(); });
