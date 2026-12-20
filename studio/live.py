@@ -129,6 +129,8 @@ class Session:
         self.finished = False         # everything is wrapped up
         self.end_note = "Stream ended"
         self.user_stopped = False     # Stop pressed: wrap up at once, no last AI check
+        self.ai_paused = False        # Pause AI: no AI calls at all; the recording and clips asked for by hand go on
+        self.paused_at = None         # the stream second Pause AI was pressed at
         self.proc = None
         self.pending = bytearray()    # audio received but not yet transcribed
         self.clock_fix = 0.0          # how far the video-piece clock is behind the audio clock, last measured
@@ -216,7 +218,7 @@ class Session:
         one where there is no webcam at all and the game has panels of its own, is told
         apart from a real camera by what moves: a person sits still, the game does not."""
         try:
-            box = facecam.detect(src, ask=brain.look_for_facecam)
+            box = facecam.detect(src, ask=None if self.ai_paused else brain.look_for_facecam)   # paused: measured only
         except Exception:  # noqa: BLE001 - a missing facecam is not a failure
             return None
         if not box or box.get("conf") != "high":
@@ -249,6 +251,27 @@ class Session:
         m = re.match(r"^https?://(?:www\.)?twitch\.tv/([A-Za-z0-9_]+)", self.job["source"]["url"])
         if m:
             threading.Thread(target=ctx.bind(self._chat), args=(m.group(1).lower(),), daemon=True).start()
+
+    def set_ai_paused(self, on: bool):
+        """Pause AI, or carry on. While paused nothing is sent to the AI: no checks, no Careful-mode batches, and a
+        clip asked for by hand is made without an AI heading. Carrying on starts the AI's schedule again from now, so
+        the paused stretch is never sent in one go. A check already running when Pause was pressed may still finish.
+        (From PeakCut upstream, MIT, adapted.)"""
+        with self.lock:
+            on = bool(on)
+            if on == self.ai_paused:
+                return
+            self.ai_paused = on
+            self.spike = self.said = None
+            if on:
+                self.paused_at = round(self.t_done)
+            else:
+                self.paused_at = None
+                self.last_check = self.t_done          # the next scheduled check is a full interval from now
+                self.review_end = self.t_done          # Careful mode: the next batch starts now
+                self.review_pick, self.review_tries, self.review_pics, self.review_after = None, 0, {}, 0.0
+                self.review_gen += 1
+        self._publish()
 
     def stop(self, note="Stopped by you"):
         """Instant for the user: the card and the creator show as stopped straight away. Clips already being made
@@ -586,6 +609,8 @@ class Session:
         if len(recent) >= st["live_per_hour"] and not must:
             self.skipped += 1
             return self._verdict(verdict, f"Skipped: {st['live_per_hour']} clips this hour already")
+        if self.ai_paused:
+            return self._verdict(verdict, "Paused")
         usage.set_context(self.job["creator"], self.job["title"] or "Live stream")
         title, up = self.job["title"], self.job["uploader"]
         try:
@@ -603,6 +628,8 @@ class Session:
         verdict["transcript"] = max((c["score"] for c in cands), default=0)
         if not keep:
             return self._verdict(verdict, "Words judge: nothing clip-worthy")
+        if self.ai_paused:                 # Pause AI pressed while the words were judged: the second judge isn't asked
+            return self._verdict(verdict, "Paused: the AI was paused before this check finished")
         z = brain.loud_zscore(np.array(self.db, dtype=np.float32))
         lo, hi = int(ws), int(now) + 1
         people = self.chat_people()
@@ -666,7 +693,9 @@ class Session:
 
     def _review_left(self) -> bool:
         """Whether a buffered review still has enough unreviewed stream for one more batch."""
-        return bool(self.settings.get("live_review")) and self.t_done - self.review_end >= self.settings["min_len"]
+        # paused: nothing more will be looked at, so a stream that ends while paused still finishes
+        return (not self.ai_paused and bool(self.settings.get("live_review"))
+                and self.t_done - self.review_end >= self.settings["min_len"])
 
     def _review_done(self, end, start=None, clip=False, why=""):
         if start is not None:
@@ -677,8 +706,8 @@ class Session:
         self.review_pics = {}
 
     def _review_dropped(self, gen) -> bool:
-        """Stop was pressed, or the review was turned off, since this check began: it goes no further."""
-        return self.user_stopped or not self.settings.get("live_review") or gen != self.review_gen
+        """Stop or Pause AI was pressed, or the review was turned off, since this check began: it goes no further."""
+        return self.user_stopped or self.ai_paused or not self.settings.get("live_review") or gen != self.review_gen
 
     def _review_check(self, start, end):
         """Look over one batch (pictures and words), then look closely at the one moment picked. A clip is made
@@ -810,9 +839,14 @@ class Session:
             text = " ".join(w["w"] for w in self.words if req["start"] <= w["s"] <= req["end"])
             usage.set_context(self.job["creator"], self.job["title"] or "Live stream")
             try:
+                if self.ai_paused:                 # Pause AI: the clip is made, without asking the AI for a heading
+                    raise _Paused()
                 c = brain.describe(text, self.job["title"], self.job["uploader"], game=self._game(),
                                    timeout=config.LIVE_AI_TIMEOUT)
                 c.pop("_by", None)
+            except _Paused:
+                c = {"score": 0, "category": "other", "hook": "", "title": self.job["title"],
+                     "description": "", "hashtags": [], "highlight_words": []}
             except Exception as e:  # noqa: BLE001
                 # Someone asked for this clip by hand. A slow or broken AI costs it its hook, not the clip.
                 self.job["ai"]["last_error"] = str(e)[-200:]
@@ -991,7 +1025,8 @@ class Session:
                       "every_min": int(self.settings.get("ai_every_min", 3)) or 3,
                       "review": self._review_state(),
                       "auto": None,
-                      "pending_clips": len(self.manual)})
+                      "pending_clips": len(self.manual),
+                      "ai_paused": self.ai_paused, "paused_at": self.paused_at})
         jobs.save(self.job)
 
     def _review_state(self):
@@ -1029,8 +1064,10 @@ class Session:
                     self.review_end = self.t_done      # turned on mid-stream, the first batch starts from there
                     self.review_pick, self.review_tries, self.review_pics = None, 0, {}
                     self.review_gen += 1
+                if self.ai_paused:                     # nothing waits to be sent when the AI carries on
+                    self.spike = self.said = None
                 sp, said = self.spike, self.said
-                if self.user_stopped:
+                if self.user_stopped or self.ai_paused:
                     pass
                 elif reviewing:
                     self._review_step(busy)
@@ -1074,6 +1111,10 @@ class Session:
             SESSIONS.pop(self.job["id"], None)
 
         jobs.submit_live(cleanup)
+
+
+class _Paused(Exception):
+    """Pause AI is on: the AI is not asked."""
 
 
 def _clip_span(clip, src_offset, src_end):

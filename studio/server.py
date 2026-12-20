@@ -2145,6 +2145,19 @@ def stop_live(jid: str):
     return {"ok": True}
 
 
+@app.post("/api/live/{jid}/ai")
+def pause_live_ai(jid: str, body: dict = Body(...)):
+    """Pause AI on a recording, or carry on: {"paused": true|false}. The recording goes on either way."""
+    s = live.mine(jid)
+    if not s or s.ended:
+        raise HTTPException(404, "This recording has already ended")
+    paused = body.get("paused")
+    if not isinstance(paused, bool):
+        raise HTTPException(400, "Say whether the AI is paused (true or false).")
+    s.set_ai_paused(paused)
+    return {"ok": True, "ai_paused": s.ai_paused}
+
+
 @app.post("/api/live/{jid}/clip")
 def clip_now(jid: str, body: dict = Body(...)):
     _pro("live")

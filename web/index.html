@@ -1627,6 +1627,10 @@ body.pro-free #ed :is([data-e="hype"],[data-addtr],[data-addsfx],[data-libadd],[
 .rn-empty{border:1px dashed var(--line-2);border-radius:14px;padding:18px;color:var(--dim);font-size:13.5px}
 .rn-sk{aspect-ratio:16/13;border-radius:14px;background:linear-gradient(90deg,var(--card),var(--muted),var(--card));background-size:200% 100%;animation:sk 1.2s infinite linear}
 @keyframes sk{to{background-position:-200% 0}}
+/* Pause AI (live): the recording goes on, the AI is not asked */
+.ai-paused{display:flex;align-items:center;gap:10px;margin:12px 0 2px;padding:10px 14px;border-radius:12px;background:rgba(255,196,0,.09);border:1px solid rgba(255,196,0,.35);color:var(--text);font-size:13.5px}
+.ai-paused svg{width:18px;height:18px;flex:none;fill:#FFC400}.ai-paused b{color:#FFC400}
+.pill.paused{background:rgba(255,196,0,.14);color:#FFC400}
 /* Careful mode (live): a streamer's settings, and the batches on the recording card */
 .cm-modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 18px}
 @media (max-width:900px){.cm-modes{grid-template-columns:1fr}}
@@ -3688,20 +3692,22 @@ function reviewLine(R) {
 function liveHtml(j) {
   const L = j.live || {elapsed:0, lines:[], level:[], chat:null, checks:0, buffer_sec:0, pending_clips:0};
   return `<div class="livecard">
-    <div class="lc-head"><div class="lc-title"><span class="pill live"><span class="dot"></span>Live</span>
+    <div class="lc-head"><div class="lc-title"><span class="pill live"><span class="dot"></span>Live</span>${L.ai_paused ? ` <span class="pill paused">AI paused</span>` : ""}
         <h3>${esc(j.title || j.source.name)}</h3><p class="sub">${esc(j.uploader)}${j.uploader ? " · " : ""}${esc(j.stage)}</p></div>
       <div class="lc-acts">${(L.elapsed || 0) < 5 ? `<span class="sub" style="align-self:center">Clipping opens once the recording starts</span>`
           : `<button class="btn primary" data-act="clipnow" data-j="${j.id}" data-s="30">${ic("scissors")}Clip last 30s</button>
         <button class="btn" data-act="clipnow" data-j="${j.id}" data-s="60">Last 60s</button>`}
+        <button class="btn" data-act="liveai" data-j="${j.id}" data-p="${L.ai_paused ? 0 : 1}">${ic(L.ai_paused ? "play" : "pause")}${L.ai_paused ? "Resume AI" : "Pause AI"}</button>
         <button class="btn danger" data-act="stoplive" data-j="${j.id}">${ic("stop")}Stop</button></div></div>
+    ${L.ai_paused ? `<div class="ai-paused">${ic("pause")}<span><b>The AI is paused.</b> The stream is still being recorded and kept in the buffer, and Clip last 30s still works. No AI calls are made until you press Resume AI.</span></div>` : ""}
     <div class="stats"><div class="stat"><b>${fmt(L.elapsed)}</b><span>Recorded</span></div><div class="stat"><b>${Math.round(L.buffer_sec / 60)} min</b><span>Kept in buffer</span></div>
-      ${L.review ? `<div class="stat"><b>${L.review.looking ? "Looking…" : fmt(L.review.next_in)}</b><span>Careful mode · next look in</span></div>` : `<div class="stat">${everyPick(j.creator, L.every_min ?? 3)}<span>${L.every_min === 0 ? (L.auto?.warming ? "AI checks: learning the stream" : L.auto?.waiting ? "AI checks: jump spotted, checking soon" : `AI checks on jumps · ${L.auto?.spikes || 0} so far`) : "AI checks every"}</span></div>`}
+      ${L.ai_paused ? `<div class="stat"><b>Paused</b><span>AI checks · since ${fmt(L.paused_at || 0)}</span></div>` : L.review ? `<div class="stat"><b>${L.review.looking ? "Looking…" : fmt(L.review.next_in)}</b><span>Careful mode · next look in</span></div>` : `<div class="stat">${everyPick(j.creator, L.every_min ?? 3)}<span>${L.every_min === 0 ? (L.auto?.warming ? "AI checks: learning the stream" : L.auto?.waiting ? "AI checks: jump spotted, checking soon" : `AI checks on jumps · ${L.auto?.spikes || 0} so far`) : "AI checks every"}</span></div>`}
       <div class="stat"><b>${L.checks}</b><span>AI calls${L.skipped ? ` · ${L.skipped} skipped` : ""}${L.rejected ? ` · ${L.rejected} turned down` : ""}</span></div><div class="stat"><b>${j.clips.length}</b><span>Clips so far</span></div>
       ${L.pending_clips ? `<div class="stat"><b>${L.pending_clips}</b><span>Hand clip being prepared</span></div>` : ""}</div>
     ${L.review ? reviewLine(L.review) : ""}<div class="meters">
       <div class="meter"><h4>Loudness, last minute</h4>${spark(L.level, "", -55, -8)}</div>
       ${L.chat ? `<div class="meter"><h4>Chat messages per second</h4>${spark(L.chat, "chat", 0, Math.max(4, ...L.chat))}</div>` : ""}
-      <div class="meter"><h4>Latest AI decisions</h4><div class="said" style="justify-content:flex-start;color:var(--text)">${(L.verdicts || []).length ? L.verdicts.slice(0, 4).map(v => `<div>${fmt(v.t)} · ${v.transcript != null ? "words " + v.transcript : ""}${v.reaction != null ? " · reaction " + v.reaction : ""} · <span class="sub">${esc(v.result)}</span></div>`).join("") : "<div class='sub'>First check soon…</div>"}</div></div>
+      <div class="meter"><h4>Latest AI decisions</h4><div class="said" style="justify-content:flex-start;color:var(--text)">${L.ai_paused ? `<div>Paused at ${fmt(L.paused_at || 0)}</div>` : ""}${(L.verdicts || []).length ? L.verdicts.slice(0, 4).map(v => `<div>${fmt(v.t)} · ${v.transcript != null ? "words " + v.transcript : ""}${v.reaction != null ? " · reaction " + v.reaction : ""} · <span class="sub">${esc(v.result)}</span></div>`).join("") : L.ai_paused ? "" : "<div class='sub'>First check soon…</div>"}</div></div>
       <div class="meter"><h4>What was just said</h4><div class="said">${L.lines.length ? L.lines.map(t => `<div>${esc(t)}</div>`).join("") : "<div>Listening…</div>"}</div></div>
     </div>${j.error ? `<div class="err">${esc(j.error)}</div>` : ""}</div>
     ${j.clips.length ? `<div class="grid" style="margin-bottom:28px">${[...j.clips].reverse().map(c => clipHtml(j, c)).join("")}</div>` : ""}`;
@@ -5024,6 +5030,13 @@ document.addEventListener("click", async e => {
       S.creators.forEach(c => { if (c.live_job === d.j) c.live_job = null; }); render();
       toast("Recording stopped. Clips already made are kept.", "ok");
       api(`/api/live/${d.j}/stop`, {method:"POST"}).catch(e => toast(e.message, "bad")).finally(tick); return;
+    }
+    if (a === "liveai") {                    // Pause AI / Resume AI: the recording goes on either way
+      const paused = d.p === "1", j = jobOf(d.j);
+      await send(`/api/live/${d.j}/ai`, {paused});
+      if (j?.live) { j.live.ai_paused = paused; if (paused) j.live.paused_at = j.live.elapsed; render(); }
+      toast(paused ? "AI paused. The recording goes on, and Clip last 30s still works." : "AI on again. Its next check is from now.", "ok");
+      return tick();
     }
     if (a === "clipnow") { await send(`/api/live/${d.j}/clip`, {seconds:Number(d.s)}); return toast(`Clipping the last ${d.s} seconds…`, "ok"); }
     if (a === "resendverify") {
