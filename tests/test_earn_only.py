@@ -43,9 +43,9 @@ try:
     hp, ep = c.get("/").text, c.get("/earn").text
     first = lambda t: t[:t.index('<section id="me"')].count("<h1")          # the signed-in greeting further down is built only for them
     check("the home page opens on the reel editor, with the whole Earn page under it",
-          ("Drop a raw video." in hp, 'id="earn"' in hp, "Paid clipping campaigns are open" in hp, 'id="campaigns"' in hp, first(hp), hp.count("reelv-wine.mp4"), "{{" in hp.split("<main>")[1][:9000]), (True, True, True, True, 1, 2, False))
+          ('<div class="hh">' in hp and "Drop a raw video." in hp, 'id="earn"' in hp, "Paid clipping campaigns are open" in hp, 'id="campaigns"' in hp, first(hp), hp.count("reelv-wine.mp4"), "{{" in hp.split("<main>")[1][:9000]), (True, True, True, True, 1, 2, False))
     check("...which says its example people are AI-made", "AI-made" in hp.split('id="earn"')[0], True)
-    check("...and /earn is the Earn page as before", ("Earn with ClipKontrast" in ep, "Drop a raw video." in ep, first(ep), 'rel="canonical" href="/earn"' in ep, 'rel="canonical" href="/"' in hp), (True, False, 1, True, True))
+    check("...and /earn is the Earn page as before", ("Earn with ClipKontrast" in ep, '<div class="hh">' in ep, first(ep), 'rel="canonical" href="/earn"' in ep, 'rel="canonical" href="/"' in hp), (True, False, 1, True, True))
     r1 = c.get("/")
     check("...kept by the browser until it changes", c.get("/", headers={"If-None-Match": r1.headers["etag"]}).status_code, 304)
     lp = c.get("/clip-maker").text

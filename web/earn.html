@@ -296,6 +296,15 @@ body.signed #me{padding-top:40px}
 /* header cards for an active clipper */
 .mh-alert{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:24px;padding:14px 16px;border-radius:16px;border:1px solid rgba(198,244,50,.45);background:rgba(198,244,50,.08)}
 .mh-alert b{color:#fff;font-size:15.5px}.mh-alert span{color:var(--frame-dim);font-size:14px;flex:1;min-width:220px}.mh-alert .btn{flex:none}
+#nav.more nav a[href="#faq"]{display:none}
+.rn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:stretch;margin-top:22px;border-radius:22px;background:#F1F2EC;color:#14160F;position:relative;overflow:hidden;height:212px}
+.rn-t{padding:20px 12px 20px 26px;display:flex;flex-direction:column;justify-content:center;min-width:0}.rn-t em{align-self:flex-start;font-style:normal;font-size:12px;font-weight:700;background:var(--brand);color:var(--ink);padding:3px 9px;border-radius:99px}
+.rn-t h3{font-size:clamp(21px,2.1vw,27px);line-height:1.12;letter-spacing:-.035em;font-weight:700;margin:10px 0 5px;color:#14160F;text-wrap:balance}.rn-t p{font-size:14px;color:#55584C;margin:0}
+.rn-b{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.rn-b .btn{height:42px}.rn-b .btn.primary{background:#14160F;border-color:#14160F;color:#fff}.rn-b .btn.primary:hover{background:#2B2F20;border-color:#2B2F20}.rn-b .btn:not(.primary){background:transparent;border-color:#CDD0C2;color:#14160F}
+.rn-v{display:flex;gap:9px;padding:0 56px 0 8px;min-width:0;align-items:center;justify-content:flex-end;text-decoration:none}.rn-v video{flex:none;width:101px;height:180px;object-fit:cover;border-radius:13px;background:#23261C;display:block;transform:translateY(-7px)}.rn-v video:nth-child(even){transform:translateY(7px)}
+@media (min-width:861px) and (max-width:1180px){.rn-v video:nth-child(n+5){display:none}}
+.rn-x{position:absolute;right:10px;top:10px;width:34px;height:34px;border:0;border-radius:11px;background:#fff;color:#14160F;font-size:20px;line-height:1;cursor:pointer}.rn-x:hover{background:#E4E6DA}
+@media (max-width:860px){.rn{grid-template-columns:1fr;height:auto}.rn-t{padding:20px 20px 16px}.rn-t h3{max-width:260px}.rn-v{padding:4px 20px 26px;justify-content:flex-start}.rn-v video{flex:1 1 0;width:auto;min-width:0;max-width:110px;height:auto;aspect-ratio:9/16}.rn-v video:nth-child(n+5){display:none}}
 .mh-wk{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:22px}
 .mh-c{border-radius:20px;padding:20px;background:var(--frame-2);border:1px solid var(--frame-line);min-width:0}
 .mh-c small{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--frame-dim)}
@@ -417,7 +426,7 @@ body.signed #me{padding-top:40px}
 .kpi b{display:block;font-size:30px;letter-spacing:-.04em;font-weight:700;color:var(--ink);margin-top:4px;line-height:1.1}
 .kpi.hi{background:var(--frame);border-color:var(--frame)}.kpi.hi span{color:var(--frame-dim)}.kpi.hi b{color:var(--brand)}
 .kpi small{font-size:12px;color:var(--faint)}
-.tabs{display:flex;gap:4px;margin-top:28px;border-bottom:1px solid var(--line-2);overflow-x:auto}
+.tabs{display:flex;gap:4px;margin-top:28px;border-bottom:1px solid var(--line-2);overflow:auto hidden;scrollbar-width:none}
 .tabs button{border:0;background:transparent;padding:12px 14px;font-weight:600;font-size:15px;color:var(--dim);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:color .15s ease}
 .tabs button:hover{color:var(--text)}
 .tabs button.on{color:var(--ink);border-color:var(--ink)}
@@ -1572,7 +1581,7 @@ function drawDash() {
     body = `<div class="note info"><span><b>Global campaigns open soon.</b> When one opens, join it and send your clip links here. Until then, add your account handles under <b>Your accounts</b> and practise with the free clip maker.</span><button class="btn sm dark" data-act="tab" data-t="profile">Add your accounts</button></div>`;
   } else if (S.tab === "submit") {
     body = !p.complete ? `<div class="note warn"><span>Set up your payout profile first: UPI ID, WhatsApp number and at least one account handle. Clips are matched to these handles.</span><button class="btn sm dark" data-act="tab" data-t="profile">Set it up</button></div>`
-      : !joinedOpen.length ? `<div class="note info"><span>${openNotJoined.length ? "Join a campaign first. Open one below and press Join." : (S.data.campaigns.some(c => c.state === "soon" || c.state === "starts") ? "Campaigns are coming soon. Fill in your payout profile now so you can join the moment one opens. " : "") + "No campaign is open right now. You'll see it here the moment one starts."}</span>${openNotJoined.length ? `<button class="btn sm dark" data-open="${esc(openNotJoined[0].slug)}">See ${esc(openNotJoined[0].title)}</button>` : ""}</div>`
+      : !joinedOpen.length ? `<div class="note info"><span>${openNotJoined.length ? "Join a campaign first. Open one below and press Join." : (S.data.campaigns.some(c => c.state === "soon" || c.state === "starts") ? "Campaigns are coming soon. Fill in your payout profile now so you can join the moment one opens. " : "") + "No campaign is open right now. You'll see it here the moment one starts. Until then, make a reel for your own page."}</span>${openNotJoined.length ? `<button class="btn sm dark" data-open="${esc(openNotJoined[0].slug)}">See ${esc(openNotJoined[0].title)}</button>` : `<a class="btn sm dark" href="${esc(S.data.earn_only ? S.data.download_url : "/app")}"${S.data.earn_only ? " data-openapp" : ""}>Make a reel</a>`}</div>`
       : `<div class="grid2"><form id="subForm" autocomplete="off">
           <div class="field"><label>Campaign</label><select name="campaign">${joinedOpen.map(c => `<option value="${esc(c.id)}" ${S.submitFor === c.id ? "selected" : ""}>${esc(c.title)} · ${inr2(c.rate_per_1k)}/1K</option>`).join("")}</select></div>
           <div id="subNotice">${subNotice((joinedOpen.find(c => c.id === S.submitFor) || joinedOpen[0]).notice)}</div>
@@ -1685,6 +1694,35 @@ function nextStep(joinedOpen, openNotJoined) {
   if (!joinedOpen.length && openNotJoined.length) return {urgent: true, html: `<b>${esc(openNotJoined[0].title)} is live.</b><span>${inr2(openNotJoined[0].rate_per_1k)} per 1,000 views${openNotJoined[0].remaining ? ` · ${inr(openNotJoined[0].remaining)} left to earn` : ""}. Clips posted early earn the most.</span>${joinBtn(openNotJoined[0])}`};
   return null;
 }
+// The reel editor, shown to people who already have an account (they never see the home page's first screen). Closing it leaves
+// the Reels link in the top bar. It is one element, kept between redraws, so the videos don't start over.
+let REELS = null;
+function reelNews() {
+  let shut = false; try { shut = localStorage.getItem("ck_reels_shut") === "1"; } catch {}
+  if (shut) return null;
+  if (REELS) return REELS;
+  const app = S.data.earn_only ? S.data.download_url : "/app";
+  REELS = document.createElement("div"); REELS.className = "rn"; REELS.id = "reelNews";
+  REELS.innerHTML = `<div class="rn-t"><em>New</em><h3>Drop a raw video. Get back an edited reel.</h3><p>12 styles, free on your computer. Example people are AI-made.</p>
+      <div class="rn-b"><a class="btn primary" href="${esc(app)}"${S.data.earn_only ? " data-openapp" : ""}>Make a reel</a><a class="btn" href="/clip-maker#styles">See the styles</a></div></div>
+    <a class="rn-v" href="/clip-maker" aria-label="See the reel editor">${["collage", "spiral", "redline", "wine", "cobalt"].map(n => `<video muted loop playsinline preload="none" poster="/brand/reelv-${n}.webp" data-src="/brand/reelv-${n}.mp4"></video>`).join("")}</a>
+    <button class="rn-x" type="button" data-act="reelsx" aria-label="Close">×</button>`;
+  const vs = [...REELS.querySelectorAll("video")]; vs.forEach(v => { v.muted = true; });
+  if (!matchMedia("(prefers-reduced-motion:reduce)").matches && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver(es => es.forEach(({target: v, isIntersecting: on}) => {
+      if (!on) return v.pause();
+      if (!v.src) { v.onloadedmetadata = () => { v.currentTime = (.3 + vs.indexOf(v) * .618) % 1 * v.duration; }; v.src = v.dataset.src; }
+      v.play().catch(() => {});
+    }));
+    vs.forEach(v => io.observe(v));
+  }
+  return REELS;
+}
+document.addEventListener("click", e => {
+  if (!e.target.closest('[data-act="reelsx"]')) return;
+  try { localStorage.setItem("ck_reels_shut", "1"); } catch {}
+  REELS?.remove();
+});
 function drawMeHero(joinedOpen, openNotJoined) {
   const m = S.me, t = m.totals, p = m.profile, u = S.user, L = m.level, el = $("#meHero");
   const name = firstName(), live = joinedOpen[0] || openNotJoined[0], subs = m.submissions, wk = weekStats(subs);
@@ -1739,6 +1777,9 @@ function drawMeHero(joinedOpen, openNotJoined) {
   }
   el.hidden = false;
   el.innerHTML = top + body;
+  // under the greeting; but something that holds up their money (an email to confirm, a UPI ID, a screenshot) stays first
+  const news = reelNews();
+  if (news) (el.querySelector(".mh-alert") || el.querySelector(".mh-top")).after(news);
 }
 // Before the first clip: what one clip can earn in the campaign that's live, in rupees
 function earnTiles(c) {
@@ -2019,6 +2060,7 @@ function drawNav() {
     else setCtas("#c=" + open[0].slug, open.length > 1 ? "Join a campaign" : `Join ${open[0].title}`);
     // "How it works" is for newcomers (and hidden once signed in): the first link is their dashboard instead
     for (const l of document.querySelectorAll('#nav nav a[href="#how"], #mnav a[href="#how"]')) { l.href = "#me"; l.textContent = "Dashboard"; }
+    for (const n of document.querySelectorAll("#nav nav, #mnav")) if (!n.querySelector(".nv-reels")) n.querySelector('a[href="#me"]')?.insertAdjacentHTML("afterend", `<a class="nv-reels" href="/clip-maker">Reels <span class="badge-new">NEW</span></a>`);
     // the phone bar: the two things a signed-in clipper comes back for
     const mb = $("#mbarCta"), md = $("#mbarDl");
     if (mb && S.me) { mb.href = "#me"; mb.dataset.act = "tab"; mb.dataset.t = "submit"; mb.textContent = "Send a clip"; }

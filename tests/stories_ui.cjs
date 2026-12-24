@@ -51,6 +51,18 @@ const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ?
     check("the admin sees the story with the clipper, earnings, line and consent", /Asha/.test(row) && /₹2,450/.test(row) && /My first paid clip/.test(row) && /Yes/.test(row), row.slice(0, 300));
     await q.screenshot({ path: OUT + "/admin-stories.png" });
     await q.click('[data-act="sset"][data-s="featured"]'); await q.waitForTimeout(700);
+    // the reel editor's card: under the greeting, the money still on the first screen, and closed once is closed for good
+    const rc = await ctx(CLIP), n = await rc.newPage(); n.on("pageerror", e => errs.push(e.message));
+    await n.goto(SITE + "/", { waitUntil: "networkidle" }); await n.waitForTimeout(1200);
+    for (let i = 0; i < 8 && await n.$("#unlock"); i++) { await n.click('#unlock [data-ul="close"]').catch(() => {}); await n.waitForTimeout(200); }
+    const at = await n.evaluate(() => { const b = q => document.querySelector(q)?.getBoundingClientRect(); return { news: b("#reelNews")?.top, hi: b(".mh-top")?.bottom, money: b(".mh-c.money")?.bottom, h: innerHeight, plays: [...document.querySelectorAll("#reelNews video")].filter(v => !v.paused).length, tabs: (t => t.offsetWidth - t.clientWidth)(document.querySelector("#dash .tabs")) }; });
+    check("a signed-in clipper sees the reel editor under the greeting, with reels playing", at.news >= at.hi && at.plays >= 3, at);
+    check("...and their money is still on the first screen", at.money > 0 && at.money <= at.h, at);
+    check("the tabs have no scrollbar of their own", at.tabs === 0, at);
+    check("the top bar links to it", !!(await n.$('#nav nav .nv-reels[href="/clip-maker"]')));
+    await n.click('#reelNews [data-act="reelsx"]'); await n.reload({ waitUntil: "networkidle" }); await n.waitForTimeout(600);
+    check("closed once, it stays closed, and the link in the top bar stays", !(await n.$("#reelNews")) && !!(await n.$("#nav nav .nv-reels")));
+    await rc.close();
     // the public page shows it
     const vc = await ctx(null), v = await vc.newPage(); v.on("pageerror", e => errs.push(e.message));
     await v.goto(SITE + "/earn", { waitUntil: "networkidle" }); await v.waitForTimeout(800);
