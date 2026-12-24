@@ -87,7 +87,7 @@ def prep(D, src, a, b):
                 if len(r) > 1 and sorted(r[:, 2] * r[:, 3])[-2] > .45 * max(r[:, 2] * r[:, 3]): two += 1
                 if len(r): F.append(max(r, key=lambda q: q[2] * q[3])[:4] * 2)
         box.append(np.median(F, 0).tolist() if F else None)
-    known = [x for x in box if x]
+    known = [x for x in box if x]; empty = [[i, j] for i, j, x in zip(ed, ed[1:], box) if not x]          # stretches with nobody in them: a cutaway in the take
     if not known: say(error="noface"); return
     box = [x or min(((abs(i - k), q) for k, q in enumerate(box) if q), key=lambda z: z[0])[1] for i, x in enumerate(box)]
     cw, ch = min(Ws, Hs * 9 / 16), min(Hs, Ws * 16 / 9); cap.set(1, 0); k = 0; last = None
@@ -96,13 +96,13 @@ def prep(D, src, a, b):
     for f in range(n):
         ok, im = cap.read(); im = im if ok else last; last = im
         while k + 1 < len(box) and f >= ed[k + 1]: k += 1
-        x, y, w, h = box[k]; x0 = int(np.clip(x + w / 2 - cw * 500 / 1080, 0, Ws - cw)); y0 = int(np.clip(y - .22 * ch, 0, Hs - ch))
+        x, y, w, h = box[k] if not any(a <= f < b for a, b in empty) else (Ws / 2, 0, 0, 0); x0 = int(np.clip(x + w / 2 - cw * 500 / 1080, 0, Ws - cw)); y0 = int(np.clip(y - .22 * ch, 0, Hs - ch))
         o = cv2.resize(im[y0:y0 + int(ch), x0:x0 + int(cw)], (W, H), interpolation=cv2.INTER_CUBIC)
         if sharp != 1: o = cv2.addWeighted(o, sharp, cv2.GaussianBlur(o, (0, 0), 2.2), 1 - sharp, 0)
         p.stdin.write(o.tobytes())
         if f % 60 == 0: say(p=40 + int(58 * f / n))
     finish(p, "the take"); cap.release(); os.remove(seg)
-    json.dump(dict(cuts=[round(x, 3) for x in c], box=box, n=n, two=two > .4 * seen), open(f"{D}/info.json", "w")); say(p=100, n=n, cuts=len(c), two=two > .4 * seen)
+    json.dump(dict(cuts=[round(x, 3) for x in c], box=box, n=n, two=two > .4 * seen, empty=empty), open(f"{D}/info.json", "w")); say(p=100, n=n, cuts=len(c), two=two > .4 * seen)
 
 
 # ================================================================ the person, cut out
@@ -136,7 +136,7 @@ class Take:
     """Any frame of the take as the three things a style draws with: the person alone, their outline, the room without them.
     Every shot is moved and scaled so the hair starts at the same height and the head sits in the same place."""
     def __init__(s, D):
-        s.D = D; s.info = json.load(open(f"{D}/info.json")); s.n = s.info["n"]; s.c = cv2.VideoCapture(f"{D}/take.mp4"); s.at = -9; s.mc = None; s.mat = -9; s.cut = None; s.mm = {}; s.src = [int(round(x * 30)) for x in s.info["cuts"]]; s.memo = f"{D}/measured.json"
+        s.D = D; s.info = json.load(open(f"{D}/info.json")); s.n = s.info["n"]; s.c = cv2.VideoCapture(f"{D}/take.mp4"); s.at = -9; s.mc = None; s.mat = -9; s.cut = None; s.mm = {}; s.rows = np.repeat(np.arange(H, dtype=np.float32)[:, None], W, 1); s.src = [int(round(x * 30)) for x in s.info["cuts"]]; s.memo = f"{D}/measured.json"
         if os.path.exists(f"{D}/matte.mp4"): s.mc = cv2.VideoCapture(f"{D}/matte.mp4")
         try: s.T = json.load(open(s.memo))
         except (OSError, ValueError): s.T = {}
@@ -157,6 +157,21 @@ class Take:
             else:                                                                               # not cut out yet: this one frame, now
                 s.cut = s.cut or Cutter(); k = s.at; s.mm[i] = s.cut(s.img(i))
         return s.mm[i]
+    def desk(s, now=False):
+        """Where a table starts, if the person sits at one (as a share of the height), else None. The cut-out can't make up its mind about a
+        table: it keeps bits of it that change from frame to frame, right across the picture. Then the whole of it is kept."""
+        if "desk" not in s.T:
+            if s.mc is None and not now: return None                                             # one frame can't show it: pick() looks at two dozen, once
+            F = np.stack([cv2.resize(s.M(int(i)), (54, 96), interpolation=cv2.INTER_AREA) for i in np.linspace(3, s.n - 4, 26 if s.mc is not None else 12)]).astype(np.float32) / 255
+            wob, on = F.std(0) > .2, F.mean(0); part = np.array([(wob[y] | ((on[y] > .12) & (on[y] < .88))).mean() for y in range(96)])       # how much of each row is in doubt
+            y = 0
+            if part[82:94].mean() > .5: y = next((y for y in range(58, 92) if part[y] > .4 and part[y:y + 6].mean() > .45), 0)
+            s.T["desk"] = round(y / 96, 3)
+            s.note()
+        return s.T["desk"] or None
+    def note(s):
+        try: json.dump(s.T, open(s.memo, "w"))
+        except OSError: pass
     def place(s, sh):
         """Where the hair starts and the head sits in this shot, from a few of its frames; and how to move it."""
         a, b = sh["src"][0][0], sh["src"][-1][1]; key = f"{a}-{b}-{int(s.mc is not None)}"
@@ -175,12 +190,16 @@ class Take:
         mm = s.M(i)
         if min([abs(i - x) for x in s.src] or [9]) > 2 and s.mc is not None: mm = cv2.addWeighted(cv2.addWeighted(s.M(i - 1), .5, s.M(i + 1), .5, 0), .5, mm, .5, 0)          # steadier edges, never across a cut
         f8 = cv2.warpAffine(s.img(i), T, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101); T2 = np.float32([[T[0, 0] * 2, 0, T[0, 2]], [0, T[1, 1] * 2, T[1, 2]]])
-        mb = cv2.warpAffine(mm, T2, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT); f8 = f8[:, :, ::-1]; f = f8.astype(np.float32)
-        m = guided(cv2.cvtColor(f8, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255, mb.astype(np.float32) / 255, 9, 5e-4); m = np.clip((m - .06) / .86, 0, 1); S = lambda x, k, by=cv2.INTER_AREA: cv2.resize(x, (W // k, H // k), interpolation=by)
-        q = S(f, 4); o = cv2.erode((S(m, 4, cv2.INTER_LINEAR) < .04).astype(np.float32), np.ones((5, 5))); q8, o8 = S(q * o[..., None], 16), S(o, 16)
+        mb = cv2.warpAffine(mm, T2, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+        mr = cv2.warpAffine(mm, T2, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)                    # where a shot moved down, the room above is its own mirror: the head in that mirror is taken out too
+        f8 = f8[:, :, ::-1]; f = f8.astype(np.float32)
+        m = guided(cv2.cvtColor(f8, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255, mb.astype(np.float32) / 255, 9, 5e-4); m = np.clip((m - .06) / .86, 0, 1); dk = s.desk()
+        if dk: y0 = T[1, 1] * dk * H + T[1, 2]; m = np.maximum(m, np.clip((s.rows - y0) / 40, 0, 1))
+        S = lambda x, k, by=cv2.INTER_AREA: cv2.resize(x, (W // k, H // k), interpolation=by)
+        q = S(f, 4); o = cv2.erode(((S(m, 4, cv2.INTER_LINEAR) < .04) & (S(mr, 4) < 12)).astype(np.float32), np.ones((5, 5))); q8, o8 = S(q * o[..., None], 16), S(o, 16)
         far = cv2.resize(cv2.GaussianBlur(q8, (0, 0), 22) / (cv2.GaussianBlur(o8, (0, 0), 22)[..., None] + 1e-4), (W // 4, H // 4))
         B = (cv2.GaussianBlur(q * o[..., None], (0, 0), 16) + .02 * far) / (cv2.GaussianBlur(o, (0, 0), 16)[..., None] + .02); B = cv2.resize(B, (W, H))      # deep behind the person: the room's own far colour
-        md = cv2.resize(cv2.GaussianBlur(cv2.dilate(S(mb, 4).astype(np.float32) / 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (27, 27))), (0, 0), 5), (W, H)); md = cv2.max(np.minimum(md * 1.25, 1), m)
+        md = cv2.resize(cv2.GaussianBlur(cv2.dilate(S(mr, 4).astype(np.float32) / 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (27, 27))), (0, 0), 5), (W, H)); md = cv2.max(np.minimum(md * 1.25, 1), m)
         bg = cv2.blendLinear(f, B, 1 - md, md); n = 1 - m; fg = f - cv2.merge((n, n, n)) * B; k = np.minimum(m * 9, 1); fg *= cv2.merge((k, k, k)); np.maximum(fg, 0, out=fg)
         g = s.gain()
         if g > 1.03: m3 = cv2.merge((m, m, m)); fg = 255 * m3 * (1 - cv2.pow(1 - np.clip(fg / (255 * np.maximum(m3, .02)), 0, 1), g))                                   # a dim face brought up to the light the styles are graded for
@@ -281,7 +300,8 @@ class Painter:
             left -= b - a
         return R[-1][1] - 1
     def frame(s, i):
-        k = s.shot(i); sh = s.plan["SHOTS"][k]
+        k = s.shot(i); sh = s.plan["SHOTS"][k]; f = s.source(i, k)
+        if any(a <= f < b for a, b in s.t.info.get("empty") or []): return s.cutaway(i, k, f)
         if k not in s.pl: s.pl[k] = s.t.place(sh)
         im = s.st.frame(*s.t.plates(s.source(i, k), s.pl[k]), i); t0 = ([0.0] + s.plan["CUTS"])[k]
         if sh.get("media") or s.plan.get("HANDLE"):
@@ -290,6 +310,16 @@ class Painter:
                 if k not in s.media: s.media[k] = Media(sh["media"], None)
                 im = s.media[k].lay(im, i / 30 - t0, 0)
             if s.plan.get("HANDLE"): im = s.handle(im)
+        return np.clip(im, 0, 255).astype(np.uint8)
+    def cutaway(s, i, k, f):
+        """Nobody in the picture: it is shown as it is, with the shot's big words over it in the style's own lettering."""
+        im = s.t.img(f)[:, :, ::-1].astype(np.float32) * .92; t = i / 30; sh = s.plan["SHOTS"][k]; end = (s.plan["CUTS"] + [s.plan["END"]])[k]; now = [e for e in sh.get("top", []) + sh.get("low", []) if e["at"] <= t < (e.get("out") or end)]
+        if now:
+            e = now[-1]; T = sys.modules["kit"].T; name = proj.BIG.get(s.name, "inter-tight-800"); up = s.name in ("retro", "aurora", "layercut", "eclipse"); key = (k, e["at"])
+            if key not in s.pl: s.pl[key] = T(e["big"].upper() if up else e["big"], name, 230, -.02, width=940)
+            w = s.pl[key]; q = min(1.0, (t - e["at"]) / .18 + .3); c = (s.plan.get("TWEAK") or {}).get("color"); col = np.array(hexrgb(c) if c else (255, 255, 255), np.float32); y = 1330 + 24 * (1 - q)
+            sys.modules["kit"].put(im, w.blur(16), np.zeros(3, np.float32), 540 - w.w / 2 - w.p, y - w.b + 6, .75 * q); w.draw(im, 540 - w.w / 2, y, col, q)
+        if s.plan.get("HANDLE"): im = s.handle(im)
         return np.clip(im, 0, 255).astype(np.uint8)
     def handle(s, im):
         if s.tag is None:
@@ -318,7 +348,7 @@ def pick(D, F):
         turn = abs(no[0] - (eye[0] + mouth[0]) / 2) / max(1, w); drop = (no[1] - eye[1]) / max(1, mouth[1] - eye[1]); g = cv2.cvtColor(im[max(0, int(y)):int(y + h), max(0, int(x)):int(x + w)], cv2.COLOR_BGR2GRAY)
         s = 3 * float(q[14]) - 9 * turn - 7 * abs(drop - .56) + min(1.2, cv2.Laplacian(g, cv2.CV_32F).std() / 14) - .09 * j
         if s > best[0]: best = (s, i)
-    say(f=best[1], score=round(float(best[0]), 2))
+    T.desk(True); say(f=best[1], score=round(float(best[0]), 2))
 
 
 def tryon(D, i, names):

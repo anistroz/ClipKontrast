@@ -5,7 +5,11 @@
 > Guide by [@anistroz.ai](https://www.instagram.com/anistroz.ai/) (Instagram) and [@anistrozelite](https://www.youtube.com/@anistrozelite) (YouTube).
 > Screenshots ke saath poori guide: folder mein **`SETUP-GUIDE.html`** kholo.
 
-Lambi videos aur live streams se **captions wale vertical clips** (Reels / Shorts / TikTok) banao, apne hi computer pe.
+**Raw video se edited reel:** ek banda camera pe bol raha ho aisi video daalo (3 minute tak), khud ko 12 styles mein dekho,
+ek chuno. Bade words, cuts, transitions aur sound app khud karti hai, aur har word, colour aur shot tum badal sakte ho.
+
+**Lambi video se clips:** lambi videos aur live streams se captions wale vertical clips (Reels / Shorts / TikTok) banao.
+Sab kuch apne hi computer pe.
 Free hai, koi sign-in nahi chahiye.
 
 ## Windows: sabse aasaan tareeka (installer)
@@ -37,6 +41,8 @@ Pehli baar 5-10 minute lagenge: script khud Python, ffmpeg aur baaki zaroori che
 aur app kuch hi second mein khul jayega.
 
 Jab tak app use kar rahe ho, kaali window (terminal) khuli rakhna. Use band karoge toh app bhi band ho jayega.
+
+Pehli reel banate waqt app reel maker download karegi (lagbhag 100 MB, sirf ek baar).
 
 ### AI key daalo (free, 2 minute)
 
@@ -81,6 +87,9 @@ Naya ZIP download karo aur usi folder mein extract karke files replace kar do. T
 Phir start file dobara chalao.
 
 ## Credits aur licence
+
+Reels mein: insaan ko background se alag karne wala model [MODNet](https://github.com/ZHKKKe/MODNet) (Apache-2.0), fonts OFL aur
+Apache licence ke (`studio/reel/fonts`), music CC0 (`studio/reel/music/CREDITS.md`). Style covers pe dikhne wale log AI se bane hain.
 
 ClipKontrast PeakCut pe based hai, jo MIT License ke tahat open source hai (LICENSE file dekho). ClipKontrast Pro ki files (LICENSE-PRO mein list hain) ClipKontrast ki apni hain: unhe copy ya badalna allowed nahi.
 Caption fonts (`studio/fonts/`: Anton, Archivo Black, Poppins) SIL Open Font License ke tahat hain.

@@ -54,9 +54,17 @@ ok("\"dollar at 35\" becomes \"35\"", b2[0] == "35", b2)
 ok("\"third as much\" becomes \"third\"", b2[1] == "third", b2)
 ok("\"not quit\" keeps its not", b2[3] == "not quit", b2)
 ok("nothing is struck out that wasn't denied", e2["shots"][2]["tone"] == "normal")
+e4 = R.make_edit({"beats": [{"from": 0, "to": 2, "big": [2, 2], "tone": "normal"}, {"from": 3, "to": 7, "big": [7, 7], "tone": "normal"}]}, talk("that I got this quick release clasp here"), [], 200)
+ok("a beat of nothing but small words gets no big word", e4["shots"][0]["big"] == [] and len(e4["shots"]) == 2, e4["shots"][0]["big"])
 hi = talk("mere ko farak padta nahi hai jo karna hai main wahi karunga")
 e3 = R.make_edit({"beats": [{"from": 0, "to": 11, "big": [2, 3], "tone": "normal"}]}, hi, [], 200)
 ok("Hindi: \"farak padta\" is shown with its nahi", said(e3["shots"][0]["big"][0], hi) == "farak padta nahi", said(e3["shots"][0]["big"][0], hi))
+
+ok("a mishearing can be put right, another word can't be swapped in", R.sounds_like("deals", "Reels") and R.sounds_like("shots", "Shorts") and R.sounds_like("ebay.com", "eBay") and not R.sounds_like("rainbows", "roses")
+   and not R.sounds_like("was", "Well") and not R.sounds_like("12,000", "20,000") and not R.sounds_like("love", "adore"))
+sw = R.make_edit({"beats": [{"from": 0, "to": 7, "big": [2, 2], "swap": [[5, 5], [7, 7]], "tone": "normal"}]}, talk("the great business was very lucrative and gratifying"), [], 200)
+sp_ = R.compile_plan(sw, talk("the great business was very lucrative and gratifying"), "wine")["SHOTS"][0]["top"]
+ok("quick lists: a line's small words wait until the line before has gone", len(sp_) == 3 and all(t >= a["out"] for a, b in zip(sp_, sp_[1:]) for t, _ in b["lead"]), sp_)
 
 # an AI that answers badly
 good = {"beats": [{"from": 0, "to": len(words) - 1, "big": [3, 4], "tone": "normal"}]}
@@ -156,6 +164,8 @@ ok("the person's own colour, font and background go over a copied look", mine["b
 from studio import auth, config, ctx, db, reels  # noqa: E402
 db.init()
 me = auth.local_user().id
+t = reels._tidy([{"w": "who", "s": 0.1, "e": .3}, {"w": "had$700,000", "s": .3, "e": 1.3}, {"w": "—", "s": 1.4, "e": 1.5}, {"w": " by  ", "s": 1.35, "e": 9.0}, {"w": "late", "s": 50, "e": 51}], 2.0)
+ok("words are tidied: a price glued to its neighbour comes apart, dashes and late words go", [w["w"] for w in t] == ["who", "had", "$700,000", "by"] and all(a["e"] <= b["s"] + 1e-6 for a, b in zip(t, t[1:])) and t[-1]["e"] <= 2.0, t)
 reels._put = lambda *a, **k: None                       # nothing is made here
 src = Path(tmp) / "raw.mp4"
 src.write_bytes(b"x")

@@ -17,6 +17,7 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     await p.keyboard.press("Escape").catch(() => {});
 
     // ---- the tab
+    await p.click('[data-act="cmode"][data-m="link"]');
     const tabs = await p.$$eval(".modes [data-act=addmode]", bs => bs.map(x => x.textContent.trim()));
     check("three ways to clip: Best clips, Find a moment, Clip live", tabs.some(t => t.startsWith("Best clips")) && tabs.some(t => t.startsWith("Find a moment")) && tabs.some(t => t.startsWith("Clip live")), tabs);
     await p.click('.modes [data-m="find"]');

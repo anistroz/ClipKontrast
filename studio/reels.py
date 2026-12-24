@@ -469,9 +469,18 @@ def _words(r, d: Path, secs: float) -> list:
     return _tidy(roman.words(words), secs)
 
 
+def _unglue(w) -> list:
+    """The speech model sometimes writes a price onto the word before it ("had$700,000"): two words again."""
+    m = re.fullmatch(r"([^\W\d_][\w'’]*)([$₹£€]\d.*)", str(w.get("w") or "").strip())
+    if not m:
+        return [w]
+    mid = w["s"] + (w["e"] - w["s"]) * .3
+    return [{"w": m[1], "s": w["s"], "e": mid}, {"w": m[2], "s": mid, "e": w["e"]}]
+
+
 def _tidy(words, secs) -> list:
     out = []
-    for w in sorted(words, key=lambda w: w["s"]):
+    for w in sorted((x for w in words for x in _unglue(w)), key=lambda w: w["s"]):
         t = " ".join(str(w.get("w") or "").split())
         s = round(float(w["s"]), 3)
         if t and re.search(r"\w|[₹$%]", t) and 0 <= s < secs - .05:

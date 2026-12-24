@@ -116,6 +116,16 @@ HEAR_SCHEMA = {"type": "OBJECT", "properties": {"topic": {"type": "STRING"}, "fi
     "n": {"type": "INTEGER"}, "word": {"type": "STRING"}}, "required": ["n", "word"]}}}, "required": ["topic", "fix"]}
 
 
+def sounds_like(heard, said) -> bool:
+    """Could "said" really have been heard as "heard"? The AI may put a mishearing right ("deals" was "Reels"), but not swap in another
+    word it likes better ("rainbows" for "roses"), and small everyday words are left alone."""
+    import difflib
+    a, b = norm(heard), norm(said)
+    if not a or not b or a in STOP or b in STOP or re.search(r"\d", a + b) and re.sub(r"\D", "", a) != re.sub(r"\D", "", b):
+        return False
+    return abs(len(a) - len(b)) <= 3 and difflib.SequenceMatcher(None, a, b).ratio() >= .55
+
+
 def _table(words, cuts):
     out = []
     for i, w in enumerate(words):
@@ -178,7 +188,7 @@ def ai_beats(words, cuts, ask, tries=1):
         for x in q.get("fix") or []:
             v = " ".join(str(x.get("word") or "").split())[:40]
             i = int(x.get("n", -1))
-            if 0 <= i < len(words) and v and len(v.split()) <= 2 and norm(v) != norm(words[i]["w"]):
+            if 0 <= i < len(words) and v and len(v.split()) <= 2 and norm(v) != norm(words[i]["w"]) and sounds_like(words[i]["w"], v):
                 fix[i] = v
         if len(fix) > max(3, len(words) // 8):
             fix = {}                                    # it rewrote the talk instead of correcting it
@@ -271,16 +281,17 @@ def make_edit(p, words, cuts, n_frames):
         if c and not tidy:
             tidy, c = [c], None
         if not tidy:                                    # nothing in it worth a screen: the rules choose
-            tidy = [_big(words, a, z, {})]
+            g = _big(words, a, z, {})
+            tidy = [g] if any(norm(words[i]["w"]) not in STOP for i in range(g[0], g[1] + 1)) else []      # "That I got": nothing is
         groups = [g for i, g in enumerate(tidy) if not i or g[0] > tidy[i - 1][1]]
-        if c and c[0] <= groups[-1][1]:
+        if c and groups and c[0] <= groups[-1][1]:
             c = None
         for g in groups + ([c] if c else []):           # a number is never left behind: "six figures", not "figures"
             while g[0] > a and g[1] - g[0] < 2 and NUM.match(norm(words[g[0] - 1]["w"]) or "x") and words[g[0] - 1]["w"][-1:] not in ",." \
                     and not any(x is not g and x[0] <= g[0] - 1 <= x[1] for x in groups + ([c] if c else [])):
                 g[0] -= 1
         tone = b.get("tone") or "normal"
-        near_no = [norm(words[i]["w"]) for i in range(max(a, groups[0][0] - 3), groups[0][0])] + [norm(words[i]["w"]) for i in range(groups[0][1] + 1, min(z, groups[0][1] + 1) + 1)]
+        near_no = [] if not groups else [norm(words[i]["w"]) for i in range(max(a, groups[0][0] - 3), groups[0][0])] + [norm(words[i]["w"]) for i in range(groups[0][1] + 1, min(z, groups[0][1] + 1) + 1)]
         if tone == "strike" and not set(near_no) & NEG:
             tone = "normal"                             # struck out only when it really was denied
         shots.append({"from": a, "to": z, "src": [[lo, hi]], "big": groups, "chest": c, "tone": tone,
@@ -473,6 +484,8 @@ def compile_plan(ed, words, style, spec=None, paths=None) -> dict:
         top, pre = [], s["from"]
         for j, g in enumerate(s["big"]):
             e = {"big": tx(g), "at": big_at(g), "lead": lead(pre, g[0])}
+            if top:                                     # it waits until the line before it has gone, so the two never lie on each other
+                e["lead"] = [[max(t, top[-1]["out"]), w] for t, w in e["lead"]]
             if look:
                 e["look"] = look
             if j + 1 < len(s["big"]):
@@ -617,6 +630,6 @@ def shot_key(P, k) -> str:
     lst = P.get("LIST")
     lst = {**lst, "t0": rel(lst["t0"]), "t1": rel(lst["t1"]), "head": [lst["head"][0], rel(lst["head"][1])], "lead": [[rel(t), w] for t, w in lst["lead"]],
            "items": [[w, rel(t)] for w, t in lst["items"]]} if lst and s.get("list") else None
-    what = [4, P["STYLE"], P.get("SPEC"), P.get("TWEAK"), P.get("HANDLE"), k, before, s, W, lst, t0 in P["WHIP"], t1 in P["WHIP"], round(t1 - t0, 3),
+    what = [5, P["STYLE"], P.get("SPEC"), P.get("TWEAK"), P.get("HANDLE"), k, before, s, W, lst, t0 in P["WHIP"], t1 in P["WHIP"], round(t1 - t0, 3),
             k == len(P["SHOTS"]) - 1]
     return hashlib.sha256(json.dumps(what, sort_keys=True).encode()).hexdigest()[:20]

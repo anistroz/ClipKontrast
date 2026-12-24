@@ -48,8 +48,8 @@ async function newReel(file) {
 }
 
 /* ---------------------------------------------------------------- Create */
-const createMode = () => S.cmode || "raw";
-function setCreate(m) { S.cmode = m; if (m !== "raw") { const want = m === "live" ? "live" : addMode() === "live" ? "video" : addMode(); S.addMode = want; } if (S.view !== "overview") return go("overview"); drawCreate(); }
+const createMode = () => S.cmode || (S.cmode = ["raw", "link", "live"].includes(lsGet("ck_cmode")) ? lsGet("ck_cmode") : "raw");     // someone who only makes clips finds the link box open next time
+function setCreate(m) { S.cmode = m; lsSet("ck_cmode", m); if (m !== "raw") { const want = m === "live" ? "live" : addMode() === "live" ? "video" : addMode(); S.addMode = want; } if (S.view !== "overview") return go("overview"); drawCreate(); }
 function drawCreate() {
   const box = $("#createBox"); if (!box) return; const m = createMode();
   put($("#createSeg"), [["raw", "Style a raw video", RI("spark")], ["link", "Clips from a long video", ic("scissors")], ["live", "Clip a live stream", ic("radio")]].map(x => `<button role="tab" aria-selected="${m === x[0]}" data-act="cmode" data-m="${x[0]}">${x[2]}${x[1]}</button>`).join(""));
