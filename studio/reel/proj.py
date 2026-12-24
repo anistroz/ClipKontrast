@@ -23,7 +23,7 @@ def load(plan, style):
     g = globals()
     words = [dict(w, w=str(w["w"])) for w in plan.get("WORDS") or []]
     g.update(P=plan, SHOTS=plan["SHOTS"], CUTS=plan["CUTS"], END=plan["END"], N=int(round(plan["END"] * 30)), WHIP=set(plan.get("WHIP") or []),
-             WORDS=words, DESK=plan.get("DESK"), ACCENT=(plan.get("TWEAK") or {}).get("accent") or plan.get("ACCENT"), STYLE=style)
+             WORDS=words, DESK=plan.get("DESK"), ACCENT="violet" if style == "spiral" else plan.get("ACCENT"), STYLE=style)
     c = plan.get("LIST") or dict(t0=-9, t1=-9, lead=[], head=("", 1e9), items=[], tags=[])
     g.update(CHECK=dict({"tags": []}, **c)); g["HEAD"], g["HEAD_T"] = c["head"]
     _fonts.clear()

@@ -924,7 +924,7 @@ a.lnk{color:var(--brand-ink);text-decoration:none;font-weight:600}
 .sty span{display:block;background:var(--card);color:var(--text);font-size:12px;font-weight:600;padding:6px 9px}
 .sty:hover{border-color:#4A3E36}
 .sty[aria-pressed=true]{border-color:var(--brand-deep);box-shadow:0 0 0 3px var(--brand-line)}
-.sty[aria-pressed=true] span{background:var(--brand-soft);color:var(--brand-ink)}
+.sty[aria-pressed=true] span{background:#EEF9CC;color:var(--brand-ink)}
 .sty[aria-pressed=true] span::after{content:" ✓";font-weight:800}
 .sty:disabled{opacity:.4;cursor:default}
 .composer.compact .styles{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
@@ -1663,6 +1663,7 @@ body.pro-free #ed :is([data-e="hype"],[data-addtr],[data-addsfx],[data-libadd],[
 .nav-item.on,.nav-item.on:hover{background:#14160F;color:#fff;box-shadow:none;font-weight:600}
 .nav-item.on svg{color:#C6F432}.nav-item.on .count{background:rgba(255,255,255,.16);color:#fff}.nav-item.on .avatar{background:#C6F432;color:#14160F}
 .nav-item .count.new{background:var(--brand);color:#14160F}
+.nav-item.on .count.new{background:#C6F432;color:#14160F}
 .nav h4{padding:16px 12px 6px;font-weight:600}
 main{border:1px solid var(--frame-line);margin:10px 10px 10px 0;height:calc(100vh - 20px);transition:background-color .5s}
 #title{font-family:var(--display);font-weight:700;letter-spacing:-.022em;font-size:24px;line-height:1.15}
@@ -1670,7 +1671,10 @@ main{border:1px solid var(--frame-line);margin:10px 10px 10px 0;height:calc(100v
 .home-top h2{font-size:34px;line-height:1.08}
 .btn{border-radius:11px;font-weight:600}.btn.dark{background:#14160F;border-color:#14160F;color:#fff}.btn.dark:hover{background:#31352A;border-color:#31352A}.btn.primary{border-color:#14160F}
 .pc-hero{background:#14160F!important}.btn.big{height:50px;padding:0 26px;font-size:16px}
+.shot .badge,.rc-shot .badge{background:rgba(15,17,10,.82);color:#fff}.shot .badge.s-hi,.rc-shot .badge.s-hi{color:#C6F432}.pc-top .pc-pill{background:var(--brand-soft)!important;color:#36460A!important}
+.clip-foot{flex-wrap:wrap}
 /* ---------- Create */
+#createBox .modes [data-m=live],#createBox .is-live .modes{display:none}
 .cseg{display:inline-flex;gap:2px;background:var(--muted);border-radius:14px;padding:4px;margin:16px 0;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .cseg button{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:11px;background:none;font-weight:600;color:var(--dim);cursor:pointer;white-space:nowrap}
 .cseg button[aria-selected=true]{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(20,22,15,.16)}.cseg svg{width:18px;height:18px}.cseg svg.rl{width:19px;height:19px}
@@ -1713,7 +1717,7 @@ main.painted{color:#14160F}main.dkpaint{color:#F4F5EE}main.painted .rarrow{borde
 .rmedia{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rmedia button{aspect-ratio:1;border:0;padding:0;border-radius:11px;overflow:hidden;background:var(--muted);cursor:pointer}.rmedia img{width:100%;height:100%;object-fit:cover}.rmedia .add{display:grid;place-content:center;justify-items:center;gap:3px;font-size:12.5px;font-weight:600;border:1.5px dashed var(--line-2)}.rmedia button[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4.5px #14160F}
 .retl{border-top:1px solid var(--line);padding:11px 18px 14px;overflow-x:auto}.rlane{display:grid;grid-template-columns:92px minmax(620px,1fr);align-items:center;gap:8px;margin-top:5px;font-size:12.5px;color:var(--dim)}.rlane>div{display:flex;gap:3px;height:22px}.rlane i,.rlane button{font-style:normal;min-width:0;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:22px;padding:0 7px;flex-basis:0!important}.rlane.shots>div{height:54px}.rlane button{border:0;padding:0;background:#14160F;color:#C6F432;cursor:pointer}.rlane button img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block;opacity:.88}.rlane button[aria-pressed=true]{outline:3px solid var(--brand);outline-offset:-3px;box-shadow:0 0 0 2px #14160F}.rlane.words i{background:var(--brand);color:#14160F;font-weight:600}.rlane.words i.off{background:transparent}.rlane.caps i{background:var(--hover);color:var(--text)}
 @media(max-width:1180px){.rgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.rem{grid-template-columns:minmax(0,1fr) 350px}}
-@media(max-width:820px){main{margin:0;border:0;border-radius:0;height:100vh;height:100dvh}.home-top h2{font-size:28px}.rawdrop{flex-direction:column;align-items:flex-start;gap:14px;padding:20px}.rgrid,.rgrid.big{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.rcopy{flex-wrap:wrap}.rcopy .btn{width:100%}
+@media(max-width:820px){.topbar .titles p{display:none}main{margin:0;border:0;border-radius:0;height:100vh;height:100dvh}.home-top h2{font-size:28px}.rawdrop{flex-direction:column;align-items:flex-start;gap:14px;padding:20px}.rgrid,.rgrid.big{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.rcopy{flex-wrap:wrap}.rcopy .btn{width:100%}
   main:has(.reelview) .topbar{display:flex;background:transparent;min-height:0;padding:6px 12px 0;border:0}main:has(.reelview) .topbar .titles,main:has(.reelview) .topbar #actions,main:has(.reelview) .topbar .utabs{display:none}
   .reelview{height:calc(100dvh - 48px)}.reelview.swipe,.reelview.wait,.reelview.make{--ch:min(calc(100dvh - 330px),480px)}.rsay{padding:4px 16px 8px}.rname b{font-size:25px;min-width:170px}
   main:has(.reelview.edit){overflow:auto}.reelview.edit{display:block;height:auto;overflow:visible}.reh{flex-wrap:wrap;padding:8px 12px}#reActs{width:100%}#reActs .btn{flex:1}.rem{display:block}.repv{height:44dvh;position:sticky;top:0;z-index:4;padding:10px}.reins{border:0}.rebd{overflow:visible}}
@@ -2101,22 +2105,22 @@ function startTour() {
   if (S.view !== "overview") go("overview");
   // sel: what the step points at.  side: it lives in the sidebar (opened for the step on phones).  dock: where the card sits on phones.
   const steps = [
-    {t: "Welcome to ClipKontrast", x: "Long videos and live streams go in, captioned vertical clips come out. Here is a quick look around.",
-     chips: [["link", "Paste a link"], ["scissors", "Get clips", 1], ["radio", "Live streams"], ["send", "Post them"]]},
-    {t: "Start with any video", x: "Paste a YouTube, Twitch or Kick link here, or upload a file. ClipKontrast finds the best moments and makes each one a short with captions.",
-     sel: "#addform", dock: "bottom", chips: [["link", "YouTube"], ["link", "Twitch"], ["link", "Kick"], ["up", "Upload", 1]]},
-    {t: "Your day at a glance", x: "Home shows what is recording, how many clips were made and posted today, and what is waiting to go out.",
-     sel: "#ov .tiles", dock: "bottom", chips: [["radio", "Recording"], ["scissors", "Clips today", 1], ["send", "Posted"], ["clock", "Waiting"]]},
-    {t: "Every video in one place", x: "All videos lists everything you have processed. Open a video to see its clips, trim them, change the captions or download them.",
-     sel: '#nav [data-v="library"]', side: 1, dock: "bottom", chips: [["film", "All videos", 1], ["play", "Preview"], ["sliders", "Edit"], ["down", "Download"]]},
+    {t: "Welcome to ClipKontrast", x: "Raw videos become styled reels. Long videos and live streams become captioned clips. Here is a quick look around.",
+     chips: [["sparkle", "Style a reel", 1], ["scissors", "Get clips"], ["radio", "Live streams"], ["send", "Post them"]]},
+    {t: "Three ways to start", x: "Drop a raw video of one person talking to style it. Or get clips out of a long video, or out of a stream while it's live.",
+     sel: ".home-top", dock: "bottom", chips: [["sparkle", "Raw video", 1], ["link", "Long video"], ["radio", "Live stream"]]},
+    {t: "Everything you made", x: "My videos holds your reels, your clips and the full videos they came from. Open one to change it or download it.",
+     sel: '#nav [data-v="reels"], #nav [data-v="studio"]', side: 1, dock: "bottom", chips: [["short", "Reels", 1], ["scissors", "Clips"], ["film", "Full videos"]]},
+    {t: "Pick a look", x: "Twelve styles, each on its own cover. Or show it a reel you like, and its look becomes yours.",
+     sel: '#nav [data-v="styles"]', side: 1, dock: "bottom", chips: [["sliders", "12 styles", 1], ["copy", "Copy a look"]]},
     {t: "Add the creators you clip", x: "Give each creator a workspace with their channels. ClipKontrast can record them when they go live and clip the highlights as they happen.",
      sel: '#nav [data-act="newcreator"]', side: 1, dock: "bottom", chips: [["plusc", "New creator", 1], ["radio", "Record live"], ["bolt", "Clip highlights"]]},
     {t: "The AI picks the moments", x: "This shows which AI this server uses and how much it has worked today. Open it to see what the AI was used for.",
      sel: "#foot .ai-card", side: 1, dock: "top", chips: [["bolt", "AI", 1], ["chart", "See usage"]]},
     {t: "Your account and alerts", x: "The bell tells you when clips are ready or a recording ends. Your name opens Settings, where you connect the accounts you post to.",
      sel: "#foot .me", side: 1, dock: "top", chips: [["bell", "Notifications", 1], ["cog", "Settings"], ["plug", "Connect accounts"]]},
-    {t: "You're ready to clip", x: "Everything you make here is private to your account. Paste your first link and press Make clips.",
-     chips: [["link", "Paste a link"], ["scissors", "Make clips", 1]]}];
+    {t: "You're ready", x: "Everything you make here is private to you. Drop your first raw video, or paste a link.",
+     chips: [["sparkle", "Drop a video", 1], ["link", "Paste a link"]]}];
 
   const root = document.createElement("div"); root.id = "tour";
   root.innerHTML = `<div class="tr-block"></div><div class="tr-dim"></div><div class="tr-ring"></div>
@@ -2532,7 +2536,11 @@ function updateHow() {
 }
 /* "What's new": what the latest versions brought, for the people clipping (nothing about the website or the build).
    Change NEWS.id when the list changes: the line at the top shows again for everyone, until they close it. */
-const NEWS = {id: "2026-12-11", items: [
+const NEWS = {id: "2026-12-24", items: [
+  {e: "🎬", t: "Turn a raw video into a finished reel", d: "Drop one person talking, up to 3 minutes. The AI picks the words worth showing big, and you see yourself in 12 styles before you choose. Then change any word, colour, font, shot or sound.", new: true, act: "go", v: "overview", btn: "Try it"},
+  {e: "🪄", t: "Copy the look of any reel", d: "Show ClipKontrast a reel you like. Its colours, type and cuts become a style of your own. Its words and people are never used.", new: true, act: "go", v: "styles", btn: "Open Styles"},
+  {e: "✂️", t: "Style it, on every clip", d: "Any clip with one person talking can become a styled reel: press Style it on the clip.", new: true, act: "go", v: "studio", btn: "Open my clips"},
+  {e: "☀️", t: "A new look", d: "Lighter, bigger and calmer. Home is now Create. Videos and Clips are together in My videos. Everything you had is still here.", new: true},
   {e: "🎁", t: "Everything is free now", d: "Live clipping, Careful mode, Studio, Hype Edit, every caption style, the creator tag, posting to your accounts, every clip the AI finds and every paid campaign: all of it is open to everyone, no sign-in, no plan.", new: true},
   {e: "🎬", t: "Edit now opens ClipKontrast Studio", d: "Hover a clip and press Edit: it opens in Studio with its captions, big text and hype moments as layers you can change, on tracks, with keyframes, colour and your own footage. Quick edit (cut words, transitions, Hype Edit) is still one click away on every clip.", new: true, act: "go", v: "studio", btn: "Open my clips"},
   {e: "⚡", t: "Studio runs smoother", d: "Clips open in Studio ready for smooth scrubbing, the preview draws only at the size you see it, and the parts Studio needs for unusual video files now come with the app, so it works offline too.", new: true},
@@ -2685,7 +2693,7 @@ function drawShell() {  const nav = (v, icon, label, extra = "") => `<button cla
   if (S.view === "usage") sub = "What the AI has been used for.";
   if (S.view === "overview") { const making = S.jobs.filter(j => ["queued", "running"].includes(j.status)).length, live = S.creators.filter(x => x.live_job || liveOn(x).length).length;
     sub = [making ? `${making} video${making === 1 ? "" : "s"} making clips` : "", live ? `${live} creator${live === 1 ? "" : "s"} live` : "", recording ? `${recording} recording now` : ""].filter(Boolean).join(" · ")
-      || (S.jobs.length ? "Paste a link to make more clips, or open one in the editor." : "Paste a link below to make your first clips."); }
+      || (S.jobs.length ? "Drop a raw video to style it, or paste a link for clips." : "Drop a raw video, or paste a link, to make your first one."); }
   if (S.view === "library") sub = "Every video and recording, across all creators.";
   if (S.view === "settings") sub = (S.status.accounts === false ? "Your AI key and connected apps." : "Your profile, security and connected apps.");
   if (S.view === "reels") { sub = "Raw videos you turned into reels."; act = `<button class="btn primary" data-act="cmode" data-m="raw">${ic("plus")}New reel</button>`; }
@@ -3744,6 +3752,7 @@ function clipHtml(j, c) {
         <button class="btn sm icon ghost" data-act="tocampaign" ${a} title="Send to a paid campaign" aria-label="Send to a paid campaign">${ic("money")}</button>
         ${busyClip ? "" : `<button class="btn sm icon ghost" data-act="delclip" ${a} title="Delete this clip" aria-label="Delete this clip">${ic("trash")}</button>`}
         <span class="grow"></span>
+        ${c.status === "done" ? `<button class="btn sm ghost" data-act="clipstyle" ${a} title="Turn this moment into a styled reel: big words, your look, all 12 styles">Style it</button>` : ""}
         ${c.status === "done" || c.status === "error" ? `<button class="btn sm ghost" data-act="editclip" ${a} title="Quick edit: cut words, transitions, sounds and Hype Edit, then export and post from here">Quick edit</button>` : ""}
         ${c.status === "done" ? `<a class="btn sm" href="${esc(studioUrl(j.id, c.id))}" data-pro="studio" title="Edit in ClipKontrast Studio: tracks, keyframes, captions, colour, your own footage" style="text-decoration:none">${ic("scissors")}Edit</a>` : ""}
       </div>
@@ -4740,6 +4749,7 @@ function drawClipDlg(full) {
         <div class="job-head" style="margin:0"><div><span class="badge ${scoreCls(c.score)}" style="position:static">${c.judges ? "Words " + c.judges.words + (c.judges.reaction ? " · Reaction " + c.judges.reaction : "") : c.score ? "Score " + c.score : "Clipped by hand"}</span>
           <p class="sub" style="margin-top:8px">${esc(c.reason || "")}</p></div><button class="btn icon ghost" data-act="closedlg" aria-label="Close">${ic("x")}</button></div>
         ${c.status === "done" ? `<a class="dlg-edit" href="${esc(studioUrl(j.id, c.id))}" data-pro="studio" style="text-decoration:none">${ic("scissors")}<span><b>Edit in ClipKontrast Studio</b><small>Tracks, keyframes, captions and big text as layers, colour, your own footage</small></span>${ic("arrowr")}</a>` : ""}
+        ${c.status === "done" ? `<button class="dlg-edit" data-act="clipstyle" data-j="${esc(j.id)}" data-c="${esc(c.id)}">${ic("sparkle")}<span><b>Style it</b><small>For one person talking: big words behind them, in any of 12 styles</small></span>${ic("arrowr")}</button>` : ""}
         ${c.status === "done" || c.status === "error" ? `<button class="dlg-edit" data-act="editclip" data-j="${esc(j.id)}" data-c="${esc(c.id)}">${ic("sliders")}<span><b>Quick edit${c.edit ? " · edited" : ""}</b><small>Cut words, transitions, sounds, Hype Edit, then export and post from here</small></span>${ic("arrowr")}</button>` : ""}
         <h3>On the video</h3>
         <label class="f">Big text<input data-f="hook" value="${esc(c.hook)}"></label>

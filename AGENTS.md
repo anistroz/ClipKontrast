@@ -39,6 +39,11 @@ are there, and only then offer to delete the old folder. Never delete anything w
 | `studio/live.py` | Live recording and clipping |
 | `studio/transcribe.py`, `studio/asr_worker.py` | Speech to text, here or on a second machine |
 | `studio/render.py` | Cutting, layouts and captions (ffmpeg and Pillow) |
+| `studio/reels.py` | Reels: a raw talking video in a style. Folders, the queue, previews, copied looks |
+| `studio/reelplan.py` | Which words go big and when (AI or rules), checking an edit from the page, exact times for the engine |
+| `studio/reellook.py` | What the AI is asked about a finished reel, and how its answer becomes a safe style |
+| `studio/reel/` | The drawing engine: its own programs (`work.py`), the twelve styles, fonts and music. Never imported by the app |
+| `web/reels.js` | Create, the style swipe, the reel editor, My reels, Styles |
 | `studio/media.py` | Downloading (yt-dlp), probing, audio |
 | `studio/auth.py`, `studio/account.py`, `studio/admin.py` | Sign-in, deleting things, the admin dashboard |
 | `studio/db.py` | Database tables (SQLAlchemy core; SQLite or PostgreSQL) |
@@ -60,6 +65,10 @@ are there, and only then offer to delete the old folder. Never delete anything w
   step cannot open paths longer than 260 characters on Windows.
 - **Secrets** are read from the environment or from files named by `*_FILE` settings. Never write a key, a real
   address or a personal path into a tracked file.
-- **Pages** are plain HTML, CSS and JavaScript. Keep the existing palette, no shadows, and hover states that
-  change colour only.
+- **The reel engine** gets a plan as JSON and never runs anything in it. Whatever the page or the AI sends goes through
+  `reelplan.clean` or `reellook.clean` first. OpenCV and the cut-out model are fetched the first time a reel is made.
+- **Only what changed is drawn again**: `reelplan.shot_key` names a shot by everything that decides how it looks. Add
+  anything new that changes the picture to it.
+- **Pages** are plain HTML, CSS and JavaScript. The look is paper, ink and lime (`:root` in `web/index.html`): lime is for
+  fills, `--brand-tx` for words, because lime can't be read on white.
 - Comments and messages are written in plain language for people who do not program. Keep that tone.

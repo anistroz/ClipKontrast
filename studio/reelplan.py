@@ -423,6 +423,9 @@ def tighten(ed, words, longest=.45, keep=.16):
     """Long pauses taken out: a gap between two words longer than `longest` seconds is closed to a short breath."""
     for s in ed["shots"]:
         cuts = [(fr(words[i]["e"] + keep), fr(words[i + 1]["s"] - keep)) for i in range(s["from"], s["to"]) if words[i + 1]["s"] - words[i]["e"] > longest]
+        z = s["to"]
+        if z + 1 < len(words) and words[z + 1]["s"] - words[z]["e"] > longest:        # a pause between this shot and the next
+            cuts.append((fr(words[z]["e"] + keep), max(fr(words[z + 1]["s"] - keep), s["src"][-1][1])))
         for a, b in cuts:
             if b - a < 4:
                 continue
@@ -496,8 +499,7 @@ def compile_plan(ed, words, style, spec=None, paths=None) -> dict:
         sh["top"] = top
         if rest:
             sh["rest"] = rest
-        if style == "wine":
-            sh["phone"] = k % 3 == 1
+        sh["phone"] = k % 3 == 1                        # Wine: a glass phone behind the head, now and then
         z = s.get("zoom")
         sh["z"] = 1.0 + z / 100 if z is not None else 1.0 if k % 2 == 0 else 1.08
         m = s.get("media")
@@ -513,8 +515,6 @@ def compile_plan(ed, words, style, spec=None, paths=None) -> dict:
             for k in range(P["LIST"].pop("ka"), P["LIST"].pop("kz") + 1):
                 shots[k]["list"] = 1
                 shots[k].pop("scene", None)
-    if style == "spiral":
-        P["ACCENT"] = "violet"
     if spec:
         P["SPEC"] = _spec(spec, ed)
     tw = {}

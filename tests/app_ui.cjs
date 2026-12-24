@@ -14,8 +14,10 @@ const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ?
   await p.evaluate(() => fetch("/api/settings", {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({tour_done: true})}));
   await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(800);
 
-  // Home
-  check("Home opens with the link box, its Make clips button and the quick picks", !!(await p.$("#url")) && !!(await p.$(".composer-input #goBtn")) && (await p.$$("#quick [data-act=quick]")).length >= 4);
+  // Create: a raw video first, then clips from a long video, then live
+  check("Create opens on the raw video, with the link box put away", await p.$eval("#rawBox", e => !e.hidden) && await p.$eval("#add", e => e.hidden) && !!(await p.$("#rawDrop")));
+  await p.click('[data-act="cmode"][data-m="link"]');
+  check("Clips from a long video opens with the link box, its Make clips button and the quick picks", !!(await p.$("#url")) && !!(await p.$(".composer-input #goBtn")) && (await p.$$("#quick [data-act=quick]")).length >= 4);
   check("...More options is closed: the full style and layout pickers are tucked away", await p.$eval("#hmore", e => e.hidden));
   await p.click('#quick [data-k="o_style"][data-v="hype"]');
   check("a quick caption pick sets the caption style Make clips uses", await p.$eval("#o_style", e => e.value) === "hype");
@@ -32,14 +34,14 @@ const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ?
   check("Ready to edit shows the made clips with an Edit button", (await p.$$("#readyRow .rc .go")).length >= 1);
   // the redesign: Hype Edit sits in the Recent clips header, the Library and Live clipping in the sidebar
   check("Hype Edit, your library and live clipping are one click from Home",
-    !!(await p.$('#readyRow [data-act="hypeall"]')) && !!(await p.$('#nav [data-v="assets"]')) && !!(await p.$('#nav [data-act="golivehome"]')));
-  await p.click('[data-act="addmode"][data-m="live"]');
+    !!(await p.$('#readyRow [data-act="hypeall"]')) && !!(await p.$('#nav [data-v="assets"]')) && !!(await p.$('[data-act="cmode"][data-m="live"]')));
+  await p.click('[data-act="cmode"][data-m="live"]');
   check("the Live stream tab swaps in the channel box with Start live clipping", !!(await p.$("#liveurl")) && !!(await p.$(".composer-input #liveGo")));
-  await p.click('[data-act="addmode"][data-m="video"]');
+  await p.click('[data-act="cmode"][data-m="link"]');
   await p.screenshot({ path: OUT + "app-home.png" });
 
   // the sidebar
-  check("the sidebar has the Editor and the Library", !!(await p.$('#nav [data-v="studio"]')) && !!(await p.$('#nav [data-v="assets"]')));
+  check("the sidebar has Create, My videos, Styles, Library, Studio and Earn", await p.evaluate(() => ["Create", "My videos", "Styles", "Library", "Studio", "Earn"].every(t => [...document.querySelectorAll("#nav .label")].some(l => l.textContent === t))));
 
   // the Library
   await p.click('#nav [data-v="assets"]'); await p.waitForTimeout(400);
@@ -67,7 +69,8 @@ const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ?
   }
 
   // the Editor page
-  await p.click('#nav [data-v="studio"]'); await p.waitForTimeout(400);
+  await p.click('#nav [title^="Your reels"]'); await p.waitForTimeout(300);
+  await p.click('#utabs [data-v="studio"]'); await p.waitForTimeout(400);
   check("the Editor page opens at /app/editor with every clip", new URL(p.url()).pathname === "/app/editor" && (await p.$$("#stGrid .rc")).length >= 1);
   await p.fill("#stQ", "zzzz-nothing");
   check("...searching for nothing shows none", (await p.$$("#stGrid .rc")).length === 0);

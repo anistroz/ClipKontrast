@@ -111,7 +111,8 @@ def _caption(clip, creator):
 
 
 def _post(p):
-    job = jobs.get(p["job"])
+    from . import reels
+    job = reels.as_job(p["job"]) or jobs.get(p["job"])          # a finished reel goes out the same way a clip does
     clip = next((c for c in job["clips"] if c["id"] == p["clip"]), None) if job else None
     acc = accounts.get(p["account"])
     try:
@@ -119,7 +120,7 @@ def _post(p):
             raise RuntimeError("The clip no longer exists or is not finished.")
         if not acc:
             raise RuntimeError("That account was disconnected.")
-        path = Path(job["dir"]) / "clips" / clip["file"]
+        path = Path(clip["path"]) if clip.get("path") else Path(job["dir"]) / "clips" / clip["file"]
         creator = creators.get(job["creator"]) or dict(creators.DEFAULTS, name="clips")
         title, cap = clip.get("title") or clip.get("hook") or "Clip", _caption(clip, creator)
         if acc["platform"] == "youtube":

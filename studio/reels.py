@@ -193,7 +193,7 @@ def get(rid: str):
 
 
 def public(r) -> dict:
-    keep = ("id", "created", "title", "status", "stage", "progress", "error", "style", "looks", "seconds", "v", "made", "by", "lang", "two", "hero")
+    keep = ("id", "created", "title", "status", "stage", "progress", "error", "style", "looks", "seconds", "v", "made", "by", "lang", "two", "hero", "post_title", "post_text")
     out = {k: r.get(k) for k in keep}
     out["edited"] = bool(r.get("dirty"))
     return out
@@ -533,7 +533,7 @@ def _matte(r):
                 _set(r, stage="Cutting you out of the background", progress=int(2 + 38 * sum(got) / n))
         out = d / f"matte{i}.mp4"
         if not out.is_file():
-            _run(r, ["matte", d, ed[i], ed[i + 1], out, max(1, (os.cpu_count() or 4) // k)], on)
+            _run(r, ["matte", d, ed[i], ed[i + 1], out.name, max(1, (os.cpu_count() or 4) // k)], on)
         return out
     with ThreadPoolExecutor(k) as pool:
         parts = list(pool.map(ctx.bind(part), range(k)))
@@ -651,14 +651,21 @@ def _make(r):
     out.mkdir(exist_ok=True)
     keys = [reelplan.shot_key(P, k) for k in range(len(P["SHOTS"]))]
     ed = [0] + [round(c * 30) for c in P["CUTS"]] + [round(P["END"] * 30)]
-    todo = sorted(((ed[k + 1] - ed[k], k) for k in range(len(keys)) if not (out / f"{keys[k]}.mp4").is_file() or not (out / f"{keys[k]}.jpg").is_file()), reverse=True)
-    total, count, last, lk = max(1, sum(n for n, _ in todo)), [0], [time.time()], threading.Lock()
-    n = min(_workers(), len(todo))
+    todo = [k for k in dict.fromkeys(keys.index(x) for x in keys) if not (out / f"{keys[k]}.mp4").is_file() or not (out / f"{keys[k]}.jpg").is_file()]
+    pieces, bits = {}, []                                # a shot is drawn in pieces of up to two seconds, so one changed shot still uses every processor
+    for k in todo:
+        size = ed[k + 1] - ed[k]
+        m = max(1, round(size / 50))
+        at = [size * i // m for i in range(m + 1)]
+        pieces[k] = [f"{keys[k]}-{i}.mp4" for i in range(m)]
+        bits += [(b - a, k, f"{k}:{a}:{b}:{name}") for a, b, name in zip(at, at[1:], pieces[k])]
+    total, count, last, lk = max(1, sum(b[0] for b in bits)), [0], [time.time()], threading.Lock()
+    n = min(_workers(), len(bits))
     bags = [[0, []] for _ in range(n)]
-    for f, k in todo:                                    # the longest first, each to whoever has the least to do
+    for f, _k, what in sorted(bits, reverse=True):       # the longest first, each to whoever has the least to do
         b = min(bags, key=lambda b: b[0])
         b[0] += f
-        b[1].append(f"{k}:{keys[k]}.mp4")
+        b[1].append(what)
     word = f"Drawing {len(todo)} shot{'s' if len(todo) != 1 else ''}"
     _set(r, stage=word, progress=base)
     began = time.time()
@@ -673,7 +680,11 @@ def _make(r):
                      progress=int(base + (94 - base) * count[0] / total))
     if todo:
         with ThreadPoolExecutor(n) as pool:
-            list(pool.map(ctx.bind(lambda b: _run(r, ["shots", d, out, *b[1]], on)), bags))
+            list(pool.map(ctx.bind(lambda b: _run(r, ["shots", d, out.name, *b[1]], on)), bags))
+        for k, names in pieces.items():
+            _join([out / x for x in names], out / f"{keys[k]}.mp4")
+            for x in names:
+                (out / x).unlink(missing_ok=True)
     _set(r, stage="Putting the sound on", progress=95)
     _run(r, ["sound", d])
     v = r["v"] + 1
@@ -687,11 +698,28 @@ def _make(r):
     old = (r.get("old_keys") or [])[-2:] + [keys]        # what the last few versions used is kept, so Undo is quick
     used = {k for ks in old for k in ks}
     for f in out.iterdir():
-        if f.stem.split(".")[0] not in used:
+        if f.stem.split(".")[0].split("-")[0] not in used:
             f.unlink(missing_ok=True)
     _set(r, status="ready", stage="", progress=100, v=v, made=time.time(), took=round(time.time() - t0), seconds=round(P["END"], 1), keys=keys, old_keys=old)
     from . import notices
     notices.add(r["user"], "reel", "Your reel is ready", r["title"], f"/app/reels/{r['id']}")
+
+
+def as_job(rid: str):
+    """A finished reel in the shape posting.py knows (a job with one clip), or None."""
+    r = get(rid)
+    if not r or not r["v"]:
+        return None
+    name = f"reel{r['v']}"
+    return {"id": rid, "creator": None, "dir": str(_dir(r)), "clips": [{
+        "id": name, "status": "done", "path": str(_dir(r) / f"{name}.mp4"), "file": f"{name}.mp4", "title": r.get("post_title") or r["title"],
+        "description": r.get("post_text") or "", "fixed_description": True, "hashtags": [], "score": 0}]}
+
+
+def post_text(r, title, text):
+    from . import jobs
+    t = re.sub(r"\s+", " ", str(title or "")).strip()[:100]
+    _set(r, post_title=t or r["title"], post_text=jobs.clean_description(text))
 
 
 # ================================================================ previews while someone edits
@@ -748,7 +776,7 @@ def _view(r, P, f) -> bytes:
             timer = threading.Timer(60, v["p"].kill)
             timer.start()
             try:
-                v["p"].stdin.write(json.dumps({"plan": P, "f": f, "out": str(out)}) + "\n")
+                v["p"].stdin.write(json.dumps({"plan": P, "f": f, "out": out.name}) + "\n")
                 v["p"].stdin.flush()
                 for line in v["p"].stdout:
                     m = json.loads(line)

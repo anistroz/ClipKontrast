@@ -1,13 +1,15 @@
 """Measures a finished reel: python look.py REEL.mp4 OUT. What can be measured is measured here (its cuts, colours, motion, grain, light);
 three contact sheets are made for what has to be seen. No words, faces or pictures of the reel are kept."""
 import json
+import os
 import subprocess
 import sys
 
 import cv2
 import numpy as np
 
-from work import NOWIN, cuts
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from work import NOWIN, cuts                                                                     # noqa: E402
 
 hexc = lambda c: "#%02x%02x%02x" % tuple(int(np.clip(v, 0, 255)) for v in c)
 
@@ -45,6 +47,7 @@ def sheet(path, ts, cols, w):
 
 
 def main(path, out):
+    path = os.path.abspath(path); os.chdir(out); out = "."                                       # short plain names: see near() in work.py
     small = f"{out}/small.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-an", "-vf", "fps=30,scale=-2:960", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p", small], check=True, creationflags=NOWIN, stdin=subprocess.DEVNULL)
     c = cv2.VideoCapture(small); n, w, h = int(c.get(7)), int(c.get(3)), int(c.get(4)); dur = n / 30; ct = cuts(small); ed = [0] + ct + [dur]; wide = w > h

@@ -4,7 +4,7 @@
     python work.py matte  DIR FROM TO OUT         the person cut out of the background, frame by frame
     python work.py pick   DIR FRAME ...           which of these frames shows the person best
     python work.py tryon  DIR FRAME STYLE...      one moment of the take in several styles (look_<style>.jpg)
-    python work.py shots  DIR OUT K:FILE ...      the shots of a plan, each its own piece of video
+    python work.py shots  DIR OUT K:A:B:FILE ...  frames A to B of shot K of the plan, as a piece of video
     python work.py sound  DIR                     the whole sound: the voice cleaned, music under it, effects on the beats
     python work.py serve  DIR                     stays open and draws previews while someone edits (one JSON line each way)
 
@@ -75,7 +75,7 @@ def prep(D, src, a, b):
     cap = cv2.VideoCapture(seg); n = min(int(cap.get(7)), int(round((b - a) * 30))); Ws, Hs = int(cap.get(3)), int(cap.get(4))
     c = [x for x in cuts(seg) if .2 < x < n / 30 - .2]
     say(p=35)
-    fd = cv2.FaceDetectorYN.create(os.environ["CK_YUNET"], "", (Ws // 2, Hs // 2), .6); ed = [0] + [int(round(x * 30)) for x in c] + [n]; box = []; seen = two = 0
+    fd = cv2.FaceDetectorYN.create(near(os.environ["CK_YUNET"]), "", (Ws // 2, Hs // 2), .6); ed = [0] + [int(round(x * 30)) for x in c] + [n]; box = []; seen = two = 0
     for i, j in zip(ed, ed[1:]):
         F = []
         for f in np.linspace(i + 1, max(i + 1, j - 2), 9).astype(int):
@@ -246,7 +246,7 @@ class Media:
     """A person's own photo or clip laid over a shot: the whole screen, or in a card above their shoulder."""
     def __init__(s, m, size):
         s.m = m; s.how = m.get("how"); s.v = None; s.last = None; s.i = -1
-        if m["kind"] == "video": s.v = cv2.VideoCapture(m["path"]); s.fps = s.v.get(5) or 30
+        if m["kind"] == "video": s.v = cv2.VideoCapture(near(m["path"])); s.fps = s.v.get(5) or 30
         else:
             from PIL import Image, ImageOps
             s.im = np.asarray(ImageOps.exif_transpose(Image.open(m["path"])).convert("RGB")).astype(np.float32)
@@ -306,7 +306,7 @@ def still(P, i, path, wide=None):
 
 def pick(D, F):
     """Of these frames of the reel, the one where the person looks best: facing us, sharp, eyes up."""
-    plan = json.load(open(f"{D}/plan.json")); T = Take(D); ed = [0] + [int(round(c * 30)) for c in plan["CUTS"]]; fd = cv2.FaceDetectorYN.create(os.environ["CK_YUNET"], "", (540, 960), .5); best = (-99, int(F[0]))
+    plan = json.load(open(f"{D}/plan.json")); T = Take(D); ed = [0] + [int(round(c * 30)) for c in plan["CUTS"]]; fd = cv2.FaceDetectorYN.create(near(os.environ["CK_YUNET"]), "", (540, 960), .5); best = (-99, int(F[0]))
     for j, i in enumerate(int(f) for f in F):
         k = max(k for k, a in enumerate(ed) if a <= i or k == 0); left = i - ed[k]
         for a, b in plan["SHOTS"][k]["src"]:
@@ -330,11 +330,14 @@ def tryon(D, i, names):
 
 def shots(D, out, todo):
     plan = json.load(open(f"{D}/plan.json")); P = Painter(D, plan, plan["STYLE"]); ed = [0] + [int(round(c * 30)) for c in plan["CUTS"]] + [int(round(plan["END"] * 30))]
-    for x in todo:
-        k, name = x.split(":", 1); k = int(k); path = os.path.join(out, name)
+    for x in todo:                                                                              # shot : first and last frame of the piece : its file
+        k, a, b, name = x.split(":", 3); k, a, b = int(k), int(a), int(b); path = os.path.join(out, name)
         p = writer(path + ".part.mp4", "rgb24", ["-c:v", "libx264", "-preset", "fast", "-crf", "19", "-maxrate", "12M", "-bufsize", "24M", "-g", "30", "-threads", "2", "-pix_fmt", "yuv420p", "-video_track_timescale", "15360"])
-        for i in range(ed[k], ed[k + 1]): p.stdin.write(P.frame(i).tobytes()); say(f=1)
-        finish(p, "a shot"); os.replace(path + ".part.mp4", path); still(P, min(ed[k + 1] - 1, ed[k] + int(.7 * (ed[k + 1] - ed[k]))), path[:-4] + ".jpg", 270); say(shot=k)
+        at = min(ed[k + 1] - 1, ed[k] + int(.7 * (ed[k + 1] - ed[k])))
+        for i in range(ed[k] + a, ed[k] + b):
+            im = P.frame(i); p.stdin.write(im.tobytes()); say(f=1)
+            if i == at: cv2.imwrite(path[:-4].split("-")[0] + ".jpg", cv2.resize(im[:, :, ::-1], (270, 480), interpolation=cv2.INTER_AREA), [1, 88])
+        finish(p, "a shot"); os.replace(path + ".part.mp4", path); say(shot=k)
 
 
 # ================================================================ the sound
@@ -400,9 +403,18 @@ def serve(D):
         except Exception as e: key = None; say(error=f"{type(e).__name__}: {e}"[:300])
 
 
+def near(p):
+    """A path as seen from the reel's folder. OpenCV on Windows can't open a path with letters outside English in it (a user's name,
+    say), so everything is worked on from inside the folder, by short plain names."""
+    try: return os.path.relpath(p)
+    except ValueError: return p                                                                  # on another drive
+
+
 if __name__ == "__main__":
     c, D, *a = sys.argv[1:]
     try:
+        if c == "prep": a[0] = os.path.abspath(a[0])
+        os.chdir(D); D = "."
         if c == "tryon": tryon(D, a[0], a[1:])
         elif c == "pick": pick(D, a)
         elif c == "shots": shots(D, a[0], a[1:])

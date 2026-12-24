@@ -72,6 +72,8 @@ def main() -> int:
                 ("Problems reporting themselves, when turned on", ["tests/test_autoreport.py"]),
                 ("The clip editor: edits, transitions, sounds, looks, text effects, preview", ["tests/test_editor.py"]),
                 ("The clip editor in a browser: edit every way, export", ["tests/test_editor_ui.py", str(ROOT)]),
+                ("Reels: the words on screen, edits, exact times, copied looks, and whose reels they are", ["tests/test_reels.py"]),
+                ("Reels in a browser: Create, the swipe, the editor, My reels, Styles", ["tests/test_reels_ui.py", str(ROOT)]),
                 ("The app in a browser: Home, the Editor page, the Library, Hype Edit all", ["tests/test_app_ui.py", str(ROOT)]),
                 ("abuse and limits", ["tests/test_abuse.py", BASE, str(ROOT)]),
                 ("queue under load", ["tests/test_load_queue.py", str(ROOT)]),

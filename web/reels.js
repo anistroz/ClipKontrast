@@ -213,7 +213,7 @@ function setBig(s, on) {                               // which words of a shot 
 function drawEd(pic) {
   if (!ED) return; const r = reelOf(ED.id), s = ED.e.shots[ED.shot], secs = ED.e.shots.reduce((a, x) => a + lenOf(x), 0);
   $("#reSub").textContent = `${rname(ED.style)}, ${fmt(secs)}`; $("#reUndo").disabled = !ED.hist.length; $("#reRedo").disabled = !ED.fut.length;
-  put($("#reActs"), ED.dirty ? `<button class="btn primary" data-act="rupdate">Update the reel</button>` : `<button class="btn" data-act="rswipe">Try another style</button><a class="btn primary" href="${rfile(r, "reel.mp4", r.v)}&download=1" download>${ic("down")}Download</a>`);
+  put($("#reActs"), ED.dirty ? `<button class="btn primary" data-act="rupdate">Update the reel</button>` : `<button class="btn" data-act="rswipe">Try another style</button><button class="btn" data-act="rpost">${ic("send")}Post</button><a class="btn primary" href="${rfile(r, "reel.mp4", r.v)}&download=1" download>${ic("down")}Download</a>`);
   put($("#retabs"), [["words", "Words"], ["look", "Look"], ["media", "Photos & clips"], ["sound", "Sound"], ["cuts", "Cuts"]].map(t => `<button role="tab" aria-selected="${ED.tab === t[0]}" data-act="retab" data-t="${t[0]}">${t[1]}</button>`).join(""));
   put($("#rebd"), ({words: tabWords, look: tabLook, media: tabMedia, sound: tabSound, cuts: tabCuts})[ED.tab](s)); drawTl(); if (pic) drawPic();
 }
@@ -277,6 +277,21 @@ function splitShot(e) {
   b.cut = "plain"; delete b.media; e.shots.splice(ED.shot, 1, a, b);
 }
 function joinShot(e) { const a = e.shots[ED.shot], b = e.shots[ED.shot + 1], on = [...bigOf(a), ...bigOf(b)].flatMap(([p, q]) => Array.from({length: q - p + 1}, (_, k) => p + k)); a.to = b.to; a.src = [...a.src, ...b.src].reduce((o, q) => { const l = o[o.length - 1]; l && l[1] === q[0] ? l[1] = q[1] : o.push([...q]); return o; }, []); setBig(a, on); e.shots.splice(ED.shot + 1, 1); }
+function postReel(r) {
+  const d = $("#formdlg"), A = S.accounts || []; d.onclose = null;
+  if (!A.length) {
+    d.innerHTML = `<form method="dialog" class="dlg"><h2>Post this reel</h2><p class="help">Connect YouTube, Instagram or TikTok first, in Settings. You can also download the reel and post it yourself.</p><div class="dlg-foot"><button class="btn">Close</button><button type="button" class="btn primary" id="rpc">Connect an account</button></div></form>`;
+    d.showModal(); $("#rpc").onclick = () => { d.close(); go("settings", "apps"); }; return;
+  }
+  d.innerHTML = `<form class="dlg" id="rpf"><h2>Post this reel</h2><label class="f">Title<input id="rpt" maxlength="100" value="${esc(r.post_title || r.title)}"></label><label class="f">Description<textarea id="rpd" rows="4" maxlength="2000">${esc(r.post_text || "")}</textarea></label>
+    <div class="row" style="flex-wrap:wrap">${A.map(a => `<label class="ck"><input type="checkbox" value="${esc(a.id)}">${esc(a.label || a.name)}</label>`).join("")}</div><div class="dlg-foot"><button type="button" class="btn" id="rpx">Cancel</button><button class="btn" value="queue">Add to queue</button><button class="btn primary" value="now">Post now</button></div></form>`;
+  d.showModal(); $("#rpx").onclick = () => d.close();
+  $("#rpf").onsubmit = async e => {
+    e.preventDefault(); const accounts = $$("#rpf input[type=checkbox]:checked").map(x => x.value), now = e.submitter?.value === "now", title = $("#rpt").value, text = $("#rpd").value;
+    if (!accounts.length) return toast("Pick at least one account.", "bad");
+    try { await send(`/api/reels/${r.id}/post`, {title, text, accounts, now}); Object.assign(r, {post_title: title, post_text: text}); d.close(); toast(now ? "Posting it now." : "Added to the queue.", "ok"); } catch (x) { toast(x.message, "bad"); }
+  };
+}
 const RSET = {
   color: (e, v) => { v ? e.color = v : delete e.color; }, font: (e, v) => { v ? e.font = v : delete e.font; }, back: (e, v) => { v ? e.back = v : delete e.back; }, how: (e, v) => { e.shots[ED.shot].media.how = v; }, bed: (e, v) => { e.sound.bed = v; }, cut: (e, v) => { e.shots[ED.shot].cut = v; },
   dt: (e, v) => { const s = e.shots[ED.shot]; +v ? s.dt = +v : delete s.dt; }, music: (e, v) => { e.sound.music = +v; }, fx: (e, v) => { e.sound.fx = +v; }, zoom: (e, v) => { e.shots[ED.shot].zoom = +v; }, handle: (e, v) => { v.trim() ? e.handle = v.trim() : delete e.handle; }
@@ -307,6 +322,7 @@ document.addEventListener("click", async e => {
   else if (a === "rcut") edit(e => { e.shots.splice(ED.shot, 1); ED.shot = Math.min(ED.shot, e.shots.length - 1); });
   else if (a === "rtight") { try { const g = await send(`/api/reels/${ED.id}/tighten`, {edit: ED.e}); const n = ED.e.shots.reduce((t, x) => t + lenOf(x), 0) - g.edit.shots.reduce((t, x) => t + lenOf(x), 0); if (n < .1) return toast("No long pauses in this one."); edit(e => { e.shots = g.edit.shots; }); toast(`${n.toFixed(1)} seconds of pauses taken out.`, "ok"); } catch (x) { toast(x.message, "bad"); } }
   else if (a === "rplay") { ED.video = true; drawPic(); $("#revid")?.play().catch(() => {}); }
+  else if (a === "rpost") postReel(reelOf(ED.id));
   else if (a === "rswipe") { RV.swipe = true; RV.want = ED.style; ED = null; RV.mode = ""; drawReel(); }
   else if (a === "rupdate") { b.disabled = true; clearTimeout(saveT); try { const g = await send(`/api/reels/${ED.id}/make`, {edit: ED.e, style: ED.style}); Object.assign(reelOf(ED.id), g); ED = null; RV.mode = ""; drawReel(); } catch (x) { toast(x.message, "bad"); b.disabled = false; } }
 });

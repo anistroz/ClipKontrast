@@ -1789,6 +1789,20 @@ def reel_make(rid: str, body: dict = Body(...)):
     return reels.public(r)
 
 
+@app.post("/api/reels/{rid}/post")
+def reel_post(rid: str, body: dict = Body(...)):
+    _pro("autopost")
+    r = _reel_or_404(rid)
+    if r["status"] != "ready":
+        raise HTTPException(400, "Make the reel first, then post it.")
+    _reel_try(reels.post_text, r, body.get("title"), body.get("text"))
+    job = reels.as_job(rid)
+    made = posting.enqueue(job, job["clips"][0], [str(a) for a in body.get("accounts", [])][:20], now=bool(body.get("now")))
+    if not made:
+        raise HTTPException(400, "Nothing was queued. Pick at least one account this reel has not already gone to.")
+    return {"queued": len(made)}
+
+
 @app.post("/api/reels/{rid}/retry")
 def reel_retry(rid: str):
     r = _reel_or_404(rid)
