@@ -441,8 +441,56 @@ _LANDING: dict = {}
 def home():
     # The Earn-only website opens on Earn (campaigns, sign-up, the download); the clip maker's page is at /clip-maker
     if config.EARN_ONLY:
-        return _page("earn.html", shared=True)
+        return _home()
     return landing()
+
+
+_HOME: dict = {}
+
+
+def _home():
+    """The website's home page: the reel editor's first screen, then the whole Earn page under it. A clipper who is signed in sees
+    the Earn page as always. The wall of playing reels is landing.html's own, so there is one of it to look after."""
+    files = [WEB / n for n in ("earn.html", "landing.html", "home-hero.html")]
+    m = tuple(f.stat().st_mtime for f in files)
+    if _HOME.get("m") != m:
+        earn_, land, hero = (f.read_text(encoding="utf-8") for f in files)
+        cut = lambda a, b: land[land.index(a):land.index(b)]
+        wall = cut('<div class="wall"', '</div></div>\n\n<section class="cmp"')
+        css = cut("/* the wall:", "/* end of the wall */")
+        js = cut("// the wall and the styles:", "// raw on one side of the line")
+        swap = [('<title>Earn with ClipKontrast: get paid to clip creators</title>', '<title>ClipKontrast: raw video in, edited reel out. Free, and paid clipping campaigns</title>'),
+                ('<link rel="canonical" href="/earn">', '<link rel="canonical" href="/">'),
+                ('<meta property="og:title" content="Earn with ClipKontrast: get paid to clip">', '<meta property="og:title" content="ClipKontrast: drop a raw video, get back an edited reel">'),
+                ('<meta property="og:description" content="Paid clipping campaigns. Post clips, get paid per 1,000 views, straight to UPI.">',
+                 '<meta property="og:description" content="Pick one of 12 styles and the AI does the edit, free on your own computer. Paid clipping campaigns too.">'),
+                ('brand/og-earn.jpg', 'brand/og-home.jpg'), ('family=Geist:', 'family=Funnel+Display:wght@600&family=Geist:'),
+                ('</style>\n</head>\n<body>', css + _HOME_CSS + '</style>\n</head>\n<body class="home">\n<script>try{if(localStorage.getItem("ck_in"))document.body.classList.add("was-in")}catch{}</script>'),
+                ('<main>\n<div class="hero">', "<main>\n" + hero.replace("{{WALL}}", wall.replace('href="#styles"', 'href="/clip-maker#styles"')).replace("{{DOWNLOAD}}", config.DOWNLOAD_URL or "/download") + '<div class="hero" id="earn">')]
+        for a, b in swap:
+            if earn_.count(a) != 1:
+                raise RuntimeError("home page: earn.html changed: " + a[:60])
+            earn_ = earn_.replace(a, b)
+        earn_ = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="Drop a raw talking video, pick one of 12 styles and get back an edited reel, free on your own computer. And join paid clipping campaigns: '
+                       'post clips from your own accounts and get paid per 1,000 views.">', earn_, count=1)
+        earn_ = re.sub(r'<h1 class="reveal two"([^>]*)>(.*?)</h1>', r'<h2 class="reveal two hh2"\1>\2</h2>', earn_, count=1)
+        earn_ = earn_.replace("</body>", "<script>(() => { const $$ = s => [...document.querySelectorAll(s)];\n" + js + "})();</script>\n</body>")
+        _HOME.update(m=m, html=earn_, etag='"' + hashlib.md5(earn_.encode()).hexdigest() + '"')
+    return HTMLResponse(_HOME["html"], headers={"Cache-Control": "public, no-cache", "ETag": _HOME["etag"]})
+
+
+_HOME_CSS = """.hh{background:#F1F2EC;padding:76px 0 0;overflow:hidden;color:#14160F}.hh .wrap{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:56px;align-items:center}
+.hh .wall{height:min(calc(100vh - 150px),700px);min-height:520px}
+.hh h1{font-family:"Funnel Display","Geist",system-ui,sans-serif;font-size:clamp(36px,4.9vw,68px);line-height:1.06;letter-spacing:-.03em;font-weight:600;margin:20px 0 0;color:#14160F}.hh h1 .hl{background:var(--brand);border-radius:.06em;padding:0 .12em .04em}
+.hh-new{display:inline-flex;align-items:center;gap:10px;border:1px solid #DBDDD2;background:#fff;border-radius:999px;padding:6px 14px 6px 7px;font-size:14px;font-weight:500;color:#14160F;text-decoration:none}.hh-new:hover{border-color:#14160F}.hh-new b{background:var(--brand);font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}.hh-new svg{width:15px;height:15px;fill:currentColor}
+.hh-p{font-size:18px;line-height:1.55;color:#55584C;margin:22px 0 26px;max-width:500px}.hh-go{display:flex;gap:12px;flex-wrap:wrap}.hh-go .btn{height:56px;padding:0 26px;border-radius:16px;font-size:17px;gap:10px}.hh-go .btn svg{width:20px;height:20px;fill:currentColor}
+.hh-go .hh-earn{background:#14160F;border-color:#14160F;color:#fff}.hh-go .hh-earn:hover{background:#2B2F20;border-color:#2B2F20}.hh-f{font-size:14px;color:#666A5C;margin-top:16px}
+.home .hero{padding-top:92px;scroll-margin-top:0}.hero h2.hh2{font-size:clamp(32px,3.7vw,52px);line-height:.98;letter-spacing:-.055em;font-weight:700;color:#fff;margin:22px 0 14px;text-wrap:balance}.hero h2.hh2 .hl{color:var(--ink);background:var(--brand);padding:0 .14em;border-radius:.16em;display:inline-block;line-height:1.02}.hero h2.hh2 .nw{white-space:nowrap}.hero h2.hh2 span{color:inherit}.hero h2.hh2 .hl{color:var(--ink)}
+body.signed .hh,body.was-in .hh{display:none}body.home.signed .hero,body.home.was-in .hero{padding-top:128px}
+@media (prefers-reduced-motion:reduce){.col>div{animation:none!important}}
+@media (max-width:960px){.hh{padding-top:104px}.hh .wrap{grid-template-columns:1fr;gap:26px}.hh .wall{height:420px;min-height:0;gap:10px;margin:0 -10px}.wv{border-radius:13px;margin-bottom:10px}.hh-p{font-size:17px;margin:16px 0 20px}.home .hero{padding-top:64px}}
+@media (max-width:560px){.hh-go .btn{flex:1 1 100%;justify-content:center}}
+"""
 
 
 @app.get("/clip-maker")

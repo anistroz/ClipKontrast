@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Earn with ClipKontrast: get paid to clip creators</title>
-<link rel="canonical" href="/">
+<link rel="canonical" href="/earn">
 <meta name="description" content="Join paid clipping campaigns on ClipKontrast. Clip streams from top creators, post Shorts, Reels and X clips from your own accounts, and get paid per 1,000 views straight to UPI.">
 <meta name="theme-color" content="#1E1612">
 <meta property="og:type" content="website">
@@ -1558,6 +1558,7 @@ function levelTab(L) {
 function drawDash() {
   const sec = $("#me");
   document.body.classList.toggle("signed", !!(S.user && S.me));
+  document.body.classList.remove("was-in"); try { S.user && S.me ? localStorage.setItem("ck_in", "1") : localStorage.removeItem("ck_in"); } catch {}      // next time the home page opens straight on their own things
   if (!S.user || !S.me) { sec.hidden = true; $("#meHero").hidden = true; return; }
   sec.hidden = false;
   const m = S.me, t = m.totals, p = m.profile, u = S.user;
