@@ -41,6 +41,11 @@ try:
     p = c.get("/api/public").json()
     check("public settings say Earn-only", (p["earn_only"], p["download_url"]), (True, "https://example.com/dl.zip"))
     check("the home page is Earn on the Earn-only website", "Earn with ClipKontrast" in c.get("/").text, True)
+    lp = c.get("/clip-maker").text
+    pics = sorted(set(__import__("re").findall(r"/brand/((?:hero|reel)-[a-z]+\.(?:webp|jpg))", lp)))
+    check("the clip maker's page opens on the video editor, with all twelve styles and the clip maker below",
+          ("Drop a raw video." in lp, sum(p.startswith("reel-") for p in pics), 'id="clips"' in lp, lp.count("<h1")), (True, 12, True, 1))
+    check("...and every picture it names is there", [p for p in pics + [f"hero-{s}.webp" for s in __import__("re").findall(r'data-s="([a-z]+)"', lp)] if c.get("/brand/" + p).status_code != 200], [])
     check("the clip maker's page is at /clip-maker and carries the download link", "https://example.com/dl.zip" in c.get("/clip-maker").text, True)
     subprocess.run([sys.executable, "-m", "studio.admin", "grant", "u@example.com"], cwd=ROOT, env=env, capture_output=True)
     c2 = httpx.Client(base_url=BASE, timeout=30)
