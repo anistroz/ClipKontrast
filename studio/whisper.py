@@ -117,6 +117,17 @@ def _get(note=None, name=None):
         return _models[name]
 
 
+def on_disk() -> int:
+    """Bytes in the models folder, a download that is still coming in included."""
+    n = 0
+    for p in MODEL_DIR.rglob("*"):
+        try:
+            n += 0 if p.is_symlink() or not p.is_file() else p.stat().st_size
+        except OSError:
+            pass
+    return n
+
+
 def _float(audio: np.ndarray) -> np.ndarray:
     return audio.astype(np.float32) / 32768.0 if audio.dtype == np.int16 else audio.astype(np.float32)
 
@@ -296,7 +307,7 @@ def fetch_hinglish_soon():
     threading.Thread(target=fetch_hinglish, daemon=True, name="hinglish-model").start()
 
 
-def hinglish(audio: np.ndarray) -> list:
+def hinglish(audio: np.ndarray, on_words=None) -> list:
     """[{'w', 's', 'e'}, ...]: the Hindi (and English) said in this audio, in Roman letters, timed to the word.
     Raises if the model isn't here or can't run."""
     if not hinglish_ready() or not ready():
@@ -324,6 +335,8 @@ def hinglish(audio: np.ndarray) -> list:
                 if text:
                     s0 = round(float(w.start), 2)
                     words.append({"w": text, "s": s0, "e": round(max(float(w.end), s0 + 0.05), 2)})
+            if on_words:
+                on_words(words[-len(seg.words or []):] if seg.words else [])
     return drop_loops(words)
 
 
@@ -358,7 +371,7 @@ def quick_model() -> bool:
     return SCAN_MODEL and SCAN_MODEL != MODEL
 
 
-def transcribe(audio: np.ndarray, lang: str = None, on_progress=None, note=None, quick=False) -> list:
+def transcribe(audio: np.ndarray, lang: str = None, on_progress=None, note=None, quick=False, on_words=None) -> list:
     """[{'w', 's', 'e'}, ...] for the whole audio, like transcribe.transcribe. Raises if Whisper can't be used.
 
     quick: for finding the moments of a long video only. The quick model, with the time of each line instead of each
@@ -380,6 +393,7 @@ def transcribe(audio: np.ndarray, lang: str = None, on_progress=None, note=None,
         segments, _info = m.transcribe(a, language=lang or None, task="transcribe", beam_size=BEAM,
                                        word_timestamps=not quick, vad_filter=True, condition_on_previous_text=False)
         for seg in segments:
+            had = len(words)
             if quick:
                 parts = (seg.text or "").split()
                 s0, e0 = float(seg.start), max(float(seg.end), float(seg.start) + 0.1)
@@ -393,6 +407,8 @@ def transcribe(audio: np.ndarray, lang: str = None, on_progress=None, note=None,
                     if text:
                         s = round(float(w.start), 2)
                         words.append({"w": text, "s": s, "e": round(max(float(w.end), s + 0.05), 2)})
+            if on_words:
+                on_words(words[had:])
             if on_progress:
                 on_progress(min(1.0, float(seg.end) / dur))
     return words

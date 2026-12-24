@@ -43,7 +43,7 @@ async function newReel(file) {
   const secs = await new Promise(ok => { const v = document.createElement("video"), u = URL.createObjectURL(file); v.preload = "metadata"; v.onloadedmetadata = () => { ok(v.duration || 0); URL.revokeObjectURL(u); }; v.onerror = () => { ok(0); URL.revokeObjectURL(u); }; setTimeout(() => ok(0), 4000); v.src = u; });
   if (secs > 181) return toast("A reel starts from up to 3 minutes of talking. For a longer video use Clips from a long video, then style a clip.", "bad");
   S.rawUp = {name: file.name, pct: 0}; drawRaw();
-  try { const g = await sendRaw(file, "reel", p => { S.rawUp.pct = p; drawRaw(); }, {lang: lsGet("ck_rlang") || "auto"}); S.rawUp = null; S.reels = [g.reel, ...S.reels]; go("r:" + g.reel.id); }
+  try { const g = await sendRaw(file, "reel", p => { S.rawUp.pct = p; drawRaw(); }, {lang: lsGet("ck_rlang") || "auto"}); S.rawUp = null; S.reels = [g.reel, ...S.reels]; localVid[g.reel.id] = URL.createObjectURL(file); go("r:" + g.reel.id); }
   catch (e) { S.rawUp = null; drawRaw(); toast(e.message, "bad"); }
 }
 
@@ -134,19 +134,83 @@ function drawReel() {
   if (!r) { if (RV.mode) go("reels"); return; }
   const want = r.status === "failed" ? "failed" : r.status === "preparing" ? "wait" : r.status === "making" ? "make" : RV.swipe || r.status === "looks" ? "swipe" : "edit";
   if (want !== RV.mode) { RV.mode = want; box.className = "reelview " + want; if (want !== "swipe") paintMain(); ({failed: reelFailed, wait: reelWait, make: reelWait, swipe: openSwipe, edit: openEditor})[want](box, r); }
-  if (want === "wait" || want === "make") stepWait(r);
   if (want === "swipe") $$("#wheel [data-soon]").forEach(im => { const s = im.dataset.soon; if (!r.looks.includes(s)) return; delete im.dataset.soon; const i = new Image(); i.onload = () => { im.src = i.src; im.classList.remove("dimmed"); }; i.src = rfile(r, `look_${s}.jpg`); });
 }
 function reelFailed(box, r) {
   box.innerHTML = `<div class="rmsg"><h2>This reel stopped</h2><p>${esc(r.error || "Something went wrong.")}</p><div class="row"><button class="btn primary" data-act="rretry" data-id="${r.id}">Try again</button><button class="btn" data-act="rdel" data-id="${r.id}">Delete it</button></div></div>`;
 }
+/* ---- watching it work: everything shown here is what is really happening, asked for a little more than once a second */
+const LV = {id: "", at: 0, t: 0, w: 0, d: null, sig: ""};
+const LVS = {
+  get: ["Getting ready", "Ready"], face: ["Finding you in the video", "Found you"], hear: ["Listening to what you say", "Heard every word"], think: ["Picking the words that matter", "Picked the big words"],
+  cut: ["Cutting you out of the background", "You're cut out"], try: ["Trying the styles on you", "Styles are on"], draw: ["Drawing every frame", "Every frame drawn"], sound: ["Voice, music and effects", "Sound is on"]
+};
+const localVid = {};                                   // a video just added plays straight from this computer
 function reelWait(box, r) {
-  const st = r.style && r.looks.includes(r.style);
-  box.innerHTML = `<div class="rsay"><h2 id="rwh"></h2><p id="rwp"></p></div><div class="wheel"><div class="rcard on" id="rwc">${st ? `<img src="${rfile(r, `look_${r.style}.jpg`)}" alt="">` : `<span class="rph">${RI("reel")}</span>`}<span class="rbar"><i id="rwb"></i></span></div></div><div class="rfoot"><button class="btn" data-act="go" data-v="reels">Leave it running</button></div>`;
+  const making = r.status === "making";
+  box.innerHTML = `<div class="lv${making ? " mk" : ""}"><div class="lvl"><div class="lvc" id="lvc"><span class="rph">${RI("reel")}</span><video id="lvv" muted loop playsinline preload="auto" hidden></video><img id="lvi" alt="" hidden><div class="lvcap" id="lvcap"></div><span class="lvt" id="lvt" hidden></span></div></div>
+    <div class="lvr"><h2 id="rwh"></h2><p class="lvsub" id="rwp" aria-live="polite"></p><span class="rbar big"><i id="rwb"></i></span>
+      <ol class="lvs" id="lvs"></ol>
+      <div class="lvw" id="lvw" hidden><div class="lvwave" id="lvwave" aria-hidden="true"></div><p class="lvtext" id="lvtext"></p></div>
+      <div class="lvx" id="lvx" hidden></div>
+      <button class="btn" data-act="go" data-v="reels">Leave it running</button><small class="lvn">You can leave this page. It carries on, and the bell tells you when it's ready.</small></div></div>`;
+  Object.assign(LV, {id: r.id, w: 0, d: null, sig: ""}); clearTimeout(LV.t); lvVideo(r); lvTick();
 }
-function stepWait(r) {
-  const h = $("#rwh"); if (!h) return; h.textContent = r.status === "preparing" ? "Trying things on" : "Making it, shot by shot"; $("#rwp").textContent = (r.stage || "Waiting") + (r.status === "making" ? ". You can leave this page." : ""); $("#rwb").style.width = (r.progress || 0) + "%";
-  const c = $("#rwc"); if (c && !c.querySelector("img") && r.progress > 41) { const i = new Image(); i.alt = "Your video"; i.onload = () => { const p = c.querySelector(".rph"); if (p) p.replaceWith(i); }; i.src = rfile(r, "raw.jpg", r.progress > 65 ? 2 : 1); }
+function lvVideo(r, take) {
+  const v = $("#lvv"); if (!v || r.status === "making") return; const u = localVid[r.id] || (take ? rfile(r, "take.mp4", 1) : ""); if (!u || v.dataset.u === u) return;
+  v.dataset.u = u; v.src = u; v.onloadeddata = () => { v.hidden = false; v.play().catch(() => {}); }; v.onerror = () => { v.hidden = true; if (localVid[r.id]) { delete localVid[r.id]; delete v.dataset.u; } };
+}
+async function lvTick() {
+  const id = LV.id, r = reelOf(id); if (!$("#lvs") || !r || RV.id !== id || !["wait", "make"].includes(RV.mode)) return;
+  try { const d = await api(`/api/reels/${id}/live`); if (LV.id !== id || !$("#lvs")) return; LV.d = d; lvDraw(r, d); if (d.status !== r.status) { Object.assign(r, {status: d.status, looks: d.looks, looking: d.looking, progress: d.progress, stage: d.stage, error: d.error}); if (d.status !== "ready") return drawReel(); await tick(); return; } } catch {}
+  LV.t = setTimeout(lvTick, document.hidden ? 4000 : 700);
+}
+function lvDraw(r, d) {
+  const making = d.status === "making", st = d.steps, order = making ? ["cut", "draw", "sound"] : [...(d.get && !st.face ? ["get"] : []), "face", "hear", "think", "cut", "try"];
+  const now = order.filter(k => st[k] && !st[k].done), say = {
+    face: st.face && !st.face.done && d.facing ? `${d.facing}%` : st.face?.done && d.shots ? (d.shots > 1 ? `${d.shots} camera shots` : "One steady shot") : "", hear: d.words.length ? `${d.words.length} words` : "",
+    think: st.think?.done && d.big ? [`${d.big.length} big`, d.skip?.length ? `${d.skip.length} slip${d.skip.length > 1 ? "s" : ""} cut` : ""].filter(Boolean).join(", ") : "", cut: st.cut && !st.cut.done ? `${d.cutting || 0}%` : "", try: st.try ? `${d.looks.length} of 12` : "",
+    draw: d.draw ? (() => { const v = Object.values(d.draw); return `${v.reduce((a, x) => a + x.n, 0)} of ${v.reduce((a, x) => a + x.of, 0)} frames`; })() : "", sound: "", get: ""
+  };
+  $("#rwh").textContent = making ? "Making your reel" : "Working on your video";
+  const g = d.get, lead = g ? `${g.what}${g.mb ? `: ${g.mb}${g.of ? ` of about ${g.of}` : ""} MB` : ""}. Only this first time.` : making ? (d.left ? (d.left > 75 ? `About ${Math.round(d.left / 60)} minutes left` : `About ${Math.max(5, Math.ceil(d.left / 5) * 5)} seconds left`) : st.cut && !st.cut.done ? `Cutting you out of the background, ${d.cutting || 0}% done` : "Setting up the shots") : d.secs && d.frames && st.think?.done ? `${(d.frames / 30).toFixed(0)} seconds of video, ${d.secs.toFixed(0)} seconds of reel` : now.length ? LVS[now[now.length - 1]][0] : d.stage || "Starting";
+  put($("#rwp"), esc(lead)); $("#rwb").style.width = Math.max(2, d.progress || 0) + "%";
+  put($("#lvs"), order.map(k => { const x = st[k], done = x?.done || (making && k === "cut" && !x && d.draw), on = x && !x.done; return `<li class="${done ? "ok" : on ? "on" : ""}"><i>${done ? `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.6l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ""}</i><b>${LVS[k][done ? 1 : 0]}</b><span>${say[k] || (on ? `${Math.round(x.secs)}s` : "")}</span></li>`; }).join(""));
+  if (making) return lvMaking(r, d);
+  lvVideo(r, d.take); lvWave(d); lvWords(d);
+  const im = $("#lvi"); if (d.first && !im.src && !d.cut) { im.src = rfile(r, "first.jpg", 1); im.hidden = false; }
+  if (d.cut && !im.dataset.on) { im.dataset.on = 1; const i = new Image(); i.onload = () => { im.src = i.src; im.hidden = false; $("#lvc").classList.add("cutout"); setTimeout(() => $("#lvv")?.pause(), 700); }; i.src = rfile(r, "cut.webp", d.words.length); }
+  const x = $("#lvx"); if (st.try) { x.hidden = false; put(x, `<div class="lvlooks">${RSTY.map(q => `<span class="${d.looks.includes(q[0]) ? "in" : ""}"><img src="${d.looks.includes(q[0]) ? rfile(r, `look_${q[0]}.jpg`) : rcover(q[0])}" alt=""></span>`).join("")}</div>`); }
+}
+function lvWave(d) {
+  const b = $("#lvwave"); if (!d.wave) return; $("#lvw").hidden = false;
+  if (!b.firstChild) { const n = d.wave.length, bars = d.wave.map((v, i) => { const h = Math.max(6, v) * .44; return `M${i * 4 + 2} ${(22 - h / 2).toFixed(1)}v${h.toFixed(1)}`; }).join(""), one = k => `<svg class="${k}" viewBox="0 0 ${n * 4} 44" preserveAspectRatio="none"><path d="${bars}"/></svg>`; b.innerHTML = one("a") + one("b"); lvPlay(); }
+}
+function lvPlay() {                                    // the wave and the captions follow the video that is playing
+  const v = $("#lvv"), b = $("#lvwave"), c = $("#lvcap"); if (!v || !b) return; const d = LV.d, total = d?.frames ? d.frames / 30 : v.duration || 0;
+  if (total && !v.hidden) {
+    const t = v.currentTime % total, n = Math.floor(t / total * 140); if (b.dataset.n !== String(n)) { b.dataset.n = n; b.lastChild.style.clipPath = `inset(0 ${(100 - n / 1.4).toFixed(1)}% 0 0)`; }
+    const k = d.words.findIndex(w => t >= w[1] - .05 && t < w[2] + .12), gone = new Set((d.skip || []).flatMap(([x, y]) => Array.from({length: y - x + 1}, (_, i) => x + i))); const text = k < 0 || $("#lvc").classList.contains("cutout") ? "" : d.words[k][0]; if (c.textContent !== text) { c.textContent = text; c.classList.toggle("gone", gone.has(k)); }
+  }
+  setTimeout(() => requestAnimationFrame(lvPlay), v.paused ? 500 : 90);
+}
+function lvWords(d) {                                  // words come in one after another, then what the AI did to them is marked on them
+  const p = $("#lvtext"), W = d.words; if (!W.length) { if (!p.firstChild && d.steps.hear) p.innerHTML = `<em>Your words will show here as they are heard</em>`; return; }
+  if (LV.w > W.length || p.querySelector("em")) { p.textContent = ""; LV.w = 0; }
+  for (let i = LV.w; i < W.length; i++) { const e = document.createElement("span"); e.textContent = W[i][0]; e.style.animationDelay = Math.min(2200, (i - LV.w) * 38) + "ms"; p.append(e, " "); }
+  const fresh = W.length > LV.w; LV.w = W.length; if (fresh) p.scrollTop = p.scrollHeight;
+  if (!d.big || LV.sig === JSON.stringify([d.big, d.skip])) return; LV.sig = JSON.stringify([d.big, d.skip]);
+  const el = [...p.querySelectorAll("span")]; W.forEach((x, i) => { if (el[i] && el[i].textContent !== (d.fix[i] || x[0])) el[i].textContent = d.fix[i] || x[0]; });
+  (d.skip || []).forEach(([a, b]) => { for (let i = a; i <= b; i++) el[i]?.classList.add("cut"); }); d.big.forEach(([a, b], n) => { for (let i = a; i <= b; i++) if (el[i] && !el[i].classList.contains("cut")) { el[i].style.transitionDelay = n * 90 + "ms"; el[i].classList.add("big"); } }); p.scrollTop = 0;
+}
+function lvMaking(r, d) {
+  const im = $("#lvi"), t = $("#lvt"), x = $("#lvx"); if (!im.dataset.on) { im.dataset.on = 1; const i = new Image(); i.onload = () => { if (!im.dataset.live) { im.src = i.src; im.hidden = false; } }; i.src = r.looks.includes(r.style) ? rfile(r, `look_${r.style}.jpg`) : rfile(r, "raw.jpg", 3); }
+  const cutting = d.steps.cut && !d.steps.cut.done && d.cut, box = $("#lvc"); let q = $("#lvq");      // the cut-out, wiped on as far as it has got
+  if (cutting && !q) { box.insertAdjacentHTML("beforeend", `<span class="lvq" id="lvq"><img src="${rfile(r, "cut.webp", 1)}" alt=""></span><i class="lvql" id="lvql"></i>`); im.removeAttribute("data-on"); im.dataset.on = 1; im.src = rfile(r, "raw.jpg", 3); im.hidden = false; q = $("#lvq"); im.dataset.live = "raw"; }
+  if (q) { if (cutting) { q.style.clipPath = `inset(0 ${100 - (d.cutting || 0)}% 0 0)`; $("#lvql").style.left = (d.cutting || 0) + "%"; } else if (d.pic) { q.remove(); $("#lvql").remove(); } }
+  if (d.pic) { const key = d.pic.join(); if (im.dataset.live !== key) { im.dataset.live = key; const i = new Image(); i.onload = () => { if (im.dataset.live === key) { im.src = i.src; im.hidden = false; } }; i.src = rfile(r, `now-${d.pic[0]}.jpg`, d.pic[1]); } t.hidden = false; const say = `Drawing shot ${d.pic[0] + 1} now`; if (t.textContent !== say) t.textContent = say; }
+  if (d.steps.draw?.done) { t.hidden = true; }
+  if (d.draw) { x.hidden = false; put(x, `<div class="lvshots">${Object.entries(d.draw).map(([k, v]) => `<span class="${v.n >= v.of ? "ok" : v.n ? "on" : ""}" style="flex:${v.secs}">${v.n >= v.of && d.steps.draw?.done ? `<img src="${rfile(r, v.key + ".jpg")}" alt="">` : v.pic != null ? `<img src="${rfile(r, `now-${k}.jpg`, v.pic)}" alt="">` : ""}<i style="width:${Math.round(v.n / v.of * 100)}%"></i></span>`).join("")}</div><small>Your shots, filling in as they are drawn</small>`); }
 }
 
 /* ---- the swipe */

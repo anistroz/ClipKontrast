@@ -313,7 +313,7 @@ def _decode_remote(pieces: list) -> list:
     return [(p["tokens"], p["timestamps"]) for p in got]
 
 
-def transcribe(audio: np.ndarray, on_progress=None) -> list:
+def transcribe(audio: np.ndarray, on_progress=None, on_words=None) -> list:
     """Returns [{'w': word, 's': start_sec, 'e': end_sec}, ...] for the whole audio.
     Speech is cut at quiet moments into 12-24 s pieces; silent pieces are skipped."""
     global _remote_down_until
@@ -360,6 +360,8 @@ def transcribe(audio: np.ndarray, on_progress=None) -> list:
             time.sleep(0.02)
         out = [_words(tok, ts, a, b) for (a, b, _), (tok, ts) in zip(group, got)]
         done[0] += 1
+        if on_words:                                     # shown while it works; the words that are kept come back at the end
+            on_words([w for piece in out for w in piece])
         if on_progress:
             on_progress(done[0] / len(groups))
         return out

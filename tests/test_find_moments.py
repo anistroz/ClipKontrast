@@ -141,7 +141,7 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2
                 "-i", "sine=f=300:sample_rate=48000", "-t", "200", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", str(src)], check=True)
 short = stream_words(200, {120: "dekho shaark aa gaya bhai shark", 126: "bhaago bhaago shark se bacho", 134: "shark mission done"})
 transcribe.model_ready = lambda: True
-transcribe.transcribe = lambda audio, on_progress=None: [dict(w) for w in short if w["s"] < len(audio) / 16000]
+transcribe.transcribe = lambda audio, on_progress=None, on_words=None: [dict(w) for w in short if w["s"] < len(audio) / 16000]
 jobs._pick_language = lambda job, o, yt, audio, resuming=False: (job.__setitem__("lang", "en"), ("en", yt))[1]
 pipe = []
 
@@ -219,7 +219,7 @@ except ValueError as e:
 
 brain.ask_ai = lambda prompt, schema=None, purpose="", timeout=None, **k: (
     {"kind": "event", "terms": ["volcano"], "phrases": [], "look": "x", "meaning": "a volcano"} if "understanding" in purpose else [], "m", 5)
-transcribe.transcribe = lambda audio, on_progress=None: [dict(w) for w in short if w["s"] < len(audio) / 16000]
+transcribe.transcribe = lambda audio, on_progress=None, on_words=None: [dict(w) for w in short if w["s"] < len(audio) / 16000]
 with ctx.as_user(user.id):
     job2 = jobs.create({"type": "file", "path": str(src), "name": "Mizo day 3"},
                        {"find": "volcano erupting", "max_clips": 3, "layout": "blur", "zoom": False}, enqueue=False)

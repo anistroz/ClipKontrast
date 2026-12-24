@@ -1293,6 +1293,7 @@ dialog[open]{animation:fadein .16s ease}
 .wk b{display:block;font-size:15px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wk .st{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--dim);margin:4px 0 8px}
 .wk .st i{width:8px;height:8px;border-radius:50%;background:var(--brand);animation:pulse 1.3s infinite;flex:none}
+.hearing{display:flex;gap:10px;align-items:center;margin:9px 0 0;font-size:13.5px;line-height:1.4;color:var(--dim);min-width:0}.hearing q{quotes:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.hw{display:flex;align-items:center;gap:2px;height:16px;flex:none}.hw i{width:3px;height:100%;border-radius:2px;background:var(--text);animation:hw .9s ease-in-out infinite alternate}.hw i:nth-child(2){animation-delay:-.5s}.hw i:nth-child(3){animation-delay:-.25s}.hw i:nth-child(4){animation-delay:-.7s}@keyframes hw{from{transform:scaleY(.25)}}@media(prefers-reduced-motion:reduce){.hw i{animation:none}}
 .wk .bar2{height:8px;border-radius:999px;background:var(--muted);overflow:hidden}.wk .bar2 i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#9BD10F,var(--brand));transition:width .6s ease}
 .wk .pct{font-family:inherit;font-size:22px;font-weight:800;color:var(--brand-tx);text-align:right;line-height:1.1}
 .wk .pct small{display:block;font-size:12px;font-weight:600;color:var(--dim)}
@@ -1709,6 +1710,24 @@ main.painted{color:#14160F}main.dkpaint{color:#F4F5EE}main.painted .rarrow{borde
 .reload{position:absolute;left:12px;top:12px;background:rgba(15,17,10,.82);color:#fff;font-size:12.5px;font-weight:600;border-radius:8px;padding:4px 10px}.replay{position:absolute;right:12px;bottom:12px;width:46px;height:46px;border:0;border-radius:50%;background:rgba(15,17,10,.82);color:#fff;display:grid;place-items:center;cursor:pointer}
 .reins{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}.retabs{display:flex;padding:8px 12px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;flex:none}.retabs button{border:0;background:none;padding:10px 10px 12px;font-weight:600;color:var(--dim);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}.retabs button[aria-selected=true]{color:var(--text);border-color:#14160F}
 .rebd{padding:18px 20px 26px;overflow:auto;flex:1}.rfd{margin-bottom:24px}.rfd h4{font-size:14.5px;font-weight:650;margin:0 0 10px}.rfd p,.rnote{color:var(--dim);font-size:13px;margin-top:8px}.rfd .row{margin-top:11px;flex-wrap:wrap}
+.reelview.wait,.reelview.make{grid-template-rows:minmax(0,1fr);text-align:left;overflow:auto}
+.lv{display:grid;grid-template-columns:auto minmax(320px,560px);gap:56px;align-items:center;justify-content:center;padding:28px 40px;min-height:100%}
+.lvc{position:relative;height:min(calc(100vh - 96px),680px);aspect-ratio:9/16;border-radius:24px;overflow:hidden;background:#14160F;box-shadow:0 26px 60px -24px rgba(20,22,15,.55);transition:background-color .5s}
+.lvc video{z-index:1}.lvcap,.lvt,.lvq,.lvql{z-index:2}.lvc.cutout>img{z-index:3}.lvc.cutout video{z-index:0}.lvc video,.lvc>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.lvc.cutout{background:var(--brand)}.lvc.cutout video{opacity:0;transition:opacity .6s}.lvc.cutout>img{animation:lvpop .7s cubic-bezier(.2,.85,.25,1)}
+.lvq{position:absolute;inset:0;background:var(--brand);transition:clip-path .7s linear}.lvq img{width:100%;height:100%;object-fit:cover}.lvq img,.lvc.cutout>img{-webkit-mask-image:linear-gradient(#000 60%,transparent 84%);mask-image:linear-gradient(#000 60%,transparent 84%)}.lvql{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 14px rgba(0,0,0,.5);transition:left .7s linear}
+.lvcap{position:absolute;left:8%;right:8%;bottom:17%;text-align:center;font:700 clamp(24px,3.4vh,34px)/1.15 var(--display);color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.75)}.lvcap.gone{text-decoration:line-through;opacity:.65}
+.lvt{position:absolute;left:14px;top:14px;background:rgba(15,17,10,.82);color:#fff;font-size:13px;font-weight:600;padding:6px 11px;border-radius:99px}
+.lvr h2{font:700 clamp(28px,3.2vw,40px)/1.08 var(--display);letter-spacing:-.022em;margin:0}.lvsub{margin:8px 0 16px;color:var(--dim);font-size:16px;font-variant-numeric:tabular-nums;min-height:1.5em}.rbar.big{height:8px}
+.lvs{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-direction:column;gap:11px}.lvs li{display:flex;align-items:center;gap:12px;color:var(--dim);font-size:15.5px}.lvs b{font-weight:550;flex:1}.lvs span{font-size:14px;font-variant-numeric:tabular-nums}
+.lvs i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line-2);flex:none;display:grid;place-items:center}.lvs .on{color:var(--text)}.lvs .on b,.lvs .ok b{font-weight:650}.lvs .on i{border-color:var(--text);border-right-color:transparent;animation:lvspin .9s linear infinite}.lvs .ok{color:var(--text)}.lvs .ok i{background:var(--brand);border-color:var(--brand)}.lvs .ok svg{width:13px;height:13px;color:#14160F}
+.lvw{margin-top:22px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--card)}.lvwave{height:44px;position:relative;animation:lvword .4s both}.lvwave svg{position:absolute;inset:0;width:100%;height:100%}.lvwave path{stroke-width:2.2;stroke:var(--line-2);fill:none}.lvwave .b path{stroke:var(--text)}.lvwave .b{clip-path:inset(0 100% 0 0)}
+.lvtext{margin:12px 0 0;font-size:16px;line-height:1.75;max-height:140px;overflow:auto}.lvtext em{color:var(--dim);font-style:normal;font-size:14.5px}.lvtext span{animation:lvword .35s both;border-radius:6px;transition:background-color .3s,color .3s,font-weight .3s}.lvtext .big{background:var(--brand);color:#14160F;font-weight:700;padding:1px 6px}.lvtext .cut{text-decoration:line-through;color:var(--dim)}
+.lvx{margin-top:22px}.lvx small{display:block;color:var(--dim);font-size:13px;margin-top:8px}.lvlooks{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}.lvlooks span{aspect-ratio:9/16;border-radius:7px;overflow:hidden;background:var(--muted)}.lvlooks img{width:100%;height:100%;object-fit:cover;opacity:.18;filter:grayscale(1);display:block}.lvlooks .in img{opacity:1;filter:none;animation:lvpop .5s cubic-bezier(.2,.85,.25,1)}
+.lvshots{display:flex;gap:5px;height:84px}.lvshots span{position:relative;min-width:18px;border-radius:10px;overflow:hidden;background:var(--muted)}.lvshots img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;display:block;opacity:.75}.lvshots .ok img{opacity:1}.lvshots i{position:absolute;left:0;bottom:0;height:5px;background:var(--brand);transition:width .6s;box-shadow:0 0 0 1px rgba(20,22,15,.35)}
+.lvr>.btn{margin-top:24px}.lvn{display:block;color:var(--dim);font-size:13px;margin-top:9px}
+@keyframes lvspin{to{transform:rotate(1turn)}}@keyframes lvword{from{opacity:0;transform:translateY(5px)}}@keyframes lvpop{from{opacity:0;transform:scale(1.06)}}
+@media(max-width:900px){.lv{grid-template-columns:1fr;gap:18px;padding:8px 18px 28px;align-items:start}.lvl{display:grid;place-items:center}.lvc{height:40dvh}.lvs{margin-top:16px;gap:9px}.lvlooks{grid-template-columns:repeat(6,1fr)}}
+@media(prefers-reduced-motion:reduce){.lvs .on i,.lvtext span,.lvc.cutout>img,.lvlooks .in img{animation:none}}
 .reask{display:flex;gap:8px;padding:12px 14px 0;flex:none}.reask label{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1.5px solid var(--line-2);border-radius:11px;background:var(--card)}.reask label:focus-within{border-color:var(--text)}.reask svg{width:18px;height:18px;flex:none;color:var(--dim)}.reask input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:14.5px;color:var(--text);height:100%;padding:0}.reask .btn{height:40px}
 .resay{margin:8px 14px 0;padding:9px 12px;border-radius:10px;background:var(--muted);font-size:13.5px;line-height:1.45;flex:none}
 .redl{position:relative}.redl summary{list-style:none;cursor:pointer}.redl summary::-webkit-details-marker{display:none}.redl>div{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:290px;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 16px 40px -14px rgba(20,22,15,.35)}.redl a{display:block;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--text)}.redl a:hover{background:var(--muted)}.redl b{display:block;font-size:14.5px}.redl small{color:var(--dim);font-size:12.5px;line-height:1.4;display:block;margin-top:1px}
@@ -2543,6 +2562,7 @@ function updateHow() {
    Change NEWS.id when the list changes: the line at the top shows again for everyone, until they close it. */
 const NEWS = {id: "2026-12-24b", items: [
   {e: "🎬", t: "Turn a raw video into a finished reel", d: "Drop one person talking, up to 3 minutes. The AI picks the words worth showing big, and you see yourself in 12 styles before you choose. Then change any word, colour, font, shot or sound.", new: true, act: "go", v: "overview", btn: "Try it"},
+  {e: "👀", t: "Watch your reel being made", d: "Your words show up as they are heard, a line you said twice is crossed out, you are cut out of the background, and then you see each frame as it is drawn, with the time left. Long videos show the line being heard too."},
   {e: "💬", t: "Say what to change in a reel", d: "Open a reel and type it: “make the words red”, “last line hata do”, “no music”. It's done in a few seconds, and Undo takes it back. It uses your own free Google AI key."},
   {e: "✂️", t: "Lines you said twice are cut for you", d: "Got a line wrong and said it again? The first go, the ums and the long silences are left out of a new reel. Cut any other word yourself with Cut words, and put anything back from Cuts."},
   {e: "🎛️", t: "Open a reel in Premiere or DaVinci", d: "Download, then For Premiere or DaVinci: a timeline with every cut, your voice, music and effects on their own, the captions, and you cut out of the background."},
@@ -2781,8 +2801,8 @@ function go(v, tab, fromHistory) {
   if (window._gaStop) { window._gaStop(); window._gaStop = null; }
   $("#heroSlot").innerHTML = v === "overview" ? `<div id="trialbn">${trialBanner()}</div><section class="home-top one"><div class="mk"><h2>What are we making?</h2><div class="cseg" id="createSeg" role="tablist" aria-label="What to make"></div>
       <div id="createBox"><div id="rawBox"></div><div id="add" hidden></div><div id="fpnote" hidden>${fpNote()}</div></div></div></section>
-      <section class="home-sec" id="carry" hidden></section><section class="home-sec" id="stylesRow"></section>
-      <section class="home-sec" id="homeRise" hidden></section><section class="home-sec" id="workRow" hidden></section><section class="home-sec" id="readyRow"></section>` : "";
+      <section class="home-sec" id="workRow" hidden></section><section class="home-sec" id="carry" hidden></section><section class="home-sec" id="stylesRow"></section>
+      <section class="home-sec" id="homeRise" hidden></section><section class="home-sec" id="readyRow"></section>` : "";
   if (reelView(v)) {}
   else if (v === "overview") { view.innerHTML = `<div id="camps-home"></div><div id="ov"></div>`; loadCampaigns(); drawHomeTop(); loadLib(); loadRising(); }
   else if (v === "studio") { view.innerHTML = `<div id="studio"></div>`; }
@@ -3821,7 +3841,7 @@ function jobHtml(j) {
         ${j.clips.some(c => c.status === "done") ? `<button class="btn sm icon ghost" data-act="dlall" data-j="${j.id}" title="Download all clips of this video" aria-label="Download all clips of this video">${ic("down")}</button>` : ""}
         <button class="btn sm icon ghost" data-act="deljob" data-j="${j.id}" title="Delete" aria-label="Delete this video and its clips">${ic("trash")}</button>
         <label class="selck" title="Select this video and its clips"><input type="checkbox" data-sel="j:${j.id}" ${sel().has("j:" + j.id) ? "checked" : ""} aria-label="Select this video"></label>`}</div></div>
-    ${busy ? `<div class="bar"><i style="width:${Math.round(j.progress * 100)}%"></i></div><p class="sub">${esc(j.stage)} · ${Math.round(j.progress * 100)}%</p>` : ""}
+    ${busy ? `<div class="bar"><i style="width:${Math.round(j.progress * 100)}%"></i></div><p class="sub">${esc(j.stage)} · ${Math.round(j.progress * 100)}%</p>${hearingLine(j)}` : ""}
     ${j.status === "done" && !j.clips.length && !j.find ? `<p class="sub">${esc(j.stage)}</p>` : ""}
     ${j.error && j.stage === "Stopped by you" ? `<p class="sub">${ic("stop")} Stopped by you.</p>` : j.error ? `<div class="err">${esc(j.error)}<button class="rep" data-act="report" data-ctx="${esc("Video failed: " + (j.title || j.source.name || "") + " | " + j.error)}">Report this</button></div>` : ""}${j.ai?.note && !j.find ? `<p class="sub">${esc(j.ai.note)}</p>` : ""}
     ${findHtml(j)}
@@ -4395,6 +4415,7 @@ function readyClips() { return S.jobs.flatMap(j => (j.clips || []).map(c => [j, 
 const notEdited = () => readyClips().filter(([, c]) => c.status === "done" && !c.edit);
 // words platforms hold back (the same list as studio/brain.py), to mark clips made before the AI was told
 const RISKY = /\b(naked|nude|nudity|nsfw|sex|sexy|porn\w*|boobs?|tits?|horny|onlyfans|strip(?:per|ping)?|rape\w*|suicide|nazi|terroris\w*)\b/i;
+const hearingLine = j => j.hearing && j.status === "running" ? `<p class="hearing"><span class="hw" aria-hidden="true"><i></i><i></i><i></i><i></i></span><q>${esc(j.hearing)}</q></p>` : "";      // the words just heard
 function drawWork() {
   const box = $("#workRow"); if (!box) return;
   const busy = S.jobs.filter(j => j.status === "queued" || j.status === "running").slice(0, 3);
@@ -4404,7 +4425,7 @@ function drawWork() {
     <div class="work">${busy.map(j => { const done = j.clips.filter(c => c.status === "done").length, pct = Math.round((j.progress || 0) * 100);
       return `<div class="wk"><span class="wt" style="${j.thumb ? `background-image:url(/media/${esc(j.id)}/thumb.jpg)` : ""}">${j.thumb ? "" : ic("film")}</span>
         <div style="min-width:0"><b>${esc(j.title || j.source?.name || "Your video")}</b><div class="st"><i></i>${esc(j.status === "queued" ? "Waiting its turn" : j.stage || "Working")}${done ? ` · <span style="color:var(--brand-tx)">${done} clip${done === 1 ? "" : "s"} ready</span>` : ""}</div>
-          <div class="bar2"><i style="width:${Math.max(2, pct)}%"></i></div></div>
+          <div class="bar2"><i style="width:${Math.max(2, pct)}%"></i></div>${hearingLine(j)}</div>
         <div class="pct">${pct}%<small>${j.clips.length ? `${done} of ${j.clips.length} clips` : "finding moments"}</small></div></div>`; }).join("")}</div>`);
 }
 function readyCard(j, c) {
@@ -4840,7 +4861,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("focus", () => { if (!document.hidden) tick(); });
 function loop() {
-  const active = S.jobs.some(j => ["queued", "running", "live"].includes(j.status) || j.clips.some(c => c.status === "queued" || c.status === "rendering"));
+  const active = (S.reels || []).some(r => ["preparing", "making"].includes(r.status) || r.looking) || S.jobs.some(j => ["queued", "running", "live"].includes(j.status) || j.clips.some(c => c.status === "queued" || c.status === "rendering"));
   // quick while something is being made, relaxed otherwise, and slow when the tab is in the background
   const waiting = S.creators.some(c => (c.channels && Object.keys(c.channels).length && !c.profile?.pic) || c.live_job && !jobOf(c.live_job));
   setTimeout(async () => { await tick(); loop(); }, document.hidden ? 20000 : waiting ? 1000 : active ? 2000 : 4000);

@@ -253,6 +253,7 @@ def delete(r):
         _reels.pop(r["id"], None)
     _kill(r["id"])
     _close_preview(r["id"])
+    _now.pop(r["id"], None)
     ctx.bump(r["user"])
     for wait in (0, .3, 1):                              # Windows lets go of a file a moment after its program stops
         time.sleep(wait)
@@ -262,6 +263,72 @@ def delete(r):
 
 
 # ================================================================ running the engine
+_now: dict = {}                    # reel id -> what is being worked on this moment, for whoever is watching. Never saved.
+STEPS = ("get", "face", "hear", "think", "cut", "try", "draw", "sound")
+
+
+def _lv(r) -> dict:
+    return _now.setdefault(r["id"], {"steps": {}, "heard": [], "wave": None, "get": None, "faces": None, "draw": {}, "pic": None})
+
+
+def _on(r, step, done=False):
+    """A step began, or is done, with the time it took."""
+    s = _lv(r)["steps"]
+    if done:
+        s[step] = [s.get(step, [time.time()])[0], time.time()]
+    else:
+        s[step] = [time.time(), None]
+
+
+def _wave(audio, n=140) -> list:
+    """How loud the talk is along the way, 0 to 100: its picture on the page."""
+    import numpy as np
+    x = np.abs(np.asarray(audio, np.float32))
+    k = max(1, len(x) // n)
+    v = np.sqrt((x[:k * (len(x) // k)].reshape(-1, k) ** 2).mean(1))[:n]
+    top = float(np.percentile(v, 97)) or 1.0
+    return [int(round(min(1.0, float(a) / top) ** .8 * 100)) for a in v]
+
+
+def _getting(r, text: str):
+    """The first time: something big is being downloaded. Said with how much of it is here."""
+    m = re.search(r"about (\d+) MB", text)
+    _lv(r)["get"] = {"what": re.sub(r"\s*\(.*\)", "", text), "of": int(m.group(1)) if m else 0, "base": whisper.on_disk(), "tools": "reel maker" in text, "at": time.time()}
+
+
+def live(r) -> dict:
+    """What the page shows while a reel is being worked on: everything in it has really happened."""
+    lv = _lv(r)
+    now = time.time()
+    out = {"status": r["status"], "stage": r["stage"], "progress": r["progress"], "error": r.get("error"), "looks": r["looks"], "looking": bool(r.get("looking")), "wave": lv["wave"], "frames": r.get("frames"),
+           "steps": {k: {"done": v[1] is not None, "secs": round((v[1] or now) - v[0], 1)} for k, v in lv["steps"].items()}, "shots": lv["faces"],
+           "first": (_dir(r) / "first.jpg").is_file(), "cut": (_dir(r) / "cut.webp").is_file(), "take": (_dir(r) / "take.mp4").is_file() and (_dir(r) / "info.json").is_file()}
+    g = lv["get"]
+    if g:
+        mb = tools.get("percent", 0) * g["of"] // 100 if g["tools"] else (whisper.on_disk() - g["base"]) // 1048576
+        out["get"] = {"what": g["what"], "mb": int(max(0, min(mb, g["of"] or mb))), "of": g["of"], "secs": round(now - g["at"])}
+    ed = r.get("edit")
+    f = _dir(r) / "words.json"
+    try:
+        words = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else lv["heard"]
+    except (OSError, ValueError):
+        words = lv["heard"]
+    out["words"] = [[w["w"], w["s"], w["e"]] for w in words[:900]]
+    if ed and (f.is_file() or lv["steps"].get("think", [0, None])[1]):
+        out["skip"] = ed.get("skip") or []
+        out["big"] = [g for s in ed["shots"] for g in s["big"] + ([s["chest"]] if s.get("chest") else [])]
+        out["fix"] = ed.get("fix") or {}
+        out["secs"] = round(sum(b - a for s in ed["shots"] for a, b in s["src"]) / 30, 1)
+    if lv["draw"]:
+        out["draw"] = lv["draw"]
+        out["pic"] = lv["pic"]
+        out["left"] = lv.get("left")
+    out["facing"] = lv.get("facing", 0)
+    if "cut" in lv["steps"]:
+        out["cutting"] = lv.get("cutting", 0)
+    return out
+
+
 def _env() -> dict:
     for k in SFX:
         edit.sound_file(k)
@@ -380,7 +447,16 @@ def _source(r) -> Path:
 def _prepare(r):
     from . import media
     d = _dir(r)
-    ensure_tools(lambda t: _set(r, stage=t))
+    _now.pop(r["id"], None)
+
+    def get(t):
+        _on(r, "get")
+        _getting(r, t)
+        _set(r, stage=t)
+    ensure_tools(get)
+    if _lv(r)["get"]:
+        _on(r, "get", True)
+        _lv(r)["get"] = None
     heard, thought, ears = [], [], ThreadPoolExecutor(2)
 
     def think(cuts, n):
@@ -388,6 +464,7 @@ def _prepare(r):
         ws = [w for w in heard[0].result() if w["s"] < n / 30 - .05]
         if len(ws) >= 3 and not r.get("edit"):
             _first_edit(r, ws, {"cuts": cuts, "n": n})
+            _on(r, "think", True)
     if not (d / "info.json").is_file():
         src = _source(r)
         meta = media.probe(src)
@@ -399,17 +476,23 @@ def _prepare(r):
         if b - a < MIN_SEC:
             raise Problem("That video is too short to make a reel from.")
         _set(r, stage="Finding your face", progress=2)
+        _on(r, "face")
 
         def on_prep(m):
             if m.get("voice") and not heard and not (d / "words.json").is_file():       # listening starts while the picture is still being worked on
                 heard.append(ears.submit(ctx.bind(lambda: _words(r, d, b - a, quiet=True))))
-            if "cuts" in m and "n" in m and heard and not thought and not r.get("edit"):
+            _lv(r)["facing"] = int(m.get("p", _lv(r).get("facing", 0)))
+            listed = isinstance(m.get("cuts"), list)     # where they are; the last line only says how many
+            if listed:
+                _lv(r)["faces"] = len(m["cuts"]) + 1
+            if listed and "n" in m and heard and not thought and not r.get("edit"):
                 thought.append(ears.submit(ctx.bind(lambda: think(m["cuts"], m["n"]))))
             if "p" in m:
                 _step(r, 2 + .38 * m["p"])
         last = _run(r, ["prep", d, src, round(a, 3), round(b, 3)], on_prep)
         if last.get("error") == "noface" or not (d / "info.json").is_file():
             raise Problem("No face was found in this video. Reels need one person talking to the camera.")
+        _on(r, "face", True)
     info = json.loads((d / "info.json").read_text(encoding="utf-8"))
     r.update(frames=info["n"], two=bool(info.get("two")), seconds=round(info["n"] / 30, 1))
     if not (d / "words.json").is_file():
@@ -431,11 +514,13 @@ def _prepare(r):
             print(f"  Reel {r['id']}: early plan: {type(e).__name__}: {e}", flush=True)
     if not r.get("edit"):
         _first_edit(r, words, info)
+        _on(r, "think", True)
     r["edit"] = reelplan.clean(r["edit"], words, info["n"])
     P = _plan(r, "billboard")
     (d / "plan.json").write_text(json.dumps(P), encoding="utf-8")
     r["hero"] = int(_run(r, ["pick", d, *reelplan.moments(P)]).get("f", 30))
     _set(r, stage="Trying styles on you", progress=66)
+    _on(r, "try")
     order = list(reelplan.STYLES)
     n = min(_workers(), 3)
     groups = [order[i::n] for i in range(n)]
@@ -482,28 +567,42 @@ def _words(r, d: Path, secs: float, quiet=False) -> list:
     """What is said, in the letters it goes on screen in, timed to the word."""
     from . import media
     given = d / "given.json"
+    _on(r, "hear")
     if given.is_file():
+        _on(r, "hear", True)
         return _tidy(json.loads(given.read_text(encoding="utf-8")), secs)
     wav = d / "hear.wav"
     media.extract_audio(d / "voice.wav", wav)
     audio = media.load_audio(wav)
     wav.unlink(missing_ok=True)
-    note = (lambda t: None) if quiet else (lambda t: _set(r, stage=t))
+    lv = _lv(r)
+    lv["wave"] = _wave(audio)
+
+    def note(t):
+        _getting(r, t)
+        if not quiet:
+            _set(r, stage=t)
+
+    def live_words(ws):                                  # each line as soon as it is heard
+        lv["get"] = None
+        lv["heard"] = sorted(lv["heard"] + roman.words([dict(w) for w in ws]), key=lambda w: w["s"])
     lang = r.get("lang") or "auto"
     if lang == "auto":
         try:
             got = whisper.detect(audio, note=note) if whisper.ENABLED else None
         except Exception:  # noqa: BLE001 - it can't tell: English, as for every other video
             got = None
+        lv["get"] = None
         lang = got[0] if got else "en"
         lang = "hi" if lang == "ur" else lang
     r["lang"] = lang
     if lang.startswith("en"):
-        words = transcribe.transcribe(audio)
+        words = transcribe.transcribe(audio, on_words=live_words)
         if (r.get("asked") or "auto") == "auto" and _share_heard(audio, words) < .45 and whisper.hinglish_ready():
             # most of the talking came out as nothing: the English model is hearing another language, most likely Hindi
+            lv["heard"] = []
             try:
-                hl = whisper.hinglish(audio)
+                hl = whisper.hinglish(audio, on_words=live_words)
             except Exception:  # noqa: BLE001 - what the English model heard is used
                 hl = []
             if _share_heard(audio, hl) > _share_heard(audio, words) + .2:
@@ -512,13 +611,16 @@ def _words(r, d: Path, secs: float, quiet=False) -> list:
         words = []
         if lang == "hi" and whisper.hinglish_ready():
             try:
-                words = whisper.hinglish(audio)
+                words = whisper.hinglish(audio, on_words=live_words)
             except Exception:  # noqa: BLE001 - the other Hindi model writes it
                 words = []
-        words = words or whisper.transcribe(audio, lang, note=note)
+                lv["heard"] = []
+        words = words or whisper.transcribe(audio, lang, note=note, on_words=live_words)
         if lang == "hi":
             whisper.fetch_hinglish_soon()                # next time it's written better
-    return _tidy(roman.words(words), secs)
+    lv["heard"], lv["get"] = _tidy(roman.words(words), secs), None
+    _on(r, "hear", True)
+    return lv["heard"]
 
 
 def _share_heard(audio, words) -> float:
@@ -582,6 +684,8 @@ def _ask(prompt, schema, purpose):
 def _first_edit(r, words, info, wait=60):
     """The AI's choice of words when there is a key and it answers in time; the rules' otherwise."""
     beats, by = None, "rules"
+    if "hear" in _lv(r)["steps"]:
+        _on(r, "think")
     if config.ai_ready():
         box = {}
 
@@ -626,6 +730,7 @@ def _matte_now(r):
     if (d / "matte.mp4").is_file() or not (d / "take.mp4").is_file():
         return
     n = r["frames"]
+    _on(r, "cut")
     k = max(1, min(_workers() + 1, os.cpu_count() or 2, n // 60))
     ed = [n * i // k for i in range(k + 1)]
     got = [0] * k
@@ -634,6 +739,7 @@ def _matte_now(r):
     def part(i):
         def on(m):
             got[i] = m.get("n", got[i])
+            _lv(r)["cutting"] = round(100 * sum(got) / n)
             if r["status"] == "making" and time.time() - last[0] > 1.5:
                 last[0] = time.time()
                 _set(r, stage="Cutting you out of the background", progress=int(2 + 38 * sum(got) / n))
@@ -644,6 +750,7 @@ def _matte_now(r):
     with ThreadPoolExecutor(k) as pool:
         parts = list(pool.map(ctx.bind(part), range(k)))
     _join(parts, d / "matte.mp4")
+    _on(r, "cut", True)
     for p in parts:
         p.unlink(missing_ok=True)
 
@@ -782,6 +889,10 @@ def _make(r):
     t0 = time.time()
     ensure_tools(lambda t: _set(r, stage=t))
     _set(r, status="making", stage="Cutting you out of the background", progress=1)
+    lv = _lv(r)
+    lv.update(draw={}, pic=None, left=None)
+    for x in ("draw", "sound"):
+        lv["steps"].pop(x, None)
     if r.get("by") == "rules" and not r.get("touched") and not r["v"] and config.ai_ready():     # a key was added since: the AI picks the words after all
         words = json.loads((d / "words.json").read_text(encoding="utf-8"))
         _first_edit(r, words, json.loads((d / "info.json").read_text(encoding="utf-8")), wait=45)
@@ -812,10 +923,21 @@ def _make(r):
     word = f"Drawing {len(todo)} shot{'s' if len(todo) != 1 else ''}"
     _set(r, stage=word, progress=base)
     began = time.time()
+    lv = _lv(r)
+    lv.update(draw={str(k): {"secs": round((ed[k + 1] - ed[k]) / 30, 2), "of": ed[k + 1] - ed[k], "n": 0 if k in todo else ed[k + 1] - ed[k], "key": keys[k]} for k in range(len(keys))}, pic=None, left=None)
+    _on(r, "draw")
 
     def on(m):
         with lk:
             count[0] += m.get("f", 0)
+            if "f" in m and str(m.get("k")) in lv["draw"]:
+                lv["draw"][str(m["k"])]["n"] += 1
+            if "pic" in m:
+                lv["pic"] = [m["k"], m["pic"]]
+                if str(m["k"]) in lv["draw"]:
+                    lv["draw"][str(m["k"])]["pic"] = m["pic"]
+            if count[0] > 12:
+                lv["left"] = round((time.time() - began) / count[0] * (total - count[0])) + 5
             if time.time() - last[0] > 1.5:
                 last[0] = time.time()
                 left = (time.time() - began) / max(1, count[0]) * (total - count[0]) if count[0] > 20 else None
@@ -828,8 +950,11 @@ def _make(r):
             _join([out / x for x in names], out / f"{keys[k]}.mp4")
             for x in names:
                 (out / x).unlink(missing_ok=True)
+    _on(r, "draw", True)
+    _on(r, "sound")
     _set(r, stage="Putting the sound on", progress=95)
     _run(r, ["sound", d])
+    _on(r, "sound", True)
     v = r["v"] + 1
     _join([out / f"{k}.mp4" for k in keys], d / f"reel{v}.mp4", d / "sound.m4a")
     for f in d.glob("reel*.mp4"):
@@ -986,8 +1111,10 @@ def media_path(r, name: str):
     d = _dir(r)
     if re.fullmatch(r"look_[a-z0-9]{3,20}\.jpg", name):
         p = d / name
-    elif re.fullmatch(r"[0-9a-f]{20}\.jpg", name):
+    elif re.fullmatch(r"[0-9a-f]{20}\.jpg|now-\d{1,3}\.jpg", name):
         p = d / "shots" / name
+    elif name in ("cut.webp", "take.mp4", "first.jpg"):
+        p = d / name
     elif name == "reel.mp4":
         p = d / f"reel{r['v']}.mp4"
     elif name == "raw.jpg":

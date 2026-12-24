@@ -79,6 +79,18 @@ const PIC = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBAY
   check("an edit that isn't valid is refused by the server", bad === 400, bad);
   check("another site can't change a reel", await p.request.post(BASE + "/api/reels/" + DONE, { headers: { Origin: "https://evil.example" }, data: { title: "x" } }).then(r => r.status()) === 403);
 
+  // watching it work
+  let live = { status: "preparing", stage: "", progress: 30, looks: [], wave: Array.from({ length: 140 }, (_, i) => i % 100), frames: 300, steps: { face: { done: false, secs: 3 }, hear: { done: true, secs: 2 } }, facing: 40, words: [["so", 0, .2], ["today", .2, .5], ["so", 1, 1.2], ["today", 1.2, 1.5], ["money", 1.5, 2]], shots: 2 };
+  await p.route("**/live", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(live) }));
+  await p.goto(BASE + "/app/reels/" + DONE); await p.waitForSelector("#rebd .rwords");
+  await p.evaluate(() => { const r = reelOf(RV.id); r.status = "preparing"; drawReel(); }); await p.waitForSelector("#lvtext span");
+  check("while it works: the steps, the voice and the words as they are heard", await p.$$eval("#lvtext span", x => x.map(e => e.textContent).join(" ")) === "so today so today money" && await p.$eval("#lvwave path", x => x.getAttribute("d").split("M").length) === 141 && /40%/.test(await p.textContent("#lvs")) && await p.$$eval("#lvs .ok", x => x.length) === 1);
+  live = { ...live, steps: { ...live.steps, face: { done: true, secs: 9 }, think: { done: true, secs: 4 } }, big: [[4, 4]], skip: [[0, 1]], fix: {}, secs: 5 };
+  await p.waitForSelector("#lvtext .big"); check("...then what the AI chose, and the line said twice crossed out", await p.$$eval("#lvtext .cut", x => x.length) === 2 && await p.$eval("#lvtext .big", e => e.textContent) === "money" && /10 seconds of video, 5 seconds of reel/.test(await p.textContent("#rwp")), await p.textContent("#rwp"));
+  live = { ...live, status: "making", cutting: 50, steps: { cut: { done: true, secs: 9 }, draw: { done: false, secs: 5 } }, left: 42, pic: null, draw: { 0: { secs: 1, of: 30, n: 30, key: "a" }, 1: { secs: 2, of: 60, n: 15, key: "b" } } };
+  await p.waitForSelector(".lvshots"); check("...then the shots filling in, with the time left", await p.$$eval(".lvshots i", x => x.map(e => e.style.width).join()) === "100%,25%" && /About 45 seconds left/.test(await p.textContent("#rwp")) && /45 of 90 frames/.test(await p.textContent("#lvs")), await p.textContent("#rwp"));
+  await p.unroute("**/live");
+
   // deleting asks first
   await p.goto(BASE + "/app/reels"); await p.click("#reelspage .rtile .icon-btn >> nth=0"); await p.waitForSelector("#formdlg[open]"); await p.click('#formdlg button[value="yes"]');
   await p.waitForFunction(() => document.querySelectorAll("#reelspage .rtile").length === 1, null, { timeout: 5000 }).catch(() => {});

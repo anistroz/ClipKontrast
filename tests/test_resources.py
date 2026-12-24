@@ -193,7 +193,7 @@ def fake_section(url, out_dir, stem, start, end, height=720, exact=False):
 
 media.download_section = fake_section
 transcribe.model_ready = lambda: True
-transcribe.transcribe = lambda audio, on_progress=None: [{"w": "word", "s": i * 0.5, "e": i * 0.5 + 0.4} for i in range(len(audio) // 8000)]
+transcribe.transcribe = lambda audio, on_progress=None, on_words=None: [{"w": "word", "s": i * 0.5, "e": i * 0.5 + 0.4} for i in range(len(audio) // 8000)]
 jobs._pick_language = lambda job, o, yt, audio, resuming=False: (job.__setitem__("lang", "en"), ("en", yt))[1]
 brain.ask_ai = lambda prompt, purpose="": ([{"start": 25, "end": 70, "score": 80, "hook": "", "title": "t", "description": "", "hashtags": [],
                                              "highlight_words": [], "reason": "r", "category": "funny"}], "test-model", 5)

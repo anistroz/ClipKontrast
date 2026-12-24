@@ -39,7 +39,7 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2
 heard = []
 
 
-def fake_transcribe(audio, on_progress=None):
+def fake_transcribe(audio, on_progress=None, on_words=None):
     heard.append(len(audio) / 16000)
     return [{"w": w, "s": t + i * 0.4, "e": t + i * 0.4 + 0.3} for t in range(0, int(len(audio) / 16000) - 3, 3)
             for i, w in enumerate("bro what was that.".split())]

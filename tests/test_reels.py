@@ -233,6 +233,20 @@ t = reels._tidy([{"w": "who", "s": 0.1, "e": .3}, {"w": "had$700,000", "s": .3, 
 import numpy as np  # noqa: E402
 snd = (np.random.default_rng(1).normal(0, 3000, 16000 * 10) * np.repeat([1, 1, 1, 1, 0, 1, 1, 1, 1, 0], 16000)).astype(np.int16)
 ok("a talk mostly missed by the English model is noticed", reels._share_heard(snd, [{"w": "a", "s": 0, "e": 1.5}]) < .45 and reels._share_heard(snd, [{"w": "a", "s": i * .4, "e": i * .4 + .3} for i in range(25)]) > .9)
+# watching it work: only what has really happened is shown
+wv = reels._wave(snd)
+ok("the picture of the voice is flat where nobody speaks", len(wv) == 140 and max(wv) == 100 and max(wv[57:69]) == 0, wv[50:75])
+lr = {"id": "rlive", "user": "u_live", "status": "preparing", "stage": "Finding your face", "progress": 12, "looks": [], "frames": None}
+reels._on(lr, "face")
+reels._lv(lr)["heard"] = [{"w": "hello", "s": .1, "e": .4}]
+L1 = reels.live(lr)
+ok("...the step that is on, and the words heard so far", L1["steps"]["face"]["done"] is False and L1["words"] == [["hello", .1, .4]] and "big" not in L1 and not L1["take"], L1)
+reels._on(lr, "face", True)
+reels._getting(lr, "Downloading the Hindi speech model (once, about 500 MB)")
+L1 = reels.live(lr)
+ok("...and a first download says how much of it is here", L1["steps"]["face"]["done"] and L1["get"]["what"] == "Downloading the Hindi speech model" and L1["get"]["of"] == 500 and L1["get"]["mb"] == 0, L1.get("get"))
+reels._now.pop("rlive", None)
+
 ok("words are tidied: a price glued to its neighbour comes apart, dashes and late words go", [w["w"] for w in t] == ["who", "had", "$700,000", "by"] and all(a["e"] <= b["s"] + 1e-6 for a, b in zip(t, t[1:])) and t[-1]["e"] <= 2.0, t)
 reels._put = lambda *a, **k: None                       # nothing is made here
 src = Path(tmp) / "raw.mp4"

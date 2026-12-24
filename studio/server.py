@@ -1836,6 +1836,12 @@ def reel_tighten(rid: str, body: dict = Body(...)):
     return {"edit": _reel_try(reels.tighten, r, body.get("edit"))}
 
 
+@app.get("/api/reels/{rid}/live")
+def reel_live(rid: str):
+    """What is happening to a reel this moment: words as they are heard, the frame being drawn."""
+    return reels.live(_reel_or_404(rid))
+
+
 @app.post("/api/reels/{rid}/words")
 def reel_words(rid: str, body: dict = Body(...)):
     """The edit with some words cut out, or put back."""

@@ -83,7 +83,7 @@ def fake_hinglish(a):
     return [{"w": w, "s": 1.0 + i * 0.4, "e": 1.3 + i * 0.4} for i, w in enumerate("bhai ye kya hai".split())]
 
 
-def fake_parakeet(a, on_progress=None):
+def fake_parakeet(a, on_progress=None, on_words=None):
     calls["english"] += 1
     return [{"w": w, "s": 1.0 + i * 0.4, "e": 1.3 + i * 0.4} for i, w in enumerate("Oh my God, Jason?".split())]
 

@@ -72,7 +72,9 @@ def prep(D, src, a, b):
     ff("-ss", a, "-i", src, "-t", b - a + .2, "-vf", "fps=30,scale='if(gt(iw,ih),-2,min(1440,iw))':'if(gt(iw,ih),min(1440,ih),-2)'", "-an",
        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "10", "-pix_fmt", "yuv420p", seg)
     say(p=20)
-    cap = cv2.VideoCapture(seg); n = min(int(cap.get(7)), int(round((b - a) * 30))); Ws, Hs = int(cap.get(3)), int(cap.get(4))
+    cap = cv2.VideoCapture(seg); cap.set(1, 12); ok, im = cap.read()
+    if ok: cv2.imwrite(f"{D}/first.part.jpg", cv2.resize(im, (540 * im.shape[1] // im.shape[0], 540) if im.shape[1] > im.shape[0] else (540, 540 * im.shape[0] // im.shape[1]), interpolation=cv2.INTER_AREA), [1, 86]); os.replace(f"{D}/first.part.jpg", f"{D}/first.jpg"); say(p=22)         # something to look at, straight away
+    cap.set(1, 0); n = min(int(cap.get(7)), int(round((b - a) * 30))); Ws, Hs = int(cap.get(3)), int(cap.get(4))
     c = [x for x in cuts(seg) if .2 < x < n / 30 - .2]
     say(p=35, cuts=[round(x, 3) for x in c], n=n)
     fd = cv2.FaceDetectorYN.create(near(os.environ["CK_YUNET"]), "", (Ws // 2, Hs // 2), .6); ed = [0] + [int(round(x * 30)) for x in c] + [n]; box = []; seen = two = 0
@@ -378,6 +380,9 @@ def pick(D, F):
         turn = abs(no[0] - (eye[0] + mouth[0]) / 2) / max(1, w); drop = (no[1] - eye[1]) / max(1, mouth[1] - eye[1]); g = cv2.cvtColor(im[max(0, int(y)):int(y + h), max(0, int(x)):int(x + w)], cv2.COLOR_BGR2GRAY)
         s = 3 * float(q[14]) - 9 * turn - 7 * abs(drop - .56) + min(1.2, cv2.Laplacian(g, cv2.CV_32F).std() / 14) - .09 * j
         if s > best[0]: best = (s, i)
+    try:                                                                                         # you, cut out, to show while the styles are tried on
+        f, m = T.img(best[1]), T.M(best[1]); f = cv2.resize(f, (540, 960), interpolation=cv2.INTER_AREA); cv2.imwrite(f"{D}/cut.part.webp", np.dstack([f, m]), [cv2.IMWRITE_WEBP_QUALITY, 86]); os.replace(f"{D}/cut.part.webp", f"{D}/cut.webp"); say(cut=1)
+    except Exception as e: print(f"cut: {e}", file=sys.stderr)
     T.desk(True); say(f=best[1], score=round(float(best[0]), 2))
 
 
@@ -395,7 +400,10 @@ def shots(D, out, todo):
         p = writer(path + ".part.mp4", "rgb24", ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-maxrate", "12M", "-bufsize", "24M", "-g", "30", "-threads", "2", "-pix_fmt", "yuv420p", "-video_track_timescale", "15360"])
         at = min(ed[k + 1] - 1, ed[k] + int(.7 * (ed[k + 1] - ed[k])))
         for i in range(ed[k] + a, ed[k] + b):
-            im = P.frame(i); p.stdin.write(im.tobytes()); say(f=1)
+            im = P.frame(i); p.stdin.write(im.tobytes()); say(f=1, k=k)
+            if (i - a - ed[k]) % 9 == 0:                                                                 # a small copy for whoever is watching it being made
+                try: q = f"{path[:-4]}.now.jpg"; cv2.imwrite(q, cv2.resize(im[:, :, ::-1], (324, 576), interpolation=cv2.INTER_AREA), [1, 78]); os.replace(q, os.path.join(out, f"now-{k}.jpg")); say(pic=i, k=k)
+                except OSError: pass
             if i == at: cv2.imwrite(path[:-4].split("-")[0] + ".jpg", cv2.resize(im[:, :, ::-1], (270, 480), interpolation=cv2.INTER_AREA), [1, 88])
         finish(p, "a shot"); os.replace(path + ".part.mp4", path); say(shot=k)
 

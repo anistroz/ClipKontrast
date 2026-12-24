@@ -41,7 +41,7 @@ user = auth.local_user()
 
 
 def run(words, label):
-    transcribe.transcribe = lambda audio, on_progress=None: [dict(w) for w in words]
+    transcribe.transcribe = lambda audio, on_progress=None, on_words=None: [dict(w) for w in words]
     with ctx.as_user(user.id):
         job = jobs.create({"type": "file", "path": str(src), "name": label}, {"max_clips": 6, "min_len": 15, "max_len": 60,
                                                                             "layout": "blur", "zoom": False}, enqueue=False)

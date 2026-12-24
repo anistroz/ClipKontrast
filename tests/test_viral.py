@@ -227,7 +227,7 @@ class FakeChat:
 media.ChatReplay = FakeChat
 from studio import transcribe  # noqa: E402
 transcribe.model_ready = lambda: True
-transcribe.transcribe = lambda audio, on_progress=None: [{"w": w, "s": t + i * 0.4, "e": t + i * 0.4 + 0.3}
+transcribe.transcribe = lambda audio, on_progress=None, on_words=None: [{"w": w, "s": t + i * 0.4, "e": t + i * 0.4 + 0.3}
                                                          for t in range(0, 236, 3) for i, w in enumerate("bro what is this.".split())]
 jobs._pick_language = lambda job, o, yt, audio, resuming=False: (job.__setitem__("lang", "en"), ("en", yt))[1]
 seen_prompts = []

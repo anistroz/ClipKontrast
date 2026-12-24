@@ -82,7 +82,7 @@ jobs._pick_language = lambda job, o, yt, audio, resuming=False: (job.__setitem__
 heard = []
 
 
-def fake_whisper(audio, lang=None, on_progress=None, note=None, quick=False):
+def fake_whisper(audio, lang=None, on_progress=None, note=None, quick=False, on_words=None):
     heard.append((quick, round(len(audio) / 16000)))
     n = len(audio) // 16000
     if on_progress:

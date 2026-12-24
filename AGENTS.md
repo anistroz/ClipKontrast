@@ -41,6 +41,7 @@ are there, and only then offer to delete the old folder. Never delete anything w
 | `studio/render.py` | Cutting, layouts and captions (ffmpeg and Pillow) |
 | `studio/reels.py` | Reels: a raw talking video in a style. Folders, the queue, previews, copied looks |
 | `studio/reelplan.py` | Which words go big and when (AI or rules), checking an edit from the page, exact times for the engine |
+| `studio/reels.py` `live()` | What the page shows while a reel is worked on: every number, word and frame in it is real, nothing is animated to look busy |
 | `studio/reelchat.py` | "Say what to change": the AI names steps from a fixed list, each is done and checked here |
 | `studio/reelexport.py` | A reel's parts for Premiere, DaVinci and Final Cut: timeline XML, SRT, stems, matte |
 | `studio/reellook.py` | What the AI is asked about a finished reel, and how its answer becomes a safe style |

@@ -2136,15 +2136,15 @@ def _run_job(job):
     if _hinglish_mode(job):
         whisper.fetch_hinglish_soon()       # the Hinglish captions model, the first time: in the background
 
-    def asr(part, on_progress=None, quick=False):
+    def asr(part, on_progress=None, quick=False, on_words=None):
         """The transcript of a part of the audio, by the speech model for the language spoken."""
         if use_whisper[0]:
             try:
-                return whisper.transcribe(part, spoken.split("-")[0], on_progress, note=lambda t: _set(job, stage=t), quick=quick)
+                return whisper.transcribe(part, spoken.split("-")[0], on_progress, note=lambda t: _set(job, stage=t), quick=quick, on_words=on_words)
             except Exception as e:  # noqa: BLE001 - the English model still gives something to work with
                 use_whisper[0] = False
                 notes.append(f"Hindi speech model unavailable ({str(e)[-100:]}), used the English one")
-        return transcribe.transcribe(part, on_progress)
+        return transcribe.transcribe(part, on_progress, on_words=on_words)
     # Scan mode (long videos): look over the whole video first, then pick the best clips of all of it at once,
     # instead of clipping each part as it comes. Without YouTube's transcript only the lively parts are
     # transcribed, found from the loudness of every second, which is much quicker than the whole video.
@@ -2202,7 +2202,12 @@ def _run_job(job):
                     heard_now = f": {_mmss(p * secs)} of {_mmss(secs)} heard" if secs >= 60 else ""
                     stage = job.get("stage", "").split(":")[0] + heard_now     # people can see it's moving
                     _set(job, stage=stage, progress=max(job["progress"], 0.14 + 0.78 * (prog_base[i] + p * (b_ - a_)) / prog_total))
-            heard[i] = ahead.submit(ctx.bind(asr), audio[a_:b_], tp, rough[0])
+
+            def tw(ws, i=i):                                   # the line just heard, shown under the bar: people see it listening
+                if now_on[0] == i and ws:
+                    job["hearing"] = " ".join(x["w"] for x in roman.words([dict(w) for w in ws[-16:]]))[-160:]
+                    ctx.bump(job.get("user"))
+            heard[i] = ahead.submit(ctx.bind(asr), audio[a_:b_], tp, rough[0], tw)
 
     def take(found, shift):
         """Drop clips in ad breaks or static screens, then queue the rest to be made."""
@@ -2264,6 +2269,7 @@ def _run_job(job):
             job["done_blocks"] = bi + 1
             save(job)
             continue
+        job.pop("hearing", None)
         _set(job, stage="Finding the best moments" + where, word_count=len(words))
         left = int(o["max_clips"]) - len(job["clips"]) - len(job.get("locked") or [])
         if left <= 0 or len(bw) < 8:
@@ -2286,6 +2292,7 @@ def _run_job(job):
         job["done_blocks"] = bi + 1       # a restart from here on carries on with the next part
         save(job)
     mark("transcript")
+    job.pop("hearing", None)
     if o.get("exact") and o.get("range_end") and not job["clips"]:
         # An exact moment: one clip of exactly the part chosen, on the clock of the file it's cut from. The AI only
         # writes its big text, title and post (when it's there): it doesn't move the start or the end.
