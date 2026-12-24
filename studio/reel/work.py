@@ -21,7 +21,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import proj                                                                                      # noqa: E402
+import proj, px                                                                                  # noqa: E402
 
 W, H, FPS = 1080, 1920, 30
 NOWIN = 0x08000000 if os.name == "nt" else 0
@@ -67,14 +67,14 @@ def cuts(path):
 
 def prep(D, src, a, b):
     a, b = float(a), float(b); seg = f"{D}/seg.mp4"
-    say(p=2)
+    cv2.setNumThreads(max(1, (os.cpu_count() or 2) - 1)); say(p=2)
+    ff("-ss", a, "-i", src, "-t", b - a, "-vn", "-ar", "48000", "-ac", "2", f"{D}/voice.wav"); say(p=4, voice=1)                                       # the sound first: what is said can be worked out meanwhile
     ff("-ss", a, "-i", src, "-t", b - a + .2, "-vf", "fps=30,scale='if(gt(iw,ih),-2,min(1440,iw))':'if(gt(iw,ih),min(1440,ih),-2)'", "-an",
        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "10", "-pix_fmt", "yuv420p", seg)
-    ff("-ss", a, "-i", src, "-t", b - a, "-vn", "-ar", "48000", "-ac", "2", f"{D}/voice.wav")
     say(p=20)
     cap = cv2.VideoCapture(seg); n = min(int(cap.get(7)), int(round((b - a) * 30))); Ws, Hs = int(cap.get(3)), int(cap.get(4))
     c = [x for x in cuts(seg) if .2 < x < n / 30 - .2]
-    say(p=35)
+    say(p=35, cuts=[round(x, 3) for x in c], n=n)
     fd = cv2.FaceDetectorYN.create(near(os.environ["CK_YUNET"]), "", (Ws // 2, Hs // 2), .6); ed = [0] + [int(round(x * 30)) for x in c] + [n]; box = []; seen = two = 0
     for i, j in zip(ed, ed[1:]):
         F = []
@@ -116,15 +116,38 @@ class Cutter:
         return (cv2.resize(s.s.run(None, {s.i: x.transpose(2, 0, 1)[None]})[0][0, 0], (540, 960), interpolation=cv2.INTER_LINEAR) * 255).clip(0, 255).astype(np.uint8)
 
 
+STEP, LOST = 3, float(os.environ.get("CK_LOST", 9))
+
+
 def matte(D, a, b, out, threads=2):
-    a, b = int(a), int(b); cut = Cutter(int(threads)); c = cv2.VideoCapture(f"{D}/take.mp4"); c.set(1, a); m = None
+    """The person's outline for frames a to b. The model looks at every third frame; between two of those the outline is carried along by how the
+    picture itself moved, from both sides. Where that can't be followed (a fast hand), the model looks at that frame too. Never across a cut."""
+    a, b = int(a), int(b); cut = Cutter(int(threads)); c = cv2.VideoCapture(f"{D}/take.mp4"); c.set(1, a); ran = 0
     p = writer(out + ".part.mp4", "gray", ["-vf", "scale=out_range=full", "-c:v", "libx264", "-preset", "veryfast", "-crf", "10", "-g", "12", "-pix_fmt", "yuvj420p"], "540x960")
-    for i in range(a, b):
-        ok, f = c.read()
-        if ok: m = cut(f)
-        p.stdin.write(m.tobytes())
-        if i % 15 == 0: say(n=i - a + 1)
-    finish(p, "the cut-out"); os.replace(out + ".part.mp4", out); say(n=b - a, done=1)
+    try: ends = [int(round(x * 30)) for x in json.load(open(f"{D}/info.json")).get("cuts") or []]
+    except (OSError, ValueError): ends = []
+    ed = sorted({a, b, *[e for e in ends if a < e < b]}); keys = [k for s, e in zip(ed, ed[1:]) for k in sorted({*range(s, e, STEP), e - 1})]
+    dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST); yy, xx = np.mgrid[0:480, 0:270].astype(np.float32); last = None; at = a
+    small = lambda f: cv2.cvtColor(cv2.resize(f, (270, 480), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
+    def carry(g, k):
+        """The key frame's outline, and its picture, moved to where things are in the picture g."""
+        f = dis.calc(g, k[1], None); mx, my = xx + f[..., 0], yy + f[..., 1]
+        return cv2.remap(k[0], cv2.resize(mx, (540, 960)) * 2, cv2.resize(my, (540, 960)) * 2, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), cv2.remap(k[1], mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    for key in keys:
+        wait = []
+        while at <= key:
+            ok, f = c.read()
+            if ok or not wait: wait.append(f if ok else None)
+            else: wait.append(wait[-1])
+            at += 1
+        f = wait.pop(); m = cut(f) if f is not None else (last[0] if last else np.zeros((960, 540), np.uint8)); ran += 1; now = (m, small(f) if f is not None else last[1] if last else np.zeros((480, 270), np.uint8))
+        for j, f in enumerate(wait):
+            g = small(f); (m0, g0), (m1, g1) = carry(g, last), carry(g, now); u = (j + 1) / (len(wait) + 1); m = cv2.addWeighted(m0, 1 - u, m1, u, 0)
+            q = cv2.resize(m, (270, 480), interpolation=cv2.INTER_AREA); band = cv2.dilate(((q > 20) & (q < 235)).astype(np.uint8), np.ones((7, 7))) > 0; off = np.minimum(cv2.absdiff(g0, g), cv2.absdiff(g1, g))[band]
+            if off.size and np.percentile(off, 90) > LOST: m = cut(f); ran += 1
+            p.stdin.write(m.tobytes())
+        p.stdin.write(now[0].tobytes()); last = now; say(n=at - a)
+    finish(p, "the cut-out"); os.replace(out + ".part.mp4", out); say(n=b - a, done=1, looked=ran)
 
 
 def guided(I, p, r=10, e=6e-4):
@@ -189,20 +212,27 @@ class Take:
         """Moved into place first, while the frame is still small whole numbers, and only then taken apart: half the time."""
         mm = s.M(i)
         if min([abs(i - x) for x in s.src] or [9]) > 2 and s.mc is not None: mm = cv2.addWeighted(cv2.addWeighted(s.M(i - 1), .5, s.M(i + 1), .5, 0), .5, mm, .5, 0)          # steadier edges, never across a cut
-        f8 = cv2.warpAffine(s.img(i), T, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101); T2 = np.float32([[T[0, 0] * 2, 0, T[0, 2]], [0, T[1, 1] * 2, T[1, 2]]])
-        mb = cv2.warpAffine(mm, T2, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
-        mr = cv2.warpAffine(mm, T2, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)                    # where a shot moved down, the room above is its own mirror: the head in that mirror is taken out too
-        f8 = f8[:, :, ::-1]; f = f8.astype(np.float32)
-        m = guided(cv2.cvtColor(f8, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255, mb.astype(np.float32) / 255, 9, 5e-4); m = np.clip((m - .06) / .86, 0, 1); dk = s.desk()
+        z, w, h = T[0, 0], W // 2, H // 2; move = lambda x, k, by=cv2.BORDER_CONSTANT: cv2.warpAffine(x, np.float32([[z, 0, T[0, 2] / k], [0, z, T[1, 2] / k]]), (W // k, H // k), flags=cv2.INTER_LINEAR, borderMode=by)
+        f8 = cv2.cvtColor(cv2.warpAffine(s.img(i), T, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101), cv2.COLOR_BGR2RGB); mr = move(cv2.resize(mm, (w // 2, h // 2), interpolation=cv2.INTER_AREA), 4, cv2.BORDER_REFLECT_101)                    # where a shot moved down, the room above is its own mirror: the head in that mirror is taken out too
+        # the outline is fitted to the picture's own edges: worked out at half size, laid on the full one
+        grey = cv2.cvtColor(f8, cv2.COLOR_RGB2GRAY); I = cv2.resize(grey, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; p = move(mm, 2).astype(np.float32) / 255; box = lambda x: cv2.boxFilter(x, -1, (9, 9)); mI, mp = box(I), box(p)
+        A = cv2.divide(cv2.subtract(box(cv2.multiply(I, p)), cv2.multiply(mI, mp)), cv2.subtract(box(cv2.multiply(I, I)), cv2.multiply(mI, mI)) + np.float32(5e-4)); AB = cv2.resize(cv2.merge((box(A) / np.float32(255 * .86), (box(mp - A * mI) - np.float32(.06)) / np.float32(.86))), (W, H))
+        def outline(r): a, b = cv2.split(AB[r]); return cv2.min(cv2.max(cv2.add(cv2.multiply(a, grey[r].astype(np.float32)), b), 0.0), 1.0)
+        m = px.rows(outline, ch=1); dk = s.desk()
         if dk: y0 = T[1, 1] * dk * H + T[1, 2]; m = np.maximum(m, np.clip((s.rows - y0) / 40, 0, 1))
-        S = lambda x, k, by=cv2.INTER_AREA: cv2.resize(x, (W // k, H // k), interpolation=by)
-        q = S(f, 4); o = cv2.erode(((S(m, 4, cv2.INTER_LINEAR) < .04) & (S(mr, 4) < 12)).astype(np.float32), np.ones((5, 5))); q8, o8 = S(q * o[..., None], 16), S(o, 16)
-        far = cv2.resize(cv2.GaussianBlur(q8, (0, 0), 22) / (cv2.GaussianBlur(o8, (0, 0), 22)[..., None] + 1e-4), (W // 4, H // 4))
-        B = (cv2.GaussianBlur(q * o[..., None], (0, 0), 16) + .02 * far) / (cv2.GaussianBlur(o, (0, 0), 16)[..., None] + .02); B = cv2.resize(B, (W, H))      # deep behind the person: the room's own far colour
-        md = cv2.resize(cv2.GaussianBlur(cv2.dilate(S(mr, 4).astype(np.float32) / 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (27, 27))), (0, 0), 5), (W, H)); md = cv2.max(np.minimum(md * 1.25, 1), m)
-        bg = cv2.blendLinear(f, B, 1 - md, md); n = 1 - m; fg = f - cv2.merge((n, n, n)) * B; k = np.minimum(m * 9, 1); fg *= cv2.merge((k, k, k)); np.maximum(fg, 0, out=fg)
-        g = s.gain()
-        if g > 1.03: m3 = cv2.merge((m, m, m)); fg = 255 * m3 * (1 - cv2.pow(1 - np.clip(fg / (255 * np.maximum(m3, .02)), 0, 1), g))                                   # a dim face brought up to the light the styles are graded for
+        S = lambda x, k, by=cv2.INTER_AREA: cv2.resize(x, (W // k, H // k), interpolation=by); G = cv2.GaussianBlur
+        q = S(f8, 4).astype(np.float32); o = cv2.erode(((S(m, 4) < .04) & (mr < 12)).astype(np.float32), np.ones((5, 5))); qo = cv2.multiply(q, px.c3(o)); q8, o8 = S(qo, 16), S(o, 16)
+        far = cv2.resize(G(q8, (0, 0), 22) / (G(o8, (0, 0), 22)[..., None] + 1e-4), (W // 4, H // 4))
+        B = (G(S(qo, 8), (0, 0), 8) + .02 * S(far, 8)) / (G(S(o, 8), (0, 0), 8)[..., None] + .02); B = cv2.resize(B, (W, H), interpolation=cv2.INTER_CUBIC)      # deep behind the person: the room's own far colour
+        md = cv2.resize(cv2.min(G(cv2.dilate(mr.astype(np.float32) / 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (27, 27))), (0, 0), 5) * np.float32(1.25), 1.0), (W, H))
+        g = s.gain(); fg, bg = np.zeros((H, W, 3), np.float32), np.empty((H, W, 3), np.float32); lit = (255 * (1 - (1 - np.arange(256) / 255) ** g)).astype(np.float32)
+        for y in range(0, H, px.N):
+            r = slice(y, min(H, y + px.N)); f = f8[r].astype(np.float32); mm_ = m[r]; d = cv2.max(md[r], mm_); bg[r] = cv2.blendLinear(f, B[r], 1 - d, d)
+            if mm_.max() <= .002: continue
+            v = cv2.subtract(f, cv2.multiply(B[r], px.c3(1 - mm_))); v = cv2.max(cv2.multiply(v, px.c3(cv2.min(mm_ * 9, 1.0))), (0.0,) * 4)
+            if g > 1.03:                                                                        # a dim face brought up to the light the styles are graded for
+                v = cv2.multiply(cv2.LUT(px.u8(cv2.multiply(v, px.c3(1 / cv2.max(mm_, .02)))), lit), px.c3(mm_))
+            fg[r] = v
         return fg, m, bg
     def gain(s):
         if "gain" not in s.T:
@@ -303,14 +333,14 @@ class Painter:
         k = s.shot(i); sh = s.plan["SHOTS"][k]; f = s.source(i, k)
         if any(a <= f < b for a, b in s.t.info.get("empty") or []): return s.cutaway(i, k, f)
         if k not in s.pl: s.pl[k] = s.t.place(sh)
-        im = s.st.frame(*s.t.plates(s.source(i, k), s.pl[k]), i); t0 = ([0.0] + s.plan["CUTS"])[k]
+        im = s.st.frame(*s.t.plates(f, s.pl[k]), i); t0 = ([0.0] + s.plan["CUTS"])[k]
         if sh.get("media") or s.plan.get("HANDLE"):
             im = im.astype(np.float32)
             if sh.get("media"):
                 if k not in s.media: s.media[k] = Media(sh["media"], None)
                 im = s.media[k].lay(im, i / 30 - t0, 0)
             if s.plan.get("HANDLE"): im = s.handle(im)
-        return np.clip(im, 0, 255).astype(np.uint8)
+        return im if im.dtype == np.uint8 else px.u8(im)
     def cutaway(s, i, k, f):
         """Nobody in the picture: it is shown as it is, with the shot's big words over it in the style's own lettering."""
         im = s.t.img(f)[:, :, ::-1].astype(np.float32) * .92; t = i / 30; sh = s.plan["SHOTS"][k]; end = (s.plan["CUTS"] + [s.plan["END"]])[k]; now = [e for e in sh.get("top", []) + sh.get("low", []) if e["at"] <= t < (e.get("out") or end)]
@@ -362,7 +392,7 @@ def shots(D, out, todo):
     plan = json.load(open(f"{D}/plan.json")); P = Painter(D, plan, plan["STYLE"]); ed = [0] + [int(round(c * 30)) for c in plan["CUTS"]] + [int(round(plan["END"] * 30))]
     for x in todo:                                                                              # shot : first and last frame of the piece : its file
         k, a, b, name = x.split(":", 3); k, a, b = int(k), int(a), int(b); path = os.path.join(out, name)
-        p = writer(path + ".part.mp4", "rgb24", ["-c:v", "libx264", "-preset", "fast", "-crf", "19", "-maxrate", "12M", "-bufsize", "24M", "-g", "30", "-threads", "2", "-pix_fmt", "yuv420p", "-video_track_timescale", "15360"])
+        p = writer(path + ".part.mp4", "rgb24", ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-maxrate", "12M", "-bufsize", "24M", "-g", "30", "-threads", "2", "-pix_fmt", "yuv420p", "-video_track_timescale", "15360"])
         at = min(ed[k + 1] - 1, ed[k] + int(.7 * (ed[k + 1] - ed[k])))
         for i in range(ed[k] + a, ed[k] + b):
             im = P.frame(i); p.stdin.write(im.tobytes()); say(f=1)
@@ -378,7 +408,7 @@ SOUND = dict(billboard=("unsolved", "hit", -20, "whoosh", None, "swoosh"), retro
              lamplight=("sunset-plains", "pop", -25, "swoosh", None, "swoosh"), redline=("super-action", "hit", -18, "whoosh", "glitch", "hit"), cobalt=("jazz-flute", "pop", -20, "whoosh", "swoosh", "pop"), spiral=("sunset-plains", "pop", -22, "whoosh", None, "swoosh"))
 
 
-def sound(D):
+def sound(D, stems=None):
     import soundfile as sf
     P = json.load(open(f"{D}/plan.json")); st = P["STYLE"]; S = P["SHOTS"]; C = P["CUTS"]; whip = set(P.get("WHIP") or []); N = int(round(P["END"] * SR)); mix_ = P.get("SOUND") or {}
     def load(*a): ff(*a, "-ar", SR, "-ac", "2", f"{D}/tmp.wav"); return sf.read(f"{D}/tmp.wav", dtype="float32")[0]
@@ -392,7 +422,13 @@ def sound(D):
         bits.append(x)
     raw = fit(np.concatenate(bits)); mono = raw.mean(1); db = lambda a: 20 * np.log10(np.sqrt((a ** 2).mean()) + 1e-9)
     fr = np.array([db(mono[i:i + 2401]) for i in range(0, max(1, N - 2401), 960)]); sp, floor = float(np.percentile(fr, 90)), float(np.percentile(fr, 5)); own = floor > sp - 36                 # a take with music under it never goes really quiet
-    sf.write(f"{D}/cut.wav", raw, SR); clean = ("afftdn=nr=10:nf=-45," if mix_.get("clean", True) and not own else "")
+    sf.write(f"{D}/cut.wav", raw, SR); want = mix_.get("clean", True); clean = "afftdn=nr=10:nf=-45," if want and not own else ""; quiet = False
+    if want and own:                                                                            # something is always there under the voice: noise goes, music stays
+        try:
+            import voice
+            ff("-i", f"{D}/cut.wav", "-ar", "16000", "-ac", "1", f"{D}/tmp.wav"); y = voice.clean(raw, sf.read(f"{D}/tmp.wav", dtype="float32")[0])
+            if voice.music_under(raw, y) < 5: sf.write(f"{D}/cut.wav", y, SR); own, quiet = False, True
+        except Exception as e: print(f"voice: {type(e).__name__}: {e}", file=sys.stderr)
     v = fit(load("-i", f"{D}/cut.wav", "-af", clean + "highpass=f=75,acompressor=threshold=-20dB:ratio=2.0:attack=8:release=140:makeup=1.4,loudnorm=I=-15:TP=-2:LRA=7"))
     sp_ = P.get("SPEC") or {}
     bed, word, wg, cut, small, low = SOUND.get(st) or ({"calm": "sunset-plains", "medium": "unsolved", "fast": "warped"}.get(sp_.get("motion"), "unsolved"), "pop" if sp_.get("motion") == "calm" else "hit", -21, {"paper": "swoosh", "cut": "shutter"}.get(sp_.get("cut"), "whoosh"), None, "swoosh")
@@ -410,13 +446,26 @@ def sound(D):
             add(word, max(0, x["at"]), wg - 1); x.get("look") in ("dull", "alert") and add("bass", x["at"] + .05, -20); x.get("look") == "strike" and add("swoosh", x["at"] + .1, -20)
         for x in sh.get("low", []): add(low, x["at"] - (.12 if low == "swoosh" else 0), -24)
     [add("pop", t + .05, -22) for _, t in (P.get("LIST") or {}).get("items", [])]
-    fv = float(mix_.get("fx", 60)) / 60; mv = float(mix_.get("music", 60)) / 60; at = np.arange(N); fade = np.minimum(1, np.minimum(at / (.12 * SR), (N - at) / (.35 * SR))); mix = v * np.minimum(1, (N - at) / (.12 * SR))[:, None] + fx * fv
+    fv = float(mix_.get("fx", 60)) / 60; mv = float(mix_.get("music", 60)) / 60; at = np.arange(N); fade = np.minimum(1, np.minimum(at / (.12 * SR), (N - at) / (.35 * SR))); voice_ = v * np.minimum(1, (N - at) / (.12 * SR))[:, None]; bed_ = np.zeros((N, 2), np.float32)
     f = mix_.get("file"); pick = mix_.get("bed", "auto"); f = f if pick == "mine" and f and os.path.exists(f) else None if pick == "none" or (own and pick == "auto") else os.path.join(HERE, "music", bed + ".mp3")
     if f and mv > 0:
         e = np.abs(v).mean(1); k = int(.03 * SR); e = np.convolve(e, np.ones(k) / k, "same")[::480]; e = np.convolve(e, np.ones(18) / 18, "same"); duck = np.interp(at, np.arange(len(e)) * 480, 1 / (1 + 9 * e))
-        m = fit(load("-stream_loop", "20", "-i", f, "-t", P["END"], "-vn", "-af", "highpass=f=60,lowpass=f=9000,loudnorm=I=-24:TP=-6")); mix = mix + m * (.62 * mv * duck * fade)[:, None]
-    sf.write(f"{D}/mix.wav", mix / max(1, np.abs(mix).max() / .98), SR); ff("-i", f"{D}/mix.wav", "-af", "loudnorm=I=-14:TP=-1.2:LRA=8", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", f"{D}/sound.m4a")
-    [os.remove(f"{D}/{x}") for x in ("tmp.wav", "mix.wav", "cut.wav") if os.path.exists(f"{D}/{x}")]; say(done=1, own_music=bool(own), bed=os.path.basename(f) if f else None)
+        m = load("-stream_loop", "20", "-i", f, "-t", P["END"] * 1.07 + 3, "-vn", "-af", "highpass=f=60,lowpass=f=9000,loudnorm=I=-24:TP=-6"); off, bt = 0, None
+        try:                                                                                    # started so that its beats fall on the cuts and the big words
+            import voice
+            bt = voice.beats(m[:SR * 40])
+            if bt:
+                ev = [(c, 1.0) for c in C] + [(x["at"], 1.4) for sh in S for x in sh.get("top", []) if x["at"] < P["END"]]; at_ = np.array([t for t, _ in ev]); w_ = np.array([w for _, w in ev])
+                T, z = max(((T, (w_ * np.exp(2j * np.pi * at_ / T)).sum()) for T in bt[0] * np.linspace(.94, 1.06, 97)), key=lambda q: abs(q[1]) * (1 - .8 * abs(q[0] / bt[0] - 1)))         # up to 6% quicker or slower, which nobody hears
+                m = load("-i", f"{D}/bed.wav", "-af", f"atempo={bt[0] / T:.4f}") if abs(T / bt[0] - 1) > .002 and not sf.write(f"{D}/bed.wav", m, SR) else m; ph = bt[1] * T / bt[0]; off = int(((ph / T - np.angle(z) / (2 * np.pi)) % 1) * T * SR)
+        except Exception as e: print(f"beats: {type(e).__name__}: {e}", file=sys.stderr)
+        m = fit(m[off:]); bed_ = m * (.62 * mv * duck * fade)[:, None]
+    mix = voice_ + fx * fv + bed_; k = max(1, np.abs(mix).max() / .98)
+    if stems:                                                                                   # for another editor: each on its own, together the same as the reel
+        for n, x in (("voice", voice_), ("music", bed_), ("effects", fx * fv)): sf.write(f"{D}/stems/{n}.wav", (x / k).astype(np.float32), SR, subtype="PCM_16")
+        [os.remove(f"{D}/{x}") for x in ("tmp.wav", "cut.wav", "bed.wav") if os.path.exists(f"{D}/{x}")]; say(done=1); return
+    sf.write(f"{D}/mix.wav", mix / k, SR); ff("-i", f"{D}/mix.wav", "-af", "loudnorm=I=-14:TP=-1.2:LRA=8", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", f"{D}/sound.m4a")
+    [os.remove(f"{D}/{x}") for x in ("tmp.wav", "mix.wav", "cut.wav", "bed.wav") if os.path.exists(f"{D}/{x}")]; say(done=1, own_music=bool(own), cleaned=quiet, bed=os.path.basename(f) if f else None)
 
 
 def serve(D):

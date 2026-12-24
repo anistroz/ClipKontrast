@@ -77,7 +77,7 @@ class Style:
             if shade: put(dst, k.blur(7), BLACK, x - k.p, y - k.b + 2, o * shade)
             put(dst, a, col, x - k.p, y - k.b + 14 * (1 - o), o)
     def frame(s, fg, m, bg, i):
-        t = i / FPS; sh = s.at(t); im = s.draw(fg, m, bg, t, i, sh); return np.clip(im, 0, 255).astype(np.uint8)
+        t = i / FPS; sh = s.at(t); im = s.draw(fg, m, bg, t, i, sh); return px.u8(im)
 
 
 # ================================================================ line graphics that live behind a head
@@ -96,7 +96,7 @@ class Radar:
         for j in range(90): a = j / 90 * 6.2832; cv2.circle(b, (int(cx + r * .75 * math.cos(a)), int(cy + r * .75 * math.sin(a))), 2, 110, -1, cv2.LINE_AA)
         s.base = np.maximum(b.astype(np.float32) / 255, ticks(cx, cy, r - 16, 0, 360, 72, 14) * .8); d = np.hypot(XX - cx, YY - cy); s.an = np.arctan2(YY - cy, XX - cx); s.inr = np.clip(r - d, 0, 1) * np.clip(d / r + .15, 0, 1); s.dots = [(.62, 1.1), (.86, 2.6), (.42, 4.0), (.75, 5.3)]
     def draw(s, dst, t, t0, op=1.0, col=WHITE):
-        cx, cy, r = s.c; q = out3((t - t0) / .5) * op; th = (t * 2.1) % 6.2832; k = (th - s.an) % 6.2832; w = np.clip(1 - k / .75, 0, 1) ** 1.3 * s.inr; dst += ((s.base * .42 + w * .34) * q)[..., None] * col
+        cx, cy, r = s.c; q = out3((t - t0) / .5) * op; th = (t * 2.1) % 6.2832; x0, x1, y0, y1 = max(0, cx - r - 2), min(W, cx + r + 2), max(0, cy - r - 2), min(H, cy + r + 2); box = np.s_[y0:y1, x0:x1]; k = th - s.an[box]; k = np.where(k < 0, k + 6.2832, k); k = np.where(k >= 6.2832, k - 6.2832, k); w = np.clip(1 - k / .75, 0, 1) ** 1.3 * s.inr[box]; put(dst, s.base, col, 0, 0, .42 * q, add=True); put(dst, w, col, x0, y0, .34 * q, add=True)
         for f, a in s.dots:
             g = math.exp(-((th - a) % 6.2832) / 1.4); put(dst, disc(7), col, cx + r * f * math.cos(a) - 7, cy + r * f * math.sin(a) - 7, q * (.25 + .75 * g))
 
@@ -104,10 +104,10 @@ class Radar:
 class Gauge:
     def __init__(s, cx, cy, r): s.c = cx, cy, r; s.t = ticks(cx, cy, r + 34, 198, 342, 60, 12, 10, 34)
     def draw(s, dst, t, t0, op=1.0, to=.78, col=WHITE):
-        cx, cy, r = s.c; q = out3((t - t0) / .4) * op; v = to * out5((t - t0 - .1) / .7) + .012 * math.sin(t * 5); a = 198 + 144 * v; dst += (s.t * .7 * q)[..., None] * col
+        cx, cy, r = s.c; q = out3((t - t0) / .4) * op; v = to * out5((t - t0 - .1) / .7) + .012 * math.sin(t * 5); a = 198 + 144 * v; put(dst, s.t, col, 0, 0, .7 * q, add=True)
         n = max(2, int(50 * v)); im = np.zeros((H // 2, W // 2), np.uint8)
         for j in range(n): b0, b1 = 198 + (a - 198) * j / n, 198 + (a - 198) * (j + 1.3) / n; cv2.ellipse(im, (int(cx / 2), int(cy / 2)), (int(r / 2), int(r / 2)), 0, b0, b1, int(50 + 190 * (j / n) ** 1.2), 13, cv2.LINE_AA)
-        dst += (cv2.resize(im, (W, H)).astype(np.float32) / 255 * .85 * q)[..., None] * col; c, d = math.cos(math.radians(a)), math.sin(math.radians(a)); poly(dst, [(cx, cy), (cx + (r + 30) * c, cy + (r + 30) * d)], col, 5, q, glow=6); put(dst, disc(15), col, cx - 15, cy - 15, q)
+        put(dst, cv2.resize(im, (W, H)).astype(np.float32) / 255, col, 0, 0, .85 * q, add=True); c, d = math.cos(math.radians(a)), math.sin(math.radians(a)); poly(dst, [(cx, cy), (cx + (r + 30) * c, cy + (r + 30) * d)], col, 5, q, glow=6); put(dst, disc(15), col, cx - 15, cy - 15, q)
 
 
 class Sphere:
@@ -158,7 +158,9 @@ class Retro(Style):
         else: b = np.clip(1 - np.abs(x) / (150 + .42 * (s.y)), 0, 1) ** .35; im = A32(12, 12, 9) + b[..., None] * A32(74, 66, 36)
         return im
     def draw(s, fg, m, bg, t, i, sh):
-        q12 = math.floor(t * 12 + 1e-3) / 12; T_ = sh["T"]; e = max((x for x in T_ if t >= x["at"] - (.20 if x["i"] else 9)), key=lambda x: x["at"], default=T_[0]); big = bool(sh.get("scene")); im = s.back(e["look"], q12, sh); w = e["w"]
+        q12 = math.floor(t * 12 + 1e-3) / 12; T_ = sh["T"]; e = max((x for x in T_ if t >= x["at"] - (.20 if x["i"] else 9)), key=lambda x: x["at"], default=T_[0]); big = bool(sh.get("scene")); key = (repr(e["look"]), q12, sh["k"])
+        if s.__dict__.get("_bk") != key: s._bk, s._bi = key, s.back(e["look"], q12, sh)
+        im = s._bi; w = e["w"]
         hair = s.y0 + (560 if len(set(y for *_, y in e["rows"])) > 1 else 510); by = s.y0 + (640 if big else 0) or hair + .05 * w.size; by = by if big else hair + .06 * w.size; n = (q12 - e["at"]) * 12; col = R_[e["look"][2]]; full = np.zeros((H, W, 3), np.float32) + A32(17, 16, 14); full[s.y0:s.y1] = im
         up = t >= e["at"] and t < e["end"]
         def word():
@@ -169,8 +171,7 @@ class Retro(Style):
         word()
         if not big:
             sc = 1.0; M = np.float32([[sc, 0, 540 - sc * sh["cx"]], [0, sc, hair - sc * sh["hair"]]]); f2, m2 = cv2.warpAffine(fg, M, (W, H), flags=cv2.INTER_LINEAR), cv2.warpAffine(m, M, (W, H)); f2[-1] = 0
-            z = cv2.warpAffine(soft(cv2.resize(m2, (W // 4, H // 4)), 7), np.float32([[4, 0, 26], [0, 4, 20]]), (W, H)); full *= (1 - .55 * z * (1 - m2))[..., None]
-            p = sat(np.clip(curve(f2 * 1.02, .85), 0, 255), 1.28) * A32(1.04, .99, .90); a = m2[..., None]; full = full * (1 - a) + p
+            z = cv2.warpAffine(soft(cv2.resize(m2, (W // 4, H // 4)), 7), np.float32([[4, 0, 26], [0, 4, 20]]), (W, H)); full = px.rows(lambda r: px.ov(px.mu(full[r].copy(), 1 - .55 * z[r] * (1 - m2[r])), m2[r], px.mu(px.sat(px.curve(px.mu(f2[r].copy(), 1.02), .85), 1.28), (1.04, .99, .90))))
         top = by - w.top - 34; dark = R_["ink"] if e["look"][0] in ("burst", "stripes", "checker", "rings", "ringsb") or e["look"][1] == "cream" else R_["cream"]
         for tw, k, x, y in e["rows"]:
             if t < tw or t >= e["end"]: continue
@@ -187,7 +188,7 @@ class Retro(Style):
                 if a <= t < b:
                     for tw, k, x, y in ws:
                         if t >= tw: put(full, k.blur(6), BLACK, x - k.p, y - k.b, .9); put(full, k.a, BLACK, x - k.p + 3, y - k.b + 3, .9); put(full, k.a, R_["cream"], x - k.p, y - k.b)
-        w_ = full[s.y0:s.y1]; w_ *= s.vig * s.tex; full[:s.y0] = A32(17, 16, 14); full[s.y1:] = A32(17, 16, 14)
+        w_ = full[s.y0:s.y1]; s.vt = s.__dict__.get("vt") if s.__dict__.get("vt") is not None else s.vig * s.tex; w_[:] = px.rows(lambda r: px.mu(w_[r].copy(), s.vt[r]), w_.shape[0]); full[:s.y0] = A32(17, 16, 14); full[s.y1:] = A32(17, 16, 14)
         full[s.y0:s.y1] = camera_crop(w_, t, sh) if sh["k"] else w_; return grain(full, int(q12 * 12), 5)
 
 
@@ -220,8 +221,10 @@ class Aurora(Style):
         s.ptxt = [(CHECK["lead"][0][0], " ".join(w for _, w in CHECK["lead"]), "instrument-serif-400-italic", 88, 290, WHITE)] if CHECK["lead"] else []; s.pt = [(a, T(tx, f, z, pad=30), y, c) for a, tx, f, z, y, c in s.ptxt]; s.pbig = T(HEAD.upper() or "X", "bebas-neue-400", 330, width=780); s.pramp = s.pbig.ramp(*GOLD)
         s.items = [(at, T(tx, "inter-tight-600", 56, -.01, pad=30)) for tx, at in CHECK["items"]]
     def person(s, fg, m, dst):
-        a = m[..., None]; p = sat(curve(fg * .92, .7), .82) * A32(1.03, 1.0, .94) * (1 - .55 * s.low); return dst * (1 - a) + p
-    def room(s, bg): return sat(curve(bg * .52, .5), .30) * A32(1.05, 1, .9) * (1 - .55 * s.low) * s.fade + A32(9, 9, 9) * (1 - s.fade) + s.dfade * 34
+        lo = 1 - .55 * s.low; return px.rows(lambda r: px.ov(dst[r], m[r], px.mu(px.sat(px.curve(px.mu(fg[r].copy(), .92), .7), .82), (1.03, 1.0, .94), lo[r])))
+    def room(s, bg):
+        if not hasattr(s, "rk"): s.rk, s.rb = (1 - .55 * s.low) * s.fade, 9 * (1 - s.fade) + s.dfade * 34
+        return px.rows(lambda r: cv2.add(px.mu(px.sat(px.curve(px.mu(bg[r].copy(), .52), .5), .30), (1.05, 1, .9), s.rk[r]), px.c3(s.rb[r])))
     def draw(s, fg, m, bg, t, i, sh):
         if in_check(t): im = s.check(fg, m, bg, t, sh)
         elif sh.get("scene"): im = s.scene(t, sh)
@@ -288,7 +291,8 @@ class Layercut(Style):
         k = sh["k"]; lo = min([99] + [min([x["at"]] + [q[0] for q in x["lead"]]) for x in sh["L"]])
         if sh.get("scene"): im = s.scene(t, sh)
         else:
-            vg = np.clip(1.08 - .55 * (((XX - 500) / 820) ** 2 + ((YY - 850) / 1250) ** 2), .3, 1)[..., None]; im = curve(bg * A32(1.10, .92, .74), .55) * .80 * vg * (1 - .72 * s.low); g = 2 if in_check(t) else (0 if k == 0 else 1 + k % 3); im += s.dots[..., None] * 90
+            if not hasattr(s, "vl"): s.vl = np.clip(1.08 - .55 * (((XX - 500) / 820) ** 2 + ((YY - 850) / 1250) ** 2), .3, 1)[..., None] * (1 - .72 * s.low)
+            im = px.rows(lambda r: cv2.add(px.mu(px.curve(px.mu(bg[r].copy(), (1.10, .92, .74)), .55), .80, s.vl[r]), px.c3(s.dots[r] * np.float32(90)))); g = 2 if in_check(t) else (0 if k == 0 else 1 + k % 3)
             t0 = CHECK["t0"] if in_check(t) else sh["t0"]
             if g == 0: wave(im, t, -1, 560, .95)
             elif g == 2: s.g[2].draw(im, t, t0, .9, to=(.08 + .72 / max(1, len(s.nod)) * sum(t >= a for a, _ in s.nod)) if in_check(t) else .8)
@@ -296,7 +300,7 @@ class Layercut(Style):
             for x in sh["T"]:
                 l = s.live(x, t)
                 if l and not (in_check(t) and k > 4 and False): n, o = l; w = x["w"]; Y = sh["hair"] + .38 * w.top + 20; put(im, w.blur(14), BLACK, 540 - w.w / 2 - w.p, Y - w.b + 10, .45 * o); w.draw(im, 540 - w.w / 2, Y, x["ramp"], .94 if x.get("out") is None or o == 1 else o, a=w.rise(out5((n + 1) / 9)) if n < 9 else None)
-            a = m[..., None]; p = curve(fg * A32(1.04, 1.0, .96), .72) * vg * (1 - .72 * s.low); im = im * (1 - a) + p
+            im = px.rows(lambda r: px.ov(im[r], m[r], px.mu(px.curve(px.mu(fg[r].copy(), (1.04, 1.0, .96)), .72), s.vl[r])))
             if in_check(t): s.nodes(im, t)
             for x in sh["T"]: s.leads(im, x, t, WHITE, .75, until=lo, dy=0) if not in_check(t) else (proj.P.get("QUIET") or s.small(im, x, t))
             if not in_check(t):
@@ -352,13 +356,13 @@ class Eclipse(Style):
         for a, b, q in pages(3, 18):
             ws = [(tw, T(x.strip(".") if x[-1] == "." else x, "instrument-serif-400-italic" if is_key(tw, x) else "space-grotesk-600", 86 if is_key(tw, x) else 64, -.01 if not is_key(tw, x) else 0, pad=30), is_key(tw, x)) for tw, x in q]; s.pg.append((a, b, ws))
     def draw(s, fg, m, bg, t, i, sh):
-        l = bg.mean(2, keepdims=True); im = curve(l * .62 + 18, .45) * A32(.94, .95, 1.06) * s.vg * (1 - .75 * s.low); lit = 0
+        s.vl = s.__dict__.get("vl") if s.__dict__.get("vl") is not None else s.vg * (1 - .75 * s.low); im = px.rows(lambda r: px.mu(px.curve(px.c3(px.mean(bg[r]) * np.float32(.62) + 18), .45), (.94, .95, 1.06), s.vl[r])); lit = 0
         for e in sh["T"]:
             v = s.live(e, t, 4)
             if not v: continue
             n, o = v; o *= .45 if round(n) in (3, 5) else 1; w = e["w"]; Y = sh["hair"] + .10 * w.top; x = 540 - w.w / 2 - e["L"] + 380 * (1 - out5((n + 1) / 12)) - 46 * (t - e["at"]); lit = max(lit, o); X, YY_ = x - w.p, Y - w.b
             put(im, e["g2"], BLUE, X, YY_, .75 * o, add=True); put(im, e["g1"], BLUE, X, YY_, .55 * o, add=True); put(im, e["band"], mix(BLUE, WHITE, .5 * math.exp(-n / 3)), X, YY_, .97 * o)
-        a = m[..., None]; p = sat(curve(fg * .90, .95), .92) * A32(1.02, .97, 1.02) * s.vg * (1 - .75 * s.low); edge = np.clip(m - cv2.GaussianBlur(m, (0, 0), 10), 0, 1)[..., None] * np.clip((1000 - YY) / 400, 0, 1)[..., None]; im = im * (1 - a) + p + edge * BLUE * .55 * lit
+        edge = px.rim(m, 10) * np.clip((1000 - YY[:, :1]) / 400, 0, 1); im = px.rows(lambda r: cv2.add(px.ov(im[r], m[r], px.mu(px.sat(px.curve(px.mu(fg[r].copy(), .90), .95), .92), (1.02, .97, 1.02), s.vl[r])), px.mu(px.c3(edge[r]), .55 * lit, BLUE)))
         for a0, b0, ws in s.pg:
             if a0 <= t < b0: s.cap(im, [w for w in ws if t >= w[0]], t)
         for e in sh["T"]:

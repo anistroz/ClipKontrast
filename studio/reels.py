@@ -193,7 +193,7 @@ def get(rid: str):
 
 
 def public(r) -> dict:
-    keep = ("id", "created", "title", "status", "stage", "progress", "error", "style", "looks", "seconds", "v", "made", "by", "lang", "two", "hero", "post_title", "post_text")
+    keep = ("id", "created", "title", "status", "stage", "progress", "error", "style", "looks", "looking", "seconds", "v", "made", "by", "lang", "two", "hero", "post_title", "post_text")
     out = {k: r.get(k) for k in keep}
     out["edited"] = bool(r.get("dirty"))
     return out
@@ -269,10 +269,10 @@ def _env() -> dict:
             "OMP_NUM_THREADS": "2", "OPENBLAS_NUM_THREADS": "1"}
 
 
-def _start(args, **kw):
-    pre = (lambda: os.nice(8)) if os.name != "nt" else None
+def _start(args, idle=False, **kw):
+    pre = (lambda: os.nice(18 if idle else 8)) if os.name != "nt" else None
     return subprocess.Popen([sys.executable, str(WORK), *map(str, args)], stdout=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
-                            env=_env(), creationflags=LOW, preexec_fn=pre, **kw)
+                            env=_env(), creationflags=(0x00000040 | NO_WINDOW) if idle and os.name == "nt" else LOW, preexec_fn=pre, **kw)
 
 
 def _kill(rid):
@@ -283,12 +283,12 @@ def _kill(rid):
             pass
 
 
-def _run(r, args, on=lambda m: None) -> dict:
+def _run(r, args, on=lambda m: None, idle=False) -> dict:
     """One engine program, its progress lines given to `on` as they come. Returns the last line; raises Problem on failure."""
     log = _dir(r) / f"log-{args[0]}.txt"
     last = {}
     with log.open("a", encoding="utf-8") as err:
-        p = _start(args, stderr=err, stdin=subprocess.DEVNULL)
+        p = _start(args, idle, stderr=err, stdin=subprocess.DEVNULL)
         _procs.setdefault(r["id"], []).append(p)
         try:
             for line in p.stdout:
@@ -317,7 +317,8 @@ def _run(r, args, on=lambda m: None) -> dict:
 def _workers() -> int:
     """How many drawing programs at once: each wants a processor or two and over a gigabyte of memory."""
     free = load._state.get("ram_free", 99.0)
-    return max(1, min(4, (os.cpu_count() or 2) - (0 if (os.cpu_count() or 2) < 4 else 1), int(free / 1.6) or 1))
+    cpus = os.cpu_count() or 2
+    return max(1, min(8, cpus if cpus < 5 else cpus - 1, int(free / .9) or 1))
 
 
 def _put(fn, r, low=False):
@@ -340,7 +341,7 @@ def _worker():
                 pass
             except Exception as e:  # noqa: BLE001 - said on the reel's card
                 print(f"  Reel {rid}: {type(e).__name__}: {e}", flush=True)
-                if rid in _reels and fn is not _matte:
+                if rid in _reels and fn not in (_matte, _rest_looks):
                     _set(r, status="failed", error=_say(e), stage="", failed_at=fn.__name__)
 
 
@@ -380,6 +381,13 @@ def _prepare(r):
     from . import media
     d = _dir(r)
     ensure_tools(lambda t: _set(r, stage=t))
+    heard, thought, ears = [], [], ThreadPoolExecutor(2)
+
+    def think(cuts, n):
+        """The words are in and the cuts are known: the AI can choose while the picture is still being written."""
+        ws = [w for w in heard[0].result() if w["s"] < n / 30 - .05]
+        if len(ws) >= 3 and not r.get("edit"):
+            _first_edit(r, ws, {"cuts": cuts, "n": n})
     if not (d / "info.json").is_file():
         src = _source(r)
         meta = media.probe(src)
@@ -391,21 +399,39 @@ def _prepare(r):
         if b - a < MIN_SEC:
             raise Problem("That video is too short to make a reel from.")
         _set(r, stage="Finding your face", progress=2)
-        last = _run(r, ["prep", d, src, round(a, 3), round(b, 3)], lambda m: "p" in m and _step(r, 2 + .38 * m["p"]))
+
+        def on_prep(m):
+            if m.get("voice") and not heard and not (d / "words.json").is_file():       # listening starts while the picture is still being worked on
+                heard.append(ears.submit(ctx.bind(lambda: _words(r, d, b - a, quiet=True))))
+            if "cuts" in m and "n" in m and heard and not thought and not r.get("edit"):
+                thought.append(ears.submit(ctx.bind(lambda: think(m["cuts"], m["n"]))))
+            if "p" in m:
+                _step(r, 2 + .38 * m["p"])
+        last = _run(r, ["prep", d, src, round(a, 3), round(b, 3)], on_prep)
         if last.get("error") == "noface" or not (d / "info.json").is_file():
             raise Problem("No face was found in this video. Reels need one person talking to the camera.")
     info = json.loads((d / "info.json").read_text(encoding="utf-8"))
     r.update(frames=info["n"], two=bool(info.get("two")), seconds=round(info["n"] / 30, 1))
     if not (d / "words.json").is_file():
         _set(r, stage="Listening to what you say", progress=42)
-        words = _words(r, d, info["n"] / 30)
+        words = [w for w in (heard[0].result() if heard else _words(r, d, info["n"] / 30)) if w["s"] < info["n"] / 30 - .05]
+        for w in words[-1:]:
+            w["e"] = min(w["e"], info["n"] / 30)
         if len(words) < 3:
             raise Problem("No talking was heard in this video. Reels are made from what you say.")
         (d / "words.json").write_text(json.dumps(words), encoding="utf-8")
     words = json.loads((d / "words.json").read_text(encoding="utf-8"))
     _set(r, stage="Picking the words that matter", progress=60)
+    if not (d / "matte.mp4").is_file():                  # the processor is free while the AI thinks: the cut-out is started now
+        threading.Thread(target=ctx.bind(lambda: _early_matte(r)), daemon=True).start()
+    if thought:
+        try:
+            thought[0].result()
+        except Exception as e:  # noqa: BLE001 - it is chosen again, below
+            print(f"  Reel {r['id']}: early plan: {type(e).__name__}: {e}", flush=True)
     if not r.get("edit"):
         _first_edit(r, words, info)
+    r["edit"] = reelplan.clean(r["edit"], words, info["n"])
     P = _plan(r, "billboard")
     (d / "plan.json").write_text(json.dumps(P), encoding="utf-8")
     r["hero"] = int(_run(r, ["pick", d, *reelplan.moments(P)]).get("f", 30))
@@ -418,12 +444,29 @@ def _prepare(r):
     def on(m):
         if m.get("look") and not m.get("error"):
             done.append(m["look"])
-            _set(r, looks=[s for s in order if s in done], progress=66 + int(33 * len(done) / len(order)))
-    with ThreadPoolExecutor(n) as pool:
-        list(pool.map(ctx.bind(lambda g: _run(r, ["tryon", d, r["hero"], *g], on)), groups))
+            early = r["status"] == "preparing" and len(done) >= 4 and order[0] in done             # enough to start looking: the rest come in while someone swipes
+            _set(r, looks=[s for s in order if s in done], **({"status": "looks", "stage": "", "progress": 100, "error": None} if early else
+                                                              {"progress": 66 + int(33 * len(done) / len(order))} if r["status"] == "preparing" else {}))
+
+    def some(g):
+        try:
+            _run(r, ["tryon", d, r["hero"], *g], on)
+        except Problem:
+            if r["status"] != "making":                  # stopped because one was picked already: nothing went wrong
+                raise
+    r["looking"] = True
+    try:
+        with ThreadPoolExecutor(n) as pool:
+            list(pool.map(ctx.bind(some), groups))
+    finally:
+        r["looking"] = False
+    if r["status"] == "making":
+        return
     if len(done) < 6:
         raise Problem("the reel engine stopped (styles)")
-    _set(r, status="looks", stage="", progress=100, error=None)
+    ctx.bump(r["user"])
+    if r["status"] == "preparing":
+        _set(r, status="looks", stage="", progress=100, error=None)
     if not (d / "matte.mp4").is_file():
         _put(_matte, r, low=True)
     if r.get("source"):                                  # the take is all that is needed from here
@@ -435,7 +478,7 @@ def _step(r, p):
         _set(r, progress=int(p))
 
 
-def _words(r, d: Path, secs: float) -> list:
+def _words(r, d: Path, secs: float, quiet=False) -> list:
     """What is said, in the letters it goes on screen in, timed to the word."""
     from . import media
     given = d / "given.json"
@@ -445,7 +488,7 @@ def _words(r, d: Path, secs: float) -> list:
     media.extract_audio(d / "voice.wav", wav)
     audio = media.load_audio(wav)
     wav.unlink(missing_ok=True)
-    note = lambda t: _set(r, stage=t)
+    note = (lambda t: None) if quiet else (lambda t: _set(r, stage=t))
     lang = r.get("lang") or "auto"
     if lang == "auto":
         try:
@@ -497,7 +540,7 @@ def _share_heard(audio, words) -> float:
 
 def hear_again(r, lang: str):
     """The words are heard afresh, in the language the person says it is. Everything built on the old words starts over."""
-    if r["status"] not in ("looks", "ready", "failed"):
+    if r["status"] not in ("looks", "ready", "failed") or r.get("looking"):
         raise Problem("This reel is still being worked on. Wait a moment.")
     if lang not in whisper.LANGUAGES or not (_dir(r) / "take.mp4").is_file():
         raise Problem("That can't be done for this reel. Add the video again.")
@@ -555,20 +598,35 @@ def _first_edit(r, words, info, wait=60):
         if not beats:
             print(f"  Reel {r['id']}: the AI didn't plan it ({box.get('why', 'too slow')}); rules used", flush=True)
     old = r.get("edit") or {}
-    ed = reelplan.make_edit(beats or reelplan.rule_beats(words, info["cuts"]), words, info["cuts"], info["n"])
+    ed = reelplan.make_edit(beats or reelplan.plain_beats(words, info["cuts"]), words, info["cuts"], info["n"], tidy_up=True)
     for k in ("color", "font", "back", "handle", "sound", "captions", "calm"):
         if k in old:
             ed[k] = old[k]
     r.update(edit=ed, by=by)
 
 
+_cutting: dict = {}                # reel id -> a lock: one cut-out at a time
+
+
+def _early_matte(r):
+    try:
+        _matte(r)
+    except Exception as e:  # noqa: BLE001 - it is tried again when the reel is made, and said there
+        print(f"  Reel {r['id']}: early cut-out: {type(e).__name__}: {e}", flush=True)
+
+
 def _matte(r):
-    """The person cut out of the whole take, two halves at a time."""
+    with _cutting.setdefault(r["id"], threading.Lock()):
+        _matte_now(r)
+
+
+def _matte_now(r):
+    """The person cut out of the whole take, in parts: a program with one thread each gets through far more than one with all of them."""
     d = _dir(r)
     if (d / "matte.mp4").is_file() or not (d / "take.mp4").is_file():
         return
     n = r["frames"]
-    k = 2 if _workers() > 1 and n > 120 else 1
+    k = max(1, min(_workers() + 1, os.cpu_count() or 2, n // 60))
     ed = [n * i // k for i in range(k + 1)]
     got = [0] * k
     last = [0.0]
@@ -581,7 +639,7 @@ def _matte(r):
                 _set(r, stage="Cutting you out of the background", progress=int(2 + 38 * sum(got) / n))
         out = d / f"matte{i}.mp4"
         if not out.is_file():
-            _run(r, ["matte", d, ed[i], ed[i + 1], out.name, max(1, (os.cpu_count() or 4) // k)], on)
+            _run(r, ["matte", d, ed[i], ed[i + 1], out.name, max(1, (os.cpu_count() or 4) // k)], on, idle=r["status"] != "making")
         return out
     with ThreadPoolExecutor(k) as pool:
         parts = list(pool.map(ctx.bind(part), range(k)))
@@ -672,6 +730,39 @@ def tighten(r, ed) -> dict:
     return check(r, reelplan.tighten(check(r, ed), words))
 
 
+def words_out(r, ed, a, z, back=False) -> dict:
+    """Words a to z cut out of the edit, or put back into it."""
+    words = json.loads((_dir(r) / "words.json").read_text(encoding="utf-8"))
+    ed = check(r, ed)
+    try:
+        a, z = int(a), int(z)
+    except (TypeError, ValueError):
+        raise Problem("Pick the words first.")
+    if not 0 <= a <= z < len(words):
+        raise Problem("Pick the words first.")
+    return check(r, (reelplan.back if back else reelplan.drop)(ed, words, a, z))
+
+
+def ask_change(r, text, ed, style) -> dict:
+    """What the person asked for in their own words, done to the edit."""
+    from . import reelchat
+    if not config.ai_ready():
+        raise Problem("Add your free Google AI key in Settings first. Then you can just say what to change.")
+    if not str(text or "").strip():
+        raise Problem("Say what to change first.")
+    words = json.loads((_dir(r) / "words.json").read_text(encoding="utf-8"))
+    ed, style = check(r, ed) if ed else r["edit"], style or r.get("style") or "billboard"
+    names = {s.title(): s for s in reelplan.STYLES}
+    names.update({x["name"]: x["id"] for x in public_looks(r["user"]) if x.get("status") == "ready" and x.get("name") and x["name"].title() not in names})
+    try:
+        return reelchat.ask(text, ed, style, words, r["frames"], names, _ask, _kind(r["user"]))
+    except (Problem, reelplan.BadEdit):
+        raise
+    except Exception as e:  # noqa: BLE001 - the AI service said no, or something that isn't an answer
+        print(f"  Reel {r['id']}: change by asking: {type(e).__name__}: {e}", flush=True)
+        raise Problem("The AI didn't answer this time. Try again in a moment.")
+
+
 def make(r, style=None, ed=None):
     if r["status"] not in ("looks", "ready", "failed"):
         raise Problem("This reel is still being worked on. Wait a moment.")
@@ -679,6 +770,10 @@ def make(r, style=None, ed=None):
         raise Problem("This reel isn't ready to be made yet.")
     keep(r, ed, style or r.get("style") or "billboard")
     _set(r, status="making", stage="Waiting", progress=0, error=None, dirty=False)
+    if r.get("looking"):                                 # a style is picked: the ones still being tried on aren't needed
+        for p in list(_procs.get(r["id"], ())):
+            if "tryon" in p.args:
+                p.kill()
     _put(_make, r)
 
 
@@ -748,9 +843,55 @@ def _make(r):
     for f in out.iterdir():
         if f.stem.split(".")[0].split("-")[0] not in used:
             f.unlink(missing_ok=True)
-    _set(r, status="ready", stage="", progress=100, v=v, made=time.time(), took=round(time.time() - t0), seconds=round(P["END"], 1), keys=keys, old_keys=old)
+    _set(r, status="ready", stage="", progress=100, v=v, made_from={"edit": r["edit"], "style": r["style"]}, made=time.time(), took=round(time.time() - t0), seconds=round(P["END"], 1), keys=keys, old_keys=old)
+    if len(r["looks"]) < len(reelplan.STYLES):
+        _put(_rest_looks, r, low=True)
     from . import notices
     notices.add(r["user"], "reel", "Your reel is ready", r["title"], f"/app/reels/{r['id']}")
+
+
+def _rest_looks(r):
+    """The styles that weren't tried on yet because one was picked early, drawn once the reel is done."""
+    d = _dir(r)
+    todo = [s for s in reelplan.STYLES if not (d / f"look_{s}.jpg").is_file()]
+    if r["status"] != "ready" or not todo or r.get("hero") is None:
+        return
+    P = _plan(r, "billboard")
+    (d / "plan.json").write_text(json.dumps(P), encoding="utf-8")
+    r["looking"] = True
+    try:
+        _run(r, ["tryon", d, r["hero"], *todo], lambda m: m.get("look") and not m.get("error") and _set(r, looks=[s for s in reelplan.STYLES if s in {*r["looks"], m["look"]}]), idle=True)
+    except Problem:
+        pass                                             # a new version is being made, or it is tried again after the next one
+    finally:
+        r["looking"] = False
+
+
+_packing: dict = {}
+
+
+def project(r) -> Path:
+    """The reel's parts for Premiere, DaVinci or Final Cut: a zip, made once for each version of the reel."""
+    from . import reelexport
+    d = _dir(r)
+    reel = d / f"reel{r['v']}.mp4"
+    if r["status"] != "ready" or not reel.is_file():
+        raise Problem("Make the reel first.")
+    out = d / "project.zip"
+    with _packing.setdefault(r["id"], threading.Lock()):
+        if out.is_file() and out.stat().st_mtime > reel.stat().st_mtime and r.get("packed") == [r["v"], r["title"]]:
+            return out
+        words = json.loads((d / "words.json").read_text(encoding="utf-8"))
+        made = r.get("made_from") or {"edit": r["edit"], "style": r["style"]}
+        name, spec = _style(r["user"], made["style"])
+        P = reelplan.compile_plan(made["edit"], words, name, spec, _paths(r["user"], made["edit"]))
+        try:
+            reelexport.pack(d, P, reel, r["title"], r["frames"], WORK, _env(), LOW)
+        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+            print(f"  Reel {r['id']}: project: {e}", flush=True)
+            raise Problem("The project files couldn't be made. Check that the drive isn't full, then try again.")
+        _set(r, packed=[r["v"], r["title"]])
+    return out
 
 
 def as_job(rid: str):

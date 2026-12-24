@@ -135,6 +135,7 @@ function drawReel() {
   const want = r.status === "failed" ? "failed" : r.status === "preparing" ? "wait" : r.status === "making" ? "make" : RV.swipe || r.status === "looks" ? "swipe" : "edit";
   if (want !== RV.mode) { RV.mode = want; box.className = "reelview " + want; if (want !== "swipe") paintMain(); ({failed: reelFailed, wait: reelWait, make: reelWait, swipe: openSwipe, edit: openEditor})[want](box, r); }
   if (want === "wait" || want === "make") stepWait(r);
+  if (want === "swipe") $$("#wheel [data-soon]").forEach(im => { const s = im.dataset.soon; if (!r.looks.includes(s)) return; delete im.dataset.soon; const i = new Image(); i.onload = () => { im.src = i.src; im.classList.remove("dimmed"); }; i.src = rfile(r, `look_${s}.jpg`); });
 }
 function reelFailed(box, r) {
   box.innerHTML = `<div class="rmsg"><h2>This reel stopped</h2><p>${esc(r.error || "Something went wrong.")}</p><div class="row"><button class="btn primary" data-act="rretry" data-id="${r.id}">Try again</button><button class="btn" data-act="rdel" data-id="${r.id}">Delete it</button></div></div>`;
@@ -150,10 +151,10 @@ function stepWait(r) {
 
 /* ---- the swipe */
 function openSwipe(box, r) {
-  RV.items = ["copy", ...S.looks.filter(l => l.status === "ready").map(l => l.id), ...RSTY.map(s => s[0]).filter(s => r.looks.includes(s))];
+  RV.items = ["copy", ...S.looks.filter(l => l.status === "ready").map(l => l.id), ...RSTY.map(s => s[0]).filter(s => r.looking || r.looks.includes(s))];
   const want = RV.want || r.style; RV.want = ""; const first = Math.max(RV.items.indexOf(want), RV.items.findIndex(x => rst(x)));
   box.innerHTML = `<div class="rsay"><h2>That’s you. Swipe.</h2>${r.two ? `<p>Two people were seen. The styles follow the bigger face.</p>` : ""}</div><div class="wheel" id="wheel">${RV.items.map((x, i) => x === "copy" ? `<button class="rcard slab" data-i="${i}">${RI("copy")}<strong>Copy the look of any reel</strong></button>`
-    : `<button class="rcard" data-i="${i}" aria-label="${esc(rname(x))}">${rst(x) ? `<img src="${rfile(r, `look_${x}.jpg`)}" alt="" draggable="false">` : `<img src="${rcover(x)}" alt="" draggable="false" data-look="${x}" class="dimmed">`}</button>`).join("")}</div>
+    : `<button class="rcard" data-i="${i}" aria-label="${esc(rname(x))}">${rst(x) ? (r.looks.includes(x) ? `<img src="${rfile(r, `look_${x}.jpg`)}" alt="" draggable="false">` : `<img src="${rcover(x)}" alt="" draggable="false" data-soon="${x}" class="dimmed">`) : `<img src="${rcover(x)}" alt="" draggable="false" data-look="${x}" class="dimmed">`}</button>`).join("")}</div>
     <div class="rfoot"><div class="rname"><button class="rarrow" id="rprev" aria-label="Previous style">${RI("l")}</button><b id="rnm" aria-live="polite"></b><button class="rarrow" id="rnext" aria-label="Next style">${RI("r")}</button></div>
     <div class="row"><button class="btn primary big" id="rmake"></button>${r.v ? `<button class="btn big" id="rback">Back to my reel</button>` : ""}</div><div class="rheard">${langPick("rhear", "", "Words wrong? Hear it again as…")}</div></div>`;
   $("#rhear").onchange = async e => { const l = e.target.value; if (!l) return; if (r.v && !await ask("Hear it again?", "The words and your changes to this reel start over.", "Hear it again")) { e.target.value = ""; return; } try { Object.assign(r, await send(`/api/reels/${r.id}/hear`, {lang: l})); RV.swipe = false; RV.mode = ""; drawReel(); } catch (x) { toast(x.message, "bad"); } };
@@ -196,10 +197,24 @@ async function openEditor(box, r) {
   ED = {id: r.id, f, e: clone(f.edit), base: JSON.stringify(f.edit), style: f.style, hist: [], fut: [], tab: "words", shot: 0, spell: false, dirty: !!f.edited, video: !f.edited, seq: 0, was: (f.shots.length ? f.edit.shots : []).map(x => x.from)};
   box.innerHTML = `<div class="reh"><button class="icon-btn" data-act="go" data-v="reels" aria-label="Back to My reels">${RI("l")}</button><div class="ret"><input id="reTitle" aria-label="Title" maxlength="100" value="${esc(f.title)}"><small id="reSub"></small></div>
       <button class="icon-btn" id="reUndo" aria-label="Undo" title="Undo (Ctrl+Z)">${RI("undo")}</button><button class="icon-btn" id="reRedo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">${RI("redo")}</button><span id="reActs" class="row"></span></div>
-    <div class="rem"><div class="repv"><div class="refr" id="refr"></div></div><div class="reins"><div class="retabs" id="retabs" role="tablist"></div><div class="rebd" id="rebd"></div></div></div><div class="retl" id="retl"></div>`;
+    <div class="rem"><div class="repv"><div class="refr" id="refr"></div></div><div class="reins"><form class="reask" id="reask"><label>${ic("sparkle")}<input id="reaskin" maxlength="500" autocomplete="off" placeholder="Try “cut the last line”" aria-label="Say what to change"></label><button class="btn sm primary" id="reaskgo">Do it</button></form><p class="resay" id="resay" aria-live="polite" hidden></p><div class="retabs" id="retabs" role="tablist"></div><div class="rebd" id="rebd"></div></div></div><div class="retl" id="retl"></div>`;
   $("#reTitle").onchange = async e => { try { const g = await send("/api/reels/" + r.id, {title: e.target.value}); r.title = g.title; } catch (x) { toast(x.message, "bad"); } };
+  $("#reask").onsubmit = e => { e.preventDefault(); askChange($("#reaskin").value); };
   $("#reUndo").onclick = () => stepBack(ED.hist, ED.fut); $("#reRedo").onclick = () => stepBack(ED.fut, ED.hist); drawEd(true);
 }
+async function askChange(text) {                       // a change said in plain words: done by the server, and one step to undo here
+  text = text.trim(); const d = ED; if (!text || !d || d.asking) return;
+  if (!S.status.ai?.ready) return needKey("Then you can just say what to change.", () => askChange(text));
+  d.asking = true; const b = $("#reaskgo"), i = $("#reaskin"), p = $("#resay"); b.disabled = i.disabled = true; b.textContent = "Doing it";
+  try {
+    const g = await send(`/api/reels/${d.id}/ask`, {text, edit: d.e, style: d.style}); if (ED !== d) return;
+    if (g.done) { d.hist.push(snap()); d.fut = []; d.e = g.edit; d.style = g.style; d.shot = Math.min(d.shot, d.e.shots.length - 1); changed(); i.value = ""; }
+    p.hidden = false; p.textContent = (g.say || (g.done ? "Done." : "That can't be done here yet.")) + (g.done && g.left ? " Part of it couldn't be done." : "");
+  } catch (e) { if (ED === d) toast(e.message, "bad"); }
+  d.asking = false; if (ED === d) { b.disabled = i.disabled = false; b.textContent = "Do it"; i.focus(); }
+}
+const goneWords = () => new Set((ED.e.skip || []).flatMap(([a, b]) => Array.from({length: b - a + 1}, (_, k) => a + k)));
+async function cutWords(from, to, back) { const d = ED; try { const g = await send(`/api/reels/${d.id}/words`, {edit: d.e, from, to, back}); if (ED === d) edit(e => { e.shots = g.edit.shots; g.edit.skip ? e.skip = g.edit.skip : delete e.skip; ED.shot = Math.min(ED.shot, e.shots.length - 1); }); } catch (x) { toast(x.message, "bad"); } }
 const snap = () => JSON.stringify([ED.e, ED.style]);
 function stepBack(from, to) { if (!from.length) return; to.push(snap()); [ED.e, ED.style] = JSON.parse(from.pop()); ED.shot = Math.min(ED.shot, ED.e.shots.length - 1); changed(); }
 function edit(fn) { const was = snap(); fn(ED.e); if (snap() === was) return; ED.hist.push(was); if (ED.hist.length > 100) ED.hist.shift(); ED.fut = []; changed(); }
@@ -216,7 +231,7 @@ function setBig(s, on) {                               // which words of a shot 
 function drawEd(pic) {
   if (!ED) return; const r = reelOf(ED.id), s = ED.e.shots[ED.shot], secs = ED.e.shots.reduce((a, x) => a + lenOf(x), 0);
   $("#reSub").textContent = `${rname(ED.style)}, ${fmt(secs)}`; $("#reUndo").disabled = !ED.hist.length; $("#reRedo").disabled = !ED.fut.length;
-  put($("#reActs"), ED.dirty ? `<button class="btn primary" data-act="rupdate">Update the reel</button>` : `<button class="btn" data-act="rswipe">Try another style</button><button class="btn" data-act="rpost">${ic("send")}Post</button><a class="btn primary" href="${rfile(r, "reel.mp4", r.v)}&download=1" download>${ic("down")}Download</a>`);
+  put($("#reActs"), ED.dirty ? `<button class="btn primary" data-act="rupdate">Update the reel</button>` : `<button class="btn" data-act="rswipe">Try another style</button><button class="btn" data-act="rpost">${ic("send")}Post</button><details class="redl"><summary class="btn primary">${ic("down")}Download</summary><div><a href="${rfile(r, "reel.mp4", r.v)}&download=1" download><b>The reel</b><small>MP4, ready to post</small></a><a href="/api/reels/${r.id}/project" download><b>For Premiere or DaVinci</b><small>Timeline, voice, music, captions and your cut-out, apart</small></a></div></details>`);
   put($("#retabs"), [["words", "Words"], ["look", "Look"], ["media", "Photos & clips"], ["sound", "Sound"], ["cuts", "Cuts"]].map(t => `<button role="tab" aria-selected="${ED.tab === t[0]}" data-act="retab" data-t="${t[0]}">${t[1]}</button>`).join(""));
   put($("#rebd"), ({words: tabWords, look: tabLook, media: tabMedia, sound: tabSound, cuts: tabCuts})[ED.tab](s)); drawTl(); if (pic) drawPic();
 }
@@ -235,9 +250,9 @@ const tgl = (t, on, k, hint = "") => `<button class="rtg" role="switch" aria-che
 const pickRow = (k, now, L) => `<div class="rpick">${L.map(x => `<button aria-pressed="${now === x[0]}" data-act="rset" data-k="${k}" data-x="${esc(x[0])}">${x[1]}</button>`).join("")}</div>`;
 const slider = (k, v, a, b, label) => `<input type="range" min="${a}" max="${b}" value="${v}" data-k="${k}" aria-label="${label}">`;
 function tabWords(s) {
-  const on = new Set(bigOf(s).flatMap(([a, b]) => Array.from({length: b - a + 1}, (_, i) => a + i))), W = []; for (let i = s.from; i <= s.to; i++) W.push(i);
-  return `<div class="rfd"><h4>Shot ${ED.shot + 1}. ${ED.spell ? "Type the right spelling" : "Click a word to make it big"}</h4><div class="rwords">${W.map(i => ED.spell ? `<input value="${esc(wordAt(i))}" data-w="${i}" maxlength="40" size="${Math.max(3, wordAt(i).length)}" aria-label="Word ${i + 1}">` : `<button aria-pressed="${on.has(i)}" data-act="rword" data-w="${i}">${esc(wordAt(i))}</button>`).join("")}</div>
-    <div class="row"><button class="btn sm" data-act="rspell">${ED.spell ? "Done" : "Fix a spelling"}</button></div></div>
+  const gone = goneWords(), on = new Set(bigOf(s).flatMap(([a, b]) => Array.from({length: b - a + 1}, (_, i) => a + i))), W = []; for (let i = s.from; i <= s.to; i++) W.push(i);
+  return `<div class="rfd"><h4>Shot ${ED.shot + 1}. ${ED.spell ? "Type the right spelling" : ED.cutting ? "Click a word to cut it, or to put it back" : "Click a word to make it big"}</h4><div class="rwords">${W.map(i => ED.spell ? `<input value="${esc(wordAt(i))}" data-w="${i}" maxlength="40" size="${Math.max(3, wordAt(i).length)}" aria-label="Word ${i + 1}">` : `<button aria-pressed="${!gone.has(i) && on.has(i)}"${gone.has(i) ? ` class="gone" title="Cut out. Click to put it back"` : ""} data-act="rword" data-w="${i}">${esc(wordAt(i))}</button>`).join("")}</div>
+    <div class="row"><button class="btn sm" data-act="rspell">${ED.spell ? "Done" : "Fix a spelling"}</button><button class="btn sm" data-act="rcutw">${ED.cutting ? "Done" : "Cut words"}</button></div></div>
     ${on.size ? `<div class="rfd"><h4>When the big word lands</h4>${slider("dt", s.dt || 0, -15, 15, "Earlier or later")}<p>Left is earlier, right is later</p></div>` : ""}
     ${tgl("Big words on this shot", on.size, "bigon")}${tgl("Small words that lead into it", s.small !== false, "small")}${tgl("Full-screen word, without you", s.scene, "scene")}${tgl("Captions through the whole reel", ED.e.captions !== false, "captions")}`;
 }
@@ -263,10 +278,11 @@ function tabCuts(s) {
   const n = ED.e.shots.length;
   return `<div class="rfd"><h4>Shot ${ED.shot + 1}, ${lenOf(s).toFixed(1)} seconds</h4><div class="row"><button class="btn sm" data-act="rsplit"${lenOf(s) < 1 || s.from === s.to ? " disabled" : ""}>Split in two</button><button class="btn sm" data-act="rjoin"${ED.shot >= n - 1 ? " disabled" : ""}>Join with the next</button><button class="btn sm danger" data-act="rcut"${n < 2 ? " disabled" : ""}>Remove shot</button></div></div>
     ${ED.shot ? `<div class="rfd"><h4>How this shot comes in</h4>${pickRow("cut", s.cut, [["whip", "Fast blur"], ["plain", "Plain cut"]])}</div>` : ""}<div class="rfd"><h4>Zoom on this shot</h4>${slider("zoom", s.zoom ?? (ED.shot % 2 ? 8 : 0), 0, 60, "Zoom")}</div>
+    ${(ED.e.skip || []).length ? `<div class="rfd"><h4>Taken out of what you said</h4><div class="rgone">${ED.e.skip.map(([a, b]) => `<div><s>${esc(Array.from({length: b - a + 1}, (_, k) => wordAt(a + k)).join(" "))}</s><button class="btn sm" data-act="rputback" data-a="${a}" data-b="${b}">Put back</button></div>`).join("")}</div><p>Ums and lines you said twice are taken out for you</p></div>` : ""}
     <div class="rfd"><h4>Long pauses</h4><div class="row"><button class="btn sm" data-act="rtight">Take them out</button></div></div>${tgl("Less flashing", ED.e.calm, "calm", "No fast blurs between shots")}`;
 }
 function drawTl() {
-  const r = reelOf(ED.id), T = ED.e.shots, tx = g => Array.from({length: g[1] - g[0] + 1}, (_, i) => wordAt(g[0] + i)).join(" ");
+  const r = reelOf(ED.id), T = ED.e.shots, gone = goneWords(), tx = g => Array.from({length: g[1] - g[0] + 1}, (_, i) => g[0] + i).filter(i => !gone.has(i)).map(wordAt).join(" ");
   put($("#retl"), `<div class="rlane shots"><span>Shots</span><div>${T.map((s, i) => { const j = ED.was.findIndex(w => w === s.from), k = j >= 0 && ED.f.shots[j]; return `<button style="flex:${lenOf(s)}" aria-pressed="${i === ED.shot}" data-act="rshot" data-i="${i}" aria-label="Shot ${i + 1}">${k ? `<img src="${rfile(r, k + ".jpg")}" alt="" loading="lazy">` : `<b>${i + 1}</b>`}</button>`; }).join("")}</div></div>
     <div class="rlane words"><span>Big words</span><div>${T.map(s => `<i style="flex:${lenOf(s)}"${bigOf(s).length ? "" : ' class="off"'}>${esc(bigOf(s).map(tx).join(" + "))}</i>`).join("")}</div></div>
     <div class="rlane caps"><span>What you say</span><div>${T.map(s => `<i style="flex:${lenOf(s)}">${esc(tx([s.from, s.to]))}</i>`).join("")}</div></div>`);
@@ -312,10 +328,13 @@ document.addEventListener("click", async e => {
   if (a === "rretry") { try { Object.assign(reelOf(d.id), await send(`/api/reels/${d.id}/retry`)); drawReel(); } catch (x) { toast(x.message, "bad"); } return; }
   if (a === "clipstyle") { b.disabled = true; try { const r = await send("/api/reels", {job: d.j, clip: d.c}); S.reels = [r, ...S.reels]; $("#clipdlg").open && $("#clipdlg").close(); go("r:" + r.id); } catch (x) { toast(x.message, "bad"); b.disabled = false; } return; }
   if (!ED) return; const s = ED.e.shots[ED.shot];
-  if (a === "retab") { ED.tab = d.t; ED.spell = false; drawEd(false); }
+  if (a === "retab") { ED.tab = d.t; ED.spell = ED.cutting = false; drawEd(false); }
   else if (a === "rshot") { ED.shot = +d.i; ED.spell = false; if (ED.video) { const v = $("#revid"); if (v) v.currentTime = ED.e.shots.slice(0, ED.shot).reduce((t, x) => t + lenOf(x), 0) + .1; drawEd(false); } else drawEd(true); }
+  else if (a === "rword" && (ED.cutting || goneWords().has(+d.w))) cutWords(+d.w, +d.w, goneWords().has(+d.w));
+  else if (a === "rputback") cutWords(+d.a, +d.b, true);
+  else if (a === "rcutw") { ED.cutting = !ED.cutting; ED.spell = false; drawEd(false); }
   else if (a === "rword") { const w = +d.w, on = new Set(bigOf(s).flatMap(([p, q]) => Array.from({length: q - p + 1}, (_, k) => p + k))); on.has(w) ? on.delete(w) : on.add(w); edit(e => setBig(e.shots[ED.shot], on)); }
-  else if (a === "rspell") { ED.spell = !ED.spell; drawEd(false); }
+  else if (a === "rspell") { ED.spell = !ED.spell; ED.cutting = false; drawEd(false); }
   else if (a === "rset") { if ((ED.e[d.k] || "") !== d.x || ["how", "bed", "cut"].includes(d.k)) edit(e => RSET[d.k](e, d.x)); }
   else if (a === "rtgl") edit(e => RTGL[d.k](e));
   else if (a === "rsty") { if (ED.style !== d.s) { const was = snap(); ED.style = d.s; if (rst(d.s)) delete ED.e.back; ED.hist.push(was); ED.fut = []; changed(); } }
@@ -329,6 +348,7 @@ document.addEventListener("click", async e => {
   else if (a === "rswipe") { RV.swipe = true; RV.want = ED.style; ED = null; RV.mode = ""; drawReel(); }
   else if (a === "rupdate") { b.disabled = true; clearTimeout(saveT); try { const g = await send(`/api/reels/${ED.id}/make`, {edit: ED.e, style: ED.style}); Object.assign(reelOf(ED.id), g); ED = null; RV.mode = ""; drawReel(); } catch (x) { toast(x.message, "bad"); b.disabled = false; } }
 });
+document.addEventListener("click", e => { const d = document.querySelector(".redl[open]"); if (d && (!d.contains(e.target) || e.target.closest("a"))) d.open = false; });
 document.addEventListener("change", e => { if (e.target.id === "rawLang") lsSet("ck_rlang", e.target.value); const t = e.target; if (!ED || !t.closest("#rebd")) return; if (t.dataset.w) { const i = t.dataset.w, v = t.value.trim(); edit(x => { v && v !== ED.f.words[i] ? x.fix[i] = v : delete x.fix[i]; }); } else if (t.dataset.k && RSET[t.dataset.k]) edit(x => RSET[t.dataset.k](x, t.value)); });
 document.addEventListener("keydown", e => {
   if (!reelId() || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector("dialog[open]")) return;

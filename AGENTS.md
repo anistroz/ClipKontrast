@@ -41,6 +41,8 @@ are there, and only then offer to delete the old folder. Never delete anything w
 | `studio/render.py` | Cutting, layouts and captions (ffmpeg and Pillow) |
 | `studio/reels.py` | Reels: a raw talking video in a style. Folders, the queue, previews, copied looks |
 | `studio/reelplan.py` | Which words go big and when (AI or rules), checking an edit from the page, exact times for the engine |
+| `studio/reelchat.py` | "Say what to change": the AI names steps from a fixed list, each is done and checked here |
+| `studio/reelexport.py` | A reel's parts for Premiere, DaVinci and Final Cut: timeline XML, SRT, stems, matte |
 | `studio/reellook.py` | What the AI is asked about a finished reel, and how its answer becomes a safe style |
 | `studio/reel/` | The drawing engine: its own programs (`work.py`), the twelve styles, fonts and music. Never imported by the app |
 | `web/reels.js` | Create, the style swipe, the reel editor, My reels, Styles |
@@ -67,6 +69,8 @@ are there, and only then offer to delete the old folder. Never delete anything w
   address or a personal path into a tracked file.
 - **The reel engine** gets a plan as JSON and never runs anything in it. Whatever the page or the AI sends goes through
   `reelplan.clean` or `reellook.clean` first. OpenCV and the cut-out model are fetched the first time a reel is made.
+- Reel drawing is per-pixel work on 1080x1920 floats: do it with `studio/reel/px.py` (strips of rows, OpenCV), not whole-frame numpy, which is
+  about four times slower. After any change to how a style draws, raise the number in `reelplan.shot_key`, or old shots are reused.
 - **Only what changed is drawn again**: `reelplan.shot_key` names a shot by everything that decides how it looks. Add
   anything new that changes the picture to it.
 - **Pages** are plain HTML, CSS and JavaScript. The look is paper, ink and lime (`:root` in `web/index.html`): lime is for

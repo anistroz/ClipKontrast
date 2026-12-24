@@ -1,6 +1,7 @@
 """Reels: the words chosen for the screen, the edit and its checks, exact times, and who may see a reel. No engine, no AI needed.
 
     python tests/test_reels.py"""
+import copy
 import json
 import os
 import sys
@@ -65,6 +66,70 @@ ok("a mishearing can be put right, another word can't be swapped in", R.sounds_l
 sw = R.make_edit({"beats": [{"from": 0, "to": 7, "big": [2, 2], "swap": [[5, 5], [7, 7]], "tone": "normal"}]}, talk("the great business was very lucrative and gratifying"), [], 200)
 sp_ = R.compile_plan(sw, talk("the great business was very lucrative and gratifying"), "wine")["SHOTS"][0]["top"]
 ok("quick lists: a line's small words wait until the line before has gone", len(sp_) == 3 and all(t >= a["out"] for a, b in zip(sp_, sp_[1:]) for t, _ in b["lead"]), sp_)
+
+def bad_skip(fn):
+    try:
+        fn()
+        ok("words cut out are checked", False)
+    except R.BadEdit:
+        ok("words cut out are checked", True)
+
+
+# lines said twice, ums, talk to the crew
+def breath(t):                                           # "|" is a breath
+    out, s = [], .1
+    for x in t.split():
+        if x == "|":
+            s += .5
+            continue
+        out.append({"w": x, "s": round(s, 2), "e": round(s + .12 + .035 * len(x), 2)})
+        s = out[-1]["e"] + .05
+    return out
+
+
+cut_of = lambda t, said=(): [" ".join(w["w"] for w in breath(t)[a:z + 1]) for a, z in R.takes(breath(t), said)]
+ok("a line begun and said again: the first go is taken out, in English and Hindi", cut_of("so today I want to tell you | so today I want to tell you about the best phone") == ["so today I want to tell you"]
+   and cut_of("aaj main aapko bataunga ki | aaj main aapko bataunga ki paise kaise bachaye") == ["aaj main aapko bataunga ki"])
+ok("ums go too", cut_of("um so the thing is uh we sell shoes") == ["um", "uh"])
+for t in ("I was tired. | I was broke. | I was alone but I kept going", "never give up never give up my friend", "you can do this | you can win this | you can own this today", "every day I wake up | every day I work hard and it pays"):
+    ok(f"said on purpose, so it stays: {t[:28]}...", cut_of(t) == [])
+crew = "the first step is to open the app | sorry again | the first step is to open the settings page"
+ok("what the AI marks is checked: talk to the crew goes, a good line doesn't", cut_of(crew, [{"from": 0, "to": 9}]) == ["the first step is to open the app sorry again"] and cut_of("this is the best phone you can buy this year", [{"from": 0, "to": 4}, {"from": -3, "to": 99}, {"x": 1}]) == [])
+bw = breath("so today I want to tell you | so today I want to tell you about the best phone")
+bn = int(bw[-1]["e"] * 30) + 10
+be = R.make_edit(R.plain_beats(bw, []), bw, [], bn, tidy_up=True)
+bp = R.compile_plan(be, bw, "wine")
+ok("...the reel is shorter, and the words that went are nowhere in it", be["skip"] == [[0, 6]] and [w["w"] for w in bp["WORDS"]][:3] == ["so", "today", "I"] and len(bp["WORDS"]) == 11 and bp["END"] < 4 and abs(bp["WORDS"][0]["s"]) < .2, bp["END"])
+bb = R.clean(R.back(copy.deepcopy(be), bw, 0, 6), bw, bn)
+ok("...and put back they are there again", not bb.get("skip") and len(R.compile_plan(bb, bw, "wine")["WORDS"]) == 18)
+bd = R.clean(R.drop(copy.deepcopy(bb), bw, 12, 13), bw, bn)
+ok("any words can be cut: picture and sound go with them", bd["skip"] == [[12, 13]] and sum(y - x for s in bd["shots"] for x, y in s["src"]) < sum(y - x for s in bb["shots"] for x, y in s["src"]))
+try:
+    R.drop(copy.deepcopy(bb), bw, 0, len(bw) - 1)
+    ok("everything can't be cut", False)
+except R.BadEdit:
+    ok("everything can't be cut", True)
+bad_skip(lambda: R.clean({**bb, "skip": [[5, 2]]}, bw, bn))
+bad_skip(lambda: R.clean({**bb, "skip": [[0, 999]]}, bw, bn))
+
+# changes asked for in plain words: the AI only names steps, and each is checked
+from studio import reelchat, reelexport  # noqa: E402
+NAMES = {s.title(): s for s in R.STYLES}
+chat = lambda steps, ed=bb: reelchat.ask("x", ed, "wine", bw, bn, NAMES, lambda p, s, w: {"steps": steps, "say": "Done"})
+g = chat([{"op": "color", "value": "#ff0000"}, {"op": "style", "value": "Retro"}, {"op": "music", "amount": 500}, {"op": "cut_words", "from": 0, "to": 6}])
+ok("a change asked for in words: colour, style, volume, a cut", (g["edit"]["color"], g["style"], g["edit"]["sound"]["music"], g["edit"]["skip"], g["done"]) == ("#ff0000", "retro", 120, [[0, 6]], 4), g)
+g = chat([{"op": "delete_everything"}, {"op": "color", "value": "red; rm -rf"}, {"op": "style", "value": "../../x"}, {"op": "big_words", "shot": 1, "from": 0, "to": 17}, {"op": "big_words", "shot": 99, "from": 0, "to": 1},
+          {"op": "remove_shot", "shot": 1} if len(bb["shots"]) < 2 else {"op": "nope"}, {"op": "font", "value": "/etc/passwd"}, "text", {"op": "spelling", "from": 400, "value": "x"}])
+ok("...and steps that make no sense change nothing", g["done"] == 0 and g["edit"] == bb and g["style"] == "wine", g)
+
+# the parts for another editor
+import xml.dom.minidom  # noqa: E402
+ex = R.compile_plan(be, bw, "wine")
+X = xml.dom.minidom.parseString(reelexport.xml(ex, "Tom & <Jerry>", bn))
+items = [i for i in X.getElementsByTagName("clipitem") if i.getAttribute("id").startswith("take-")]
+num = lambda i, t: int(i.getElementsByTagName(t)[0].firstChild.data)
+ok("the timeline for Premiere and DaVinci: every piece of the take, end to end, as long as the reel", num(items[0], "start") == 0 and all(num(a, "end") == num(b, "start") for a, b in zip(items, items[1:])) and num(items[-1], "end") == round(ex["END"] * 30))
+ok("...and captions that follow each other", (lambda t: "-->" in t and "so today I want to" in t and t.startswith("1\n00:00:0"))(reelexport.srt(ex)), reelexport.srt(ex)[:120])
 
 # an AI that answers badly
 good = {"beats": [{"from": 0, "to": len(words) - 1, "big": [3, 4], "tone": "normal"}]}

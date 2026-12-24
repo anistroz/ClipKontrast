@@ -1,7 +1,7 @@
 """What every reel style shares: the plan with its measured places, type, reveals, captions, small drawn things, cuts."""
 import json, math, re
 import cv2, numpy as np
-import proj
+import proj, px, functools
 from proj import SHOTS, CUTS, END, WHIP, CHECK, in_check, HEAD, HEAD_T, ACCENT
 from billboard import F, W, H, FPS, glyphs, outline, soft, streak, rr, clamp, out3, out5, fr
 
@@ -18,11 +18,18 @@ def noise(sig, seed=0, h=H, w=W):
 
 
 GRAIN = [noise(0, s) for s in range(5)]
-def grain(im, i, k): im += (GRAIN[i % 5] * k)[..., None]; return im
-def radial(cx, cy, rx, ry): return np.exp(-(((XX - cx) / rx) ** 2 + ((YY - cy) / ry) ** 2))
+def grain(im, i, k):
+    g = GRAIN[i % 5]
+    for a in range(0, H, 32): r = slice(a, a + 32); im[r] = cv2.add(im[r], px.c3(g[r] * np.float32(k)))
+    return im
+@functools.lru_cache(24)
+def radial(cx, cy, rx, ry): a = np.exp(-(((XX - cx) / rx) ** 2 + ((YY - cy) / ry) ** 2)); a.flags.writeable = False; return a          # the same few glows, frame after frame
 def mix(a, b, m): return a + (b - a) * m
-def sat(x, s): l = x @ A32(.299, .587, .114); return l[..., None] + (x - l[..., None]) * s
-def curve(x, k=.72): x = np.clip(x / 255, 0, 1); return np.where(x < .5, 2 * x * x * k + x * (1 - k), x) * 255
+def sat(x, s): return px.sat(x.astype(np.float32, copy=False), s)
+def curve(x, k=.72):
+    x = np.ascontiguousarray(x, np.float32)
+    if x.ndim == 3 and x.shape[2] == 3 and x.shape[1] == W and x.shape[0] > 64: return px.rows(lambda r: px.curve(x[r], k), x.shape[0])
+    x = np.clip(x / 255, 0, 1); return np.minimum(x, x * (2 * k * x + (1 - k))) * 255
 
 
 def grad(h, *stops):
@@ -33,8 +40,17 @@ def grad(h, *stops):
 def put(dst, a, col, x, y, op=1.0, add=False):
     h, w = a.shape; x, y = int(round(x)), int(round(y)); x0, y0, x1, y1 = max(0, x), max(0, y), min(dst.shape[1], x + w), min(dst.shape[0], y + h)
     if x1 <= x0 or y1 <= y0 or op <= .003: return
-    m = (a[y0 - y:y1 - y, x0 - x:x1 - x] * op)[..., None]; r = dst[y0:y1, x0:x1]
     if getattr(col, "ndim", 1) == 3: col = col[y0 - y:y1 - y, (x0 - x if col.shape[1] > 1 else 0):(x1 - x if col.shape[1] > 1 else 1)]
+    if (x1 - x0) * (y1 - y0) > 9000 and dst.dtype == np.float32 and dst.shape[2] == 3:
+        a = a[y0 - y:y1 - y, x0 - x:x1 - x]; flat = getattr(col, "ndim", 1) == 1; w = x1 - x0
+        for j in range(0, y1 - y0, 32):
+            k = np.ascontiguousarray(a[j:j + 32], np.float32); n = len(k)
+            if k.max() <= .002: continue                                                        # the empty room round the letters
+            k = cv2.multiply(k, float(op)); m = px.c3(k); q = np.ascontiguousarray(dst[y0 + j:y0 + j + n, x0:x1])
+            ink = cv2.multiply(m, px.four(col)) if flat else cv2.multiply(m, np.ascontiguousarray(np.broadcast_to(col[j:j + n] if len(col) > 1 else col, (n, w, 3)), np.float32))
+            dst[y0 + j:y0 + j + n, x0:x1] = cv2.add(q if add else cv2.multiply(q, px.c3(1 - k)), ink)
+        return
+    m = (a[y0 - y:y1 - y, x0 - x:x1 - x] * op)[..., None]; r = dst[y0:y1, x0:x1]
     if add: r += m * col
     else: r *= 1 - m; r += m * col
 

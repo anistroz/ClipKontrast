@@ -88,7 +88,8 @@ Phir start file dobara chalao.
 
 ## Credits aur licence
 
-Reels mein: insaan ko background se alag karne wala model [MODNet](https://github.com/ZHKKKe/MODNet) (Apache-2.0), fonts OFL aur
+Reels mein: insaan ko background se alag karne wala model [MODNet](https://github.com/ZHKKKe/MODNet) (Apache-2.0), awaaz saaf
+karne wala model [GTCRN](https://github.com/Xiaobin-Rong/gtcrn) (MIT, `studio/reel/models`), fonts OFL aur
 Apache licence ke (`studio/reel/fonts`), music CC0 (`studio/reel/music/CREDITS.md`). Style covers pe dikhne wale log AI se bane hain.
 
 ClipKontrast PeakCut pe based hai, jo MIT License ke tahat open source hai (LICENSE file dekho). ClipKontrast Pro ki files (LICENSE-PRO mein list hain) ClipKontrast ki apni hain: unhe copy ya badalna allowed nahi.

@@ -1836,6 +1836,30 @@ def reel_tighten(rid: str, body: dict = Body(...)):
     return {"edit": _reel_try(reels.tighten, r, body.get("edit"))}
 
 
+@app.post("/api/reels/{rid}/words")
+def reel_words(rid: str, body: dict = Body(...)):
+    """The edit with some words cut out, or put back."""
+    r = _reel_or_404(rid)
+    return {"edit": _reel_try(reels.words_out, r, body.get("edit"), body.get("from"), body.get("to"), bool(body.get("back")))}
+
+
+@app.post("/api/reels/{rid}/ask")
+def reel_ask(rid: str, body: dict = Body(...)):
+    """A change asked for in plain words: the edit with it done, and one line about it."""
+    _need_verified()
+    r = _reel_or_404(rid)
+    _throttle("reelask:" + ctx.uid(), 40, 300)
+    return _reel_try(reels.ask_change, r, body.get("text"), body.get("edit"), body.get("style"))
+
+
+@app.get("/api/reels/{rid}/project")
+def reel_project(rid: str):
+    """The reel's parts, for Premiere Pro, DaVinci Resolve or Final Cut."""
+    r = _reel_or_404(rid)
+    f = _reel_try(reels.project, r)
+    return FileResponse(f, filename=(re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", r["title"]).strip(" .")[:80] or "Reel") + " project.zip", headers={"Cache-Control": "private, no-store"})
+
+
 @app.get("/api/reels/{rid}/file/{name}")
 def reel_file(rid: str, name: str, download: int = 0):
     r = _reel_or_404(rid)

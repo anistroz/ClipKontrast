@@ -2,6 +2,7 @@
 whip-blur cuts, a dark graded background. Everything lands on the take's own words and cuts (plan.py)."""
 import math
 import cv2, numpy as np
+import px
 from PIL import Image, ImageDraw, ImageFont
 import proj
 from proj import SHOTS, CUTS, END, WHIP
@@ -232,25 +233,28 @@ class Reel:
         s.feed = feed_strip(); s.tile = tiles(); s.rng = np.random.default_rng(1); s.grain = [s.rng.normal(0, 1, (H // 2, W // 2)).astype(np.float32) for _ in range(6)]
 
     def grade_fg(s, f, m):
-        x = f / 255; x = x * 0.93; x = np.where(x < .5, 2 * x * x * .72 + x * .28, x); x = np.clip(x + 0.06 * (x - x * x), 0, 1)
-        l = x.mean(2, keepdims=True); x = l + (x - l) * 1.10; x *= np.array((1.02, 1.0, 0.95), np.float32); return x * 255 * (0.42 + 0.58 * s.vig) * (1 - 0.34 * s.low)
+        if not hasattr(s, "gm"): s.gm = 255 * (0.42 + 0.58 * s.vig) * (1 - 0.34 * s.low)
+        M = (np.eye(3) * 1.10 + (1 - 1.10) / 3).astype(np.float32) * np.float32([1.02, 1.0, 0.95])[:, None]
+        def part(r): x = cv2.multiply(px.curve(px.mu(f[r].copy(), .93)), (1 / 255,) * 4); y = cv2.multiply(x, cv2.subtract((1.06,) * 4, cv2.multiply(x, (.06,) * 4))); return px.mu(cv2.transform(cv2.min(y, (1.0,) * 4), M), s.gm[r])
+        return px.rows(part)
 
     def frame(s, fg, m, bg, i):
         t = i / FPS; k = max(j for j in range(len(s.shots)) if s.shots[j]["t0"] <= t + 1e-6 or j == 0); sh = s.shots[k]
-        l = bg.mean(2, keepdims=True); c = (l * 0.75 + bg * 0.25) / 255; c = np.clip((c - 0.18) * 1.25, 0, 1) ** 1.35 * 74 * np.array((1.0, 1.02, 0.86), np.float32) * s.vig
+        M = ((np.eye(3) * .25 + .25) * 1.25 / 255).astype(np.float32); M = np.hstack([M, np.full((3, 1), -.18 * 1.25, np.float32)])
+        c = px.rows(lambda r: px.mu(cv2.pow(cv2.min(cv2.max(cv2.transform(bg[r], M), (0.0,) * 4), (1.0,) * 4), 1.35), 74, (1.0, 1.02, 0.86), s.vig[r]))
         lit = max([(b.state(t) or (0,))[0] * (1 + 1.4 * (b.state(t) or (0, 0, 0, 0))[3]) for b in sh["T"]] or [0]); gc = RED if any(b.look == "alert" for b in sh["T"]) else LIME
-        c = c + s.halo * gc * 0.075 * lit + s.dots[..., None] * gc * (0.20 + 0.12 * np.sin(s.xx / 60 + t * 5))[..., None]
+        wave = (0.20 + 0.12 * np.sin(s.xx[:1] / 60 + t * 5)); c = px.rows(lambda r: cv2.add(c[r], px.mu(px.c3(s.halo[r][..., 0] * np.float32(.075 * lit) + s.dots[r] * wave), gc)))
         if sh.get("feed"): s.draw_feed(c, t, sh["feed"])
         if sh.get("tiles") or (k and s.shots[k - 1].get("tiles") and t < s.shots[k - 1]["tiles"][1]): s.draw_tiles(c, t, (sh.get("tiles") or s.shots[k - 1]["tiles"]))
         for b in sh["T"]: b.back(c, t)
-        a = m[..., None]; p = s.grade_fg(fg, m); edge = cv2.GaussianBlur(m, (0, 0), 9); wrap = np.clip(m - edge, 0, 1)[..., None] * s.halo; out = c * (1 - a) + p + wrap * gc * 0.55 * lit
+        p = s.grade_fg(fg, m); wrap = px.rim(m, 9); out = px.rows(lambda r: cv2.add(px.ov(c[r], m[r], p[r]), px.mu(px.c3(wrap[r] * s.halo[r][..., 0]), .55 * lit, gc)))
         for b in sh["T"]: b.words(out, t)
         for b in sh["L"]:                                                         # a quiet patch on the chest, so a print on the shirt never fights the word
             t1 = min([b.e["at"]] + [w[0] for w in b.rows]); o = b.e.get("out") or sh["t1"]
             if t1 <= t < o: v = min(1, (t - t1) * 7) * .74; out *= (1 - v * np.exp(-((s.yy[:, :1] - b.base + .32 * b.size + (22 if b.rows else 0)) / (.62 * b.size + (52 if b.rows else 16))) ** 4))[..., None]
             b.front(out, t); b.words(out, t)
         if sh.get("comment") and t >= sh["comment"][0]: comment_ui(out, t, sh["comment"][0])
-        out = s.camera(out, t, k, sh); g = cv2.resize(s.grain[i % 6], (W, H))[..., None]; return np.clip(out + g * 2.6, 0, 255).astype(np.uint8)
+        out = s.camera(out, t, k, sh); g = cv2.resize(s.grain[i % 6], (W, H)); return px.u8(px.rows(lambda r: cv2.add(out[r], px.c3(g[r] * np.float32(2.6)))))
 
     def draw_feed(s, c, t, span):
         im, al = s.feed; q = out3((t - span[0]) / 0.35); v = 900 + 1500 * clamp((t - span[0]) / 1.3); y = int(((t - span[0]) * v)) % (im.shape[0] - H - 40)

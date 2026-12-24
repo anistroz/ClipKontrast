@@ -64,6 +64,34 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=f=200:
 p, out = work("sound")
 secs = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(d / "sound.m4a")], capture_output=True, text=True).stdout.strip()
 ok("the sound is exactly as long as the reel", p.returncode == 0 and abs(float(secs or 0) - P["END"]) < .06, (secs, P["END"], p.stderr[-400:]))
+(d / "stems").mkdir()
+p, out = work("sound", "stems")
+ok("the voice, the music and the effects apart, for another editor", p.returncode == 0 and all((d / "stems" / f"{n}.wav").is_file() for n in ("voice", "music", "effects")), p.stderr[-400:])
+
+# the cut-out: every third frame looked at, the rest carried along
+if Path(env["CK_MODNET"]).is_file() or os.environ.get("CK_GET_REEL"):
+    if not Path(env["CK_MODNET"]).is_file():
+        reels.ensure_tools(lambda t: None)
+    p, out = work("matte", 0, 60, str(d / "m.mp4"), 2)
+    n = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v", "-show_entries", "stream=nb_read_frames,width,height", "-of", "csv=p=0", str(d / "m.mp4")], capture_output=True, text=True).stdout.strip()
+    ok("the cut-out has every frame, though the model looked at a third of them", p.returncode == 0 and n == "540,960,60" and out[-1].get("looked", 99) < 40, (n, out[-1:], p.stderr[-300:]))
+
+# the voice: noise goes, the voice stays, music is told from noise, a beat is found
+sys.path.insert(0, str(reels.WORK.parent))
+import numpy as np  # noqa: E402
+import voice  # noqa: E402
+t = np.arange(48000 * 6) / 48000
+rng = np.random.default_rng(3)
+fan = (rng.normal(0, .02, len(t)) + .03 * np.sin(2 * np.pi * 100 * t) + .02 * np.sin(2 * np.pi * 200 * t))[:, None].astype(np.float32).repeat(2, 1)
+low = fan.mean(1)[::3]
+c = voice.clean(fan, low)
+ok("a fan is taken down by more than 10 dB, and isn't mistaken for music", len(c) == len(fan) and np.sqrt((c ** 2).mean()) < .32 * np.sqrt((fan ** 2).mean()) and voice.music_under(fan, c) < 5, (float(np.sqrt((c ** 2).mean() / (fan ** 2).mean())), voice.music_under(fan, c)))
+click = np.zeros((48000 * 20, 2), np.float32)
+for k in np.arange(.25, 19.5, .5):
+    i = int(k * 48000)
+    click[i:i + 2400] += (rng.normal(0, .5, 2400) * np.exp(-np.arange(2400) / 500))[:, None]
+b = voice.beats(click)
+ok("the beat of a track is found: 120 a minute, first at a quarter second", b and abs(b[0] - .5) < .01 and min(abs(b[1] - .25), abs(b[1] - .75)) < .04, b)
 shutil.rmtree(base, ignore_errors=True)
 print("\n" + ("Something failed" if bad else "All good"))
 sys.exit(1 if bad else 0)

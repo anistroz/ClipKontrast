@@ -46,7 +46,7 @@ class Lamplight(Style):
         elif sh.get("deck") and t >= sh["deck"][0][1] - .06: im = s.deck(t, st, sh)
         elif sh.get("black") and t >= sh["black"][1]: im = np.zeros((H, W, 3), np.float32) + 3; w = s.blk; z = 1.0; w.draw(im, 540 - w.w / 2, 960 + w.top / 2, A32(246, 246, 244), 1)
         else:
-            room = bg * (1 - m[..., None]) + fg; l = room.mean(2, keepdims=True); im = curve(room * .80 + l * .06, .80) * A32(1.10, .86, .60) * s.vg; im += (s.glow * (1 - m[..., None] * .82)) * A32(150, 92, 26) * (.62 + .02 * math.sin(t * 9)); im *= (1 - .5 * s.low); hero = None
+            M = np.eye(3, dtype=np.float32) * .80 + np.float32(.02); lo = 1 - .5 * s.low; gk = .62 + .02 * math.sin(t * 9); im = px.rows(lambda r: px.mu(cv2.add(px.mu(px.curve(cv2.transform(px.ov(bg[r], m[r], fg[r]), M), .80), (1.10, .86, .60), s.vg[r]), px.mu(px.c3(s.glow[r][..., 0] * (1 - m[r] * np.float32(.82))), gk, (150, 92, 26))), lo[r])); hero = None
             for e in sh["T"] + sh["L"]:
                 if e.get("hero") or e.get("look") in ("dull", "alert") or e["big"] in ("anything", "scrolling", "brain", "muscle") or any(c.isdigit() for c in e["big"]):
                     if e["at"] <= t < e["end"]: hero = e
@@ -131,12 +131,12 @@ class Redline(Style):
         u = np.linspace(max(0, q * 1.5 - .5), min(1, q * 1.5), 40)
         for ph, c, w in ((0, A32(255, 24, 28), 15), (1.2, WHITE, 7)): p = np.stack([520 + 250 * np.sin(u * 7 + ph) * (1 - .3 * u), 1980 - 2100 * u], 1); poly(im, p, c, w, .95, glow=14)
     def draw(s, fg, m, bg, t, i, sh):
-        k = sh["k"]; T_ = sh["T"]; n = (t - sh["t0"]) * FPS; r = (sh["t1"] - t) * FPS; whip = k and sh["t0"] in WHIP; a = m[..., None]; gy = any(e.get("look") == "dull" and t >= e["at"] for e in T_)
-        p = sat(curve(fg * 1.05, .62), .92 if not gy else .92 - .87 * clamp((t - T_[0]["at"]) * 5))
-        if in_check(t): im = s.sky_(p, m, t)
+        k = sh["k"]; T_ = sh["T"]; n = (t - sh["t0"]) * FPS; r = (sh["t1"] - t) * FPS; whip = k and sh["t0"] in WHIP; gy = any(e.get("look") == "dull" and t >= e["at"] for e in T_)
+        sk = .92 if not gy else .92 - .87 * clamp((t - T_[0]["at"]) * 5); person = lambda r: px.sat(px.curve(px.mu(fg[r].copy(), 1.05), .62), sk)
+        if in_check(t): im = s.sky_(px.rows(person), m, t)
         else:
             im = s.wh.copy(); s.ripple(im, t, sh["t0"] if whip else -9)
-            sd = cv2.resize(cv2.GaussianBlur(cv2.resize(m, (W // 8, H // 8)), (0, 0), 7), (W, H)); im *= (1 - .20 * np.roll(sd, 24, 0) * (1 - m) * (YY > 40))[..., None]
+            sd = cv2.resize(cv2.GaussianBlur(cv2.resize(m, (W // 8, H // 8)), (0, 0), 7), (W, H)); sd = np.vstack([np.zeros((41, W), np.float32), sd[17:H - 24]]); im = px.rows(lambda r: px.mu(im[r].copy(), 1 - .20 * sd[r] * (1 - m[r])))
             for j, e in enumerate(T_):
                 if t >= e["end"] or t < min([e["at"]] + [q[0] for q in e["lead"]]): continue
                 w = e["w"]; Y = sh["hair"] + .17 * w.top; o = clamp((e["end"] - t) * FPS / 3) if e.get("out") else 1; w.paint(im, 540 - w.w / 2, Y, t - e["at"] + .04, o); s.pixels(im, t, e["at"] - .05, 540, Y - w.top / 2, k * 7 + j)
@@ -146,7 +146,7 @@ class Redline(Style):
                 else: rs = e["rows"]
                 for tw, kk, x, yy in rs:
                     if t >= tw: v = out3(((t - tw) * FPS + 1) / 5); put(im, kk.a, A32(74, 10, 16) if not gy else A32(80, 80, 86), x - kk.p, Y - w.top - 34 + yy + 26 * (1 - v) - kk.b, v * o)
-            im = im * (1 - a) + p * (1 - .34 * s.low)
+            lo = 1 - .34 * s.low; im = px.rows(lambda r: px.ov(im[r], m[r], px.mu(person(r), lo[r])))
             for e in T_:
                 w = e["w"]; Y = sh["hair"] + .17 * w.top
                 for tw, kk, x, yy in e["aft"]:

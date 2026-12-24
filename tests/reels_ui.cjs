@@ -38,11 +38,26 @@ const PIC = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBAY
   // the editor
   await p.goto(BASE + "/app/reels/" + DONE); await p.waitForSelector("#rebd .rwords");
   check("a finished reel opens in the editor, playing, with Download and Post", !!(await p.$("#revid")) && /Download/.test(await p.textContent("#reActs")) && /Post/.test(await p.textContent("#reActs")));
+  await p.click(".redl summary"); check("Download offers the reel and its parts for Premiere or DaVinci", JSON.stringify(await p.$$eval(".redl a", x => x.map(a => a.getAttribute("href").split("/").pop().split("?")[0]))) === '["reel.mp4","project"]', await p.$$eval(".redl a", x => x.map(a => a.href)));
+  await p.click("#reTitle");
   const before = await p.$$eval(".rwords [aria-pressed=true]", x => x.length);
   await p.click(".rwords [aria-pressed=false]"); await p.waitForFunction(() => document.querySelector("#refr img")?.src.startsWith("data:"), null, { timeout: 5000 }).catch(() => {});
   check("clicking a word makes it big and draws that shot", asked.length === 1 && asked[0].shot === 0 && await p.$$eval(".rwords [aria-pressed=true]", x => x.length) === before + 1, asked.length);
   check("...the picture shows (the page's own rules allow it)", await p.$eval("#refr img", i => i.src.startsWith("data:image/jpeg")));
   check("...and the button says Update the reel", /Update the reel/.test(await p.textContent("#reActs")));
+  // words cut out of the reel, and put back
+  const len = () => p.evaluate(() => ED.e.shots.reduce((a, s) => a + s.src.reduce((t, [x, y]) => t + y - x, 0), 0)), whole = await len();
+  await p.click('[data-act="rcutw"]'); await p.click(".rwords button >> nth=1"); await p.waitForSelector(".rwords .gone");
+  check("Cut words: a click takes a word out, with its picture and sound", await len() < whole && await p.$$eval(".rwords .gone", x => x.length) === 1, [whole, await len()]);
+  await p.click('[data-t="cuts"]'); await p.click('[data-act="rputback"]'); await p.waitForFunction(() => !ED.e.skip); check("...and Cuts lists what is out, with Put back", await p.$$eval(".rgone", x => x.length) === 0);
+  await p.click('[data-t="words"]');
+  // said in plain words
+  await p.fill("#reaskin", "make it red"); await p.click("#reaskgo"); await p.waitForSelector("#formdlg[open] #keys");
+  check("saying what to change asks for the AI key first", true); await p.keyboard.press("Escape");
+  await p.route("**/ask", r => { const d = r.request().postDataJSON(); r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ edit: { ...d.edit, color: "#ff0000" }, style: d.style, say: "The big words are red.", done: 1, left: 0 }) }); });
+  const steps0 = await p.evaluate(() => { S.status.ai = { ...(S.status.ai || {}), ready: true }; return ED.hist.length; });
+  await p.click("#reaskgo"); await p.waitForFunction(() => ED.e.color === "#ff0000"); check("...with a key it is done, said in a line, and one step to undo", await p.textContent("#resay") === "The big words are red." && await p.evaluate(() => ED.hist.length) === steps0 + 1);
+  await p.click("#reUndo"); await p.evaluate(() => { S.status.ai.ready = false; });
   await p.click('[data-act="rspell"]'); await p.fill(".rwords input >> nth=0", "Under"); await p.press(".rwords input >> nth=0", "Tab"); await p.click('[data-act="rspell"]');
   check("a spelling is fixed on the reel", await p.$eval(".rwords button", e => e.textContent) === "Under");
   await p.click('[data-t="look"]'); await p.click('[data-x="#FF3B30"]'); await p.click('[data-k="font"][data-x="tall"]'); await p.click('.rstrip [data-s="wine"]'); await p.waitForTimeout(500);

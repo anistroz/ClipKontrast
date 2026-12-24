@@ -58,13 +58,13 @@ class Cobalt(Style):
         elif sh.get("prop") == "blueprint": im = s.plan(t, sh)
         elif sh.get("scene"): im = s.words(t, sh)
         else:
-            dark = any(e.get("look") in ("dull", "alert") for e in sh["T"]); l = (cv2.GaussianBlur(bg.mean(2), (0, 0), 5) / 255)[..., None]; a = m[..., None]
+            dark = any(e.get("look") in ("dull", "alert") for e in sh["T"]); l = (cv2.resize(cv2.GaussianBlur(cv2.resize(px.mean(bg), (W // 2, H // 2), interpolation=cv2.INTER_AREA), (0, 0), 2.5), (W, H)) / 255)[..., None]
             if dark: im = (l ** 1.6 * 120) * A32(.42, .86, .74) * s.vg ** 2; ink, col, gh, ed = WHITE, A32(250, 250, 246), A32(120, 140, 136), None
-            else: q = np.clip(.50 * s.haze + .55 * l, 0, 1); im = mix(A32(150, 196, 196), A32(255, 252, 232), q) * (.94 + .06 * s.vg); ink, col, gh, ed = INKK, COB, A32(150, 172, 206), YEL
+            else: im = px.rows(lambda r: px.mu(cv2.add(px.mu(px.c3(np.clip(.50 * s.haze[r] + .55 * l[r], 0, 1)), (105, 56, 36)), (150, 196, 196, 0)), .94 + .06 * s.vg[r])); ink, col, gh, ed = INKK, COB, A32(150, 172, 206), YEL
             for e in sh["T"]:
                 if t >= e["end"]: continue
                 w = e["w"]; Y = sh["hair"] + .20 * w.top; o = clamp((e["end"] - t) * FPS / 3) if e.get("out") else 1; w.draw(im, 540 - w.w / 2, Y, t - e["at"] + .04, col, gh, ed, o); s.leadrow(im, e, t, Y - w.top - 34, ink)
-            p = sat(curve(fg * 1.04, .55), 1.22); p = p * A32(1.02, 1, .97) if not dark else p * A32(.40, .50, .48) * s.vg; im = im * (1 - a) + p * (1 - (.30 if not dark else .6) * s.low)
+            lo = 1 - (.30 if not dark else .6) * s.low; im = px.rows(lambda r: px.ov(im[r], m[r], px.mu(px.sat(px.curve(px.mu(fg[r].copy(), 1.04), .55), 1.22), *(((1.02, 1, .97), lo[r]) if not dark else ((.40, .50, .48), lo[r], s.vg[r])))))
             for e in sh["L"]:
                 if t >= min([e["at"]] + [q[0] for q in e["lead"]]) and t < e["end"]:
                     v = clamp((t - min([e["at"]] + [q[0] for q in e["lead"]])) * 6); im *= (1 - .42 * v * np.exp(-((YY - 1520) / 170) ** 2) * m)[..., None]; s.leadrow(im, e, t, 0, WHITE)

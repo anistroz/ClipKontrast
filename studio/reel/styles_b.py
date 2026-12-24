@@ -36,7 +36,7 @@ class Wine(Style):
         if in_check(t): im = s.plate(fg, m, bg, t)
         elif T_[0].get("look") in ("dull", "alert"): im = s.chart(t, sh)
         else:
-            im = s.red * (1 + .05 * math.sin(t * 1.7)); ph = s.phone(sh); q = out5((t - sh["t0"] + (1 if k == 0 else 0)) / .5); cx = 505
+            im = cv2.multiply(s.red, (1 + .05 * math.sin(t * 1.7),) * 4); ph = s.phone(sh); q = out5((t - sh["t0"] + (1 if k == 0 else 0)) / .5); cx = 505
             if ph:
                 y = 150 + 60 * (1 - q); put(im, s.ph_a, A32(255, 176, 196), cx - 260, y, q); put(im, s.ph_e, A32(255, 214, 224), cx - 260, y, .55 * q); put(im, s.notch, WHITE, cx - 64, y + 28, .95 * q)
             for e in T_:
@@ -46,7 +46,8 @@ class Wine(Style):
                 if l: n, o = l; z = 1 - clamp(n / 6); put(im, w.blur(12), A32(60, 0, 16), cx - w.w / 2 - w.p, Y - w.b + 6, .6 * o); w.draw(im, cx - w.w / 2, Y, WHITE, o, a=w.blur(14 * z) if z > .05 else None)
             if ph:
                 tt = T_[-1]["at"] if k else 1.52; q1, q2 = pop(t, tt + .12), pop(t, tt + .3); s.tl[("check", "bolt", "spark")[k % 3]].draw(im, cx + 262, 330 + 6 * math.sin(t * 2) - 30 * (1 - q1), q1, .7 + .3 * q1); s.arr.draw(im, cx - 268, 640 + 5 * math.sin(t * 2.3), q2, .7 + .3 * q2)
-            a = m[..., None]; l = fg.mean(2, keepdims=True); p = curve(fg * .66 + l * .14, .95) * A32(1.16, .88, .80) * (1 - .82 * s.low); side = np.clip(.45 + (XX - 300) / 520, .45, 1.1)[..., None]; rim = np.clip(m - cv2.GaussianBlur(m, (0, 0), 12), 0, 1)[..., None]; im = im * (1 - a) * (1 - .45 * s.low) + p * side + rim * A32(214, 40, 84) * .8 * (1 - s.low)
+            M = np.eye(3, dtype=np.float32) * .66 + np.float32(.14 / 3); low = s.low[..., 0]; s.sd = s.__dict__.get("sd") if s.__dict__.get("sd") is not None else np.clip(.45 + (XX - 300) / 520, .45, 1.1) * (1 - .82 * low); rim = px.rim(m, 12)
+            im = px.rows(lambda r: cv2.add(px.mu(cv2.multiply(im[r], px.c3((1 - m[r]) * (1 - .45 * low[r])))), cv2.add(px.mu(px.curve(cv2.transform(fg[r], M), .95), (1.16, .88, .80), s.sd[r]), px.mu(px.c3(rim[r] * (1 - low[r])), .8, (214, 40, 84)))))
         s.caps(im, t); im = camera(im, t, sh, "whipx", .045); n = (t - sh["t0"]) * FPS; r = (sh["t1"] - t) * FPS; b = sh["k"] and sh["t0"] in WHIP
         if b and n < 6: im = shift_rgb(im, 30 * (1 - n / 6), 0)
         elif sh["t1"] in WHIP and r < 4: im = shift_rgb(im, 26 * (1 - r / 4), 0)
@@ -177,7 +178,10 @@ class Collage(Style):
             if l and not in_check(t) and sh.get("prop") != "bell":
                 n, o = l; w = e["w"]; Y = hair + .10 * w.top; w.draw(im, 540 - w.w / 2 + w2, Y + 3, BLACK, .20 * o); w.draw(im, 540 - w.w / 2, Y + 26 * (1 - out5((n + 1) / 7)), e["ramp"], o); e_up = e
         sc = 1.0; M = np.float32([[sc, 0, 540 - sc * sh["cx"] + (150 if in_check(t) or sh.get("prop") == "bell" else 0)], [0, sc, hair - sc * sh["hair"] + (250 if in_check(t) or sh.get("prop") == "bell" else 0)]]); f2, m2 = cv2.warpAffine(fg, M, (W, H)), cv2.warpAffine(m, M, (W, H)); hf = (np.clip(m2 * 1.4 - .2, 0, 1)); ed = cv2.dilate(cv2.resize(hf, (W // 2, H // 2)), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))); ed = cv2.resize(cv2.GaussianBlur(ed, (0, 0), 2.2), (W, H)); ed = np.clip((ed - .5) * 5 + .5, 0, 1)
-        shd = cv2.resize(cv2.GaussianBlur(cv2.resize(ed, (W // 4, H // 4)), (0, 0), 6), (W, H)); shd = np.roll(np.roll(shd, 16, 0), 10, 1); shd[:20] = 0; shd[:, :12] = shd[:, 12:13]; im *= (1 - .42 * shd * (1 - ed))[..., None]; over(im, A32(252, 248, 238) * np.ones((1, 1, 3), np.float32), ed); p = sat(curve(f2 * 1.02, .5), .82) * A32(1.06, 1.0, .88); dt = dot_grid(6, 1.5)[..., None]; lum = p.mean(2, keepdims=True) / 255; p = p * (1 - .16 * dt * (1 - lum)); a = m2[..., None]; im = im * (1 - a) + p
+        shd = cv2.resize(cv2.GaussianBlur(cv2.resize(ed, (W // 4, H // 4)), (0, 0), 6), (W, H)); shd = np.roll(np.roll(shd, 16, 0), 10, 1); shd[:20] = 0; shd[:, :12] = shd[:, 12:13]; dt = s.dt = s.__dict__.get("dt") if s.__dict__.get("dt") is not None else dot_grid(6, 1.5)
+        def part(r):
+            e_ = ed[r]; q = cv2.add(px.mu(im[r].copy(), (1 - .42 * shd[r] * (1 - e_)) * (1 - e_)), px.mu(px.c3(e_), (252, 248, 238))); p = px.mu(px.sat(px.curve(px.mu(f2[r].copy(), 1.02), .5), .82), (1.06, 1.0, .88)); return px.ov(q, m2[r], px.mu(p, 1 - .16 * dt[r] * (1 - px.mean(p) / 255)))
+        im = px.rows(part)
         s.foot.draw(im, 540, 1905, 1, 1, .4, -10)
         if in_check(t): s.checklist(im, t, w1)
         elif sh.get("prop") == "bell": s.bell(im, t, sh, w1)
@@ -198,7 +202,7 @@ class Collage(Style):
         if sh["t1"] in WHIP and r < 5: x = W * (r / 5) ** 1.2 - 40
         elif k and sh["t0"] in WHIP and n < 6: x = -(W + 160) * ((n + .6) / 6) ** 1.3
         if x is not None: s.sheet(im, x)
-        return grain(im * s.fib, st, 3)
+        return grain(px.rows(lambda r: px.mu(im[r].copy(), s.fib[r])), st, 3)
     def sheet(s, im, x):
         if not hasattr(s, "_s"): al, core, P = torn(W + 90, H + 160, 91, 16, "lr"); s._s = Patch(0, 0, al=al, col=WHITE); put(s._s.im, core, A32(228, 218, 200), 0, 0); s._s.shade(24)
         s._s.draw(im, x + W / 2 + 40, H / 2, 1, 1, .5, 0)
@@ -246,7 +250,7 @@ class Spiral(Style):
         for j in np.argsort(d[:N - 1]):
             J = min(j + 2, N - 1)
             pts = np.array([[x[j], y[j] - w[j] * .5], [x[J], y[J] - w[J] * .5], [x[J], y[J] + w[J] * .5], [x[j], y[j] + w[j] * .5]]) / 2; l = .30 + .70 * (d[j] + 1) / 2; c = (LEAF * l + A32(60, 60, 40) * max(0, d[j]) ** 3).tolist(); cv2.fillConvexPoly(im, (pts * 16).astype(np.int32), c, cv2.LINE_8, 4); cv2.fillConvexPoly(al, (pts * 16).astype(np.int32), .97, cv2.LINE_8, 4)
-        im, al = cv2.GaussianBlur(im, (0, 0), 2.5), cv2.GaussianBlur(al, (0, 0), 2); gl = cv2.resize(cv2.GaussianBlur(cv2.resize(im, (w2 // 4, h2 // 4)), (0, 0), 9), (W, H)); dst += gl * .8; a = cv2.resize(al, (W, H))[..., None]; dst *= 1 - a; dst += cv2.resize(im, (W, H)) * np.clip(a * 1.2, 0, 1)
+        im, al = cv2.GaussianBlur(im, (0, 0), 2.5), cv2.GaussianBlur(al, (0, 0), 2); gl = cv2.resize(cv2.GaussianBlur(cv2.resize(im, (w2 // 4, h2 // 4)), (0, 0), 9), (W, H)); a, big = cv2.resize(al, (W, H)), cv2.resize(im, (W, H)); dst[:] = px.rows(lambda r: cv2.add(px.mu(cv2.scaleAdd(gl[r], .8, dst[r]), 1 - a[r]), px.mu(big[r].copy(), cv2.min(a[r] * np.float32(1.2), 1.0))))
     def air(s, im, t, op=1.0):
         for j, (a, b, c, d, e) in enumerate(s.sp):
             x, y = a * W, (b * 1300 - t * 14 * (.4 + c)) % 1300 + 60; o = (.5 + .5 * math.sin(t * (1.5 + 2 * d) + e * 6.28)) ** 2 * op; k = s.spr if c > .6 else s.spr[12:29, 12:29]; put(im, k, WHITE, x - k.shape[0] / 2, y - k.shape[0] / 2, .85 * o, add=True)
@@ -264,7 +268,8 @@ class Spiral(Style):
         k = sh["k"]; T_ = sh["T"]; chk = in_check(t)
         if sh.get("scene"): im = s.scene(t, sh)
         else:
-            im = curve(bg.mean(2, keepdims=True) * .30 + bg * .18, .7) * (A32(.86, 1.0, 1.06) if not VIO else A32(.98, .90, 1.22)) * s.vg * (1 - .7 * s.low) + (radial(80, 900, 330, 360) * 1.0)[..., None] * (A32(14, 48, 34) if not VIO else A32(34, 14, 66)) + (radial(900, 340, 330, 380))[..., None] * (A32(26, 48, 12) if not VIO else A32(40, 16, 72)); im += s.pt[..., None] * LEAF * .5; s.air(im, t)
+            if not hasattr(s, "bk"): s.bk = radial(80, 900, 330, 360)[..., None] * (A32(14, 48, 34) if not VIO else A32(34, 14, 66)) + radial(900, 340, 330, 380)[..., None] * (A32(26, 48, 12) if not VIO else A32(40, 16, 72)) + s.pt[..., None] * LEAF * .5; s.vl = s.vg * (1 - .7 * s.low); s.vp = s.vg ** .5 * (1 - .72 * s.low)
+            M = np.eye(3, dtype=np.float32) * .18 + np.float32(.10); im = px.rows(lambda r: cv2.add(px.mu(px.curve(cv2.transform(bg[r], M), .7), (.86, 1.0, 1.06) if not VIO else (.98, .90, 1.22), s.vl[r]), s.bk[r])); s.air(im, t)
             if chk or k % 3 != 1: s.ribbon(im, t, CHECK["t0"] if chk else sh["t0"] if k else -1)
             if chk: s.cards(im, t)
             else:
@@ -272,7 +277,7 @@ class Spiral(Style):
                     l = s.live(e, t); w = e["w"]; Y = sh["hair"] + .16 * w.top
                     if l: n, o = l; z = 1 - clamp(n / 7); put(im, w.blur(26), LEAF, 540 - w.w / 2 - w.p, Y - w.b, .35 * o, add=True); w.draw(im, 540 - w.w / 2, Y, e["ramp"], .95 * o, a=w.blur(16 * z) if z > .05 else None)
                 if sh.get("prop") == "toggle": s.toggle(im, t, sh)
-            a = m[..., None]; p = curve(fg * 1.0, .62) * s.vg ** .5 * (1 - .72 * s.low); rim = np.clip(m - cv2.GaussianBlur(m, (0, 0), 14), 0, 1)[..., None] * np.clip((XX - 480) / 400, 0, 1)[..., None]; im = im * (1 - a) + p + rim * LEAF * .75
+            rim = px.rim(m, 14) * np.clip((XX[:1] - 480) / 400, 0, 1); im = px.rows(lambda r: cv2.add(px.ov(im[r], m[r], px.mu(px.curve(fg[r], .62), s.vp[r])), px.mu(px.c3(rim[r]), .75, LEAF)))
             low1 = min([99] + [min([x["at"]] + [q[0] for q in x["lead"]]) for x in sh["L"]])
             for e in T_:
                 if e.get("lead") and t < low1: s.capdraw(im, e, t)
