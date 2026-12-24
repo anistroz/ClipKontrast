@@ -17,8 +17,6 @@
 <meta name="twitter:title" content="ClipKontrast: turn a raw video into an edited reel, free">
 <meta name="twitter:description" content="Drop a raw talking video, pick one of 12 styles, get back an edited reel. Free and open source.">
 <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
-<link rel="preload" as="image" href="/brand/hero-redline.webp" fetchpriority="high">
-<link rel="preload" as="image" href="/brand/hero-raw.webp" fetchpriority="high">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "ClipKontrast", "applicationCategory": "MultimediaApplication", "operatingSystem": "Windows, macOS, Linux", "url": "{{SITE}}/", "image": "{{SITE}}/brand/logo.svg", "description": "Free, open source AI clip maker that turns Twitch, Kick and YouTube live streams and videos into captioned vertical clips for YouTube Shorts, Instagram Reels and TikTok.", "isAccessibleForFree": true, "featureList": ["Clips live streams while they are live", "AI picks the best moments", "Word-by-word captions", "Vertical 9:16 clips", "Twitch, Kick and YouTube", "Posts to YouTube Shorts and Instagram Reels", "Works with your own AI key"]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "ClipKontrast", "url": "{{SITE}}/", "logo": "{{SITE}}/brand/logo.svg"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is ClipKontrast free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. ClipKontrast is free and open source. You run it on your own computer or server, and there are no plans or fees."}}, {"@type": "Question", "name": "Can it edit my own video?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Add a video of one person talking to the camera, up to 3 minutes, and see yourself in all 12 styles before you pick one. Then change any word, colour, font, photo, sound or cut. It runs in the app on Windows, Mac and Linux."}}, {"@type": "Question", "name": "Which AI does it use?", "acceptedAnswer": {"@type": "Answer", "text": "Your own. Add an API key for Gemini, OpenAI, Grok, Claude or OpenRouter, or point it at a local model. Whatever the AI costs is between you and that provider."}}, {"@type": "Question", "name": "What happens without an AI key?", "acceptedAnswer": {"@type": "Answer", "text": "ClipKontrast still makes clips, picking the loudest moments that have speech in them. Add a key and the AI chooses the moments and writes the hooks and titles."}}, {"@type": "Question", "name": "Which videos work best?", "acceptedAnswer": {"@type": "Answer", "text": "Anything with people talking and reacting: live streams, gaming VODs, podcasts, interviews. Links can be from YouTube, Twitch or Kick, or you can upload a video file. Captions are written from English speech."}}, {"@type": "Question", "name": "How long are the clips, and what shape?", "acceptedAnswer": {"@type": "Answer", "text": "Vertical 9:16, the shape Shorts, Reels and TikTok use. They run 15 to 60 seconds by default and you can set your own range. Choose a blurred fill, a zoomed frame or a centre crop."}}, {"@type": "Question", "name": "Can I change a clip afterwards?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Open any clip to trim the start and end, rewrite the hook and title, or switch caption style and layout, then re-make it."}}, {"@type": "Question", "name": "Can I clip any streamer?", "acceptedAnswer": {"@type": "Answer", "text": "ClipKontrast is a tool. You are responsible for having the right to clip and post a creator's content; most clipping programs ask you to follow the creator's own rules."}}]}</script>
@@ -112,10 +110,9 @@ h1 .hl{display:inline-block;background:var(--brand);color:var(--ink);padding:0 .
 .notes{display:flex;gap:8px 16px;justify-content:center;flex-wrap:wrap;font-size:13px;color:var(--dim);margin-top:12px}
 .notes span{display:inline-flex;align-items:center;gap:6px}.notes svg{width:16px;height:16px;color:var(--good)}
 /* ---------- hero: a raw video on one side of the line, the edited reel on the other */
-@property --x{syntax:"<number>";inherits:true;initial-value:26}
-.ed{background:#F1F2EC;margin-top:-76px;padding:112px 0 72px}
-.ed .wrap{display:grid;grid-template-columns:1.08fr 1fr;gap:64px;align-items:center}
-.ed h1,.sty h2{font-family:"Funnel Display","Geist",system-ui,sans-serif}
+.ed{background:#F1F2EC;margin-top:-76px;padding:76px 0 0;overflow:hidden}
+.ed .wrap{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:56px;align-items:center}
+.ed h1,.sty h2,.cmp h2{font-family:"Funnel Display","Geist",system-ui,sans-serif}
 .ed h1{font-size:clamp(38px,5.1vw,70px);line-height:1.06;letter-spacing:-.03em;font-weight:600;color:#14160F}
 .ed h1 .hl{border-radius:.06em;padding:0 .12em .04em;margin:0;line-height:1}
 .ed .lede{font-size:18px;line-height:1.55;color:#55584C;margin:24px 0 28px;max-width:500px}
@@ -123,11 +120,19 @@ h1 .hl{display:inline-block;background:var(--brand);color:var(--ink);padding:0 .
 .ed .go .btn{height:56px;padding:0 26px;border-radius:16px;font-size:17px;gap:10px}.ed .go .btn svg{width:20px;height:20px;fill:currentColor}
 .ed .go .btn:not(.primary){background:#fff;border-color:#DBDDD2;color:#14160F}
 .ed .fine{font-size:14px;color:#666A5C;margin-top:16px}
-.ba{--x:26;position:relative;aspect-ratio:6/7;border-radius:32px;overflow:hidden;background:#4A5058;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none;transition:--x .9s cubic-bezier(.6,0,.2,1)}
-.ba.drag{transition:none}
-.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.ba .sd{clip-path:polygon(calc((var(--x) - 45)*1%) 0,200% 0,200% 100%,calc((var(--x) + 45)*1%) 100%)}
-.ba .ln{position:absolute;inset:0;background:var(--brand);pointer-events:none;clip-path:polygon(calc((var(--x) - 45)*1% - 2px) 0,calc((var(--x) - 45)*1% + 3px) 0,calc((var(--x) + 45)*1% + 3px) 100%,calc((var(--x) + 45)*1% - 2px) 100%)}
+/* the wall: twelve reels, playing */
+.wall{height:min(calc(100vh - 76px),760px);min-height:560px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;overflow:hidden;margin-right:min(0px,calc((1160px - 100vw)/4));-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 91%,transparent)}
+.col{min-width:0}.col>div{display:flex;flex-direction:column;animation:wallup 58s linear infinite}.col.c1>div{animation:walldown 66s linear infinite}.col.c2>div{animation-duration:74s}
+.wall:hover .col>div,.wall:focus-within .col>div{animation-play-state:paused}
+.rv{position:relative;display:block;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#23261C;margin-bottom:14px;flex:none;text-decoration:none}
+.rv video{width:100%;height:100%;object-fit:cover;display:block}.rv span{position:absolute;left:10px;bottom:10px;background:rgba(20,22,15,.78);color:#fff;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:99px;opacity:0;transition:opacity .2s}.rv:hover span,.rv:focus-visible span{opacity:1}.rv:focus-visible{outline:3px solid #14160F;outline-offset:-3px}
+@keyframes wallup{to{transform:translateY(-50%)}}@keyframes walldown{from{transform:translateY(-50%)}}
+/* raw on one side of the line, the reel on the other */
+.cmp{background:#F1F2EC;padding:88px 0}.cmp .wrap{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:72px;align-items:center}
+.cmp h2{font-size:clamp(32px,4.2vw,54px);letter-spacing:-.028em;line-height:1.06}.cmp .sub{font-size:17px;color:#55584C;max-width:440px}.cmp .pick{gap:6px}.cmp .pick button{padding:0 12px;font-size:13.5px}
+.did{list-style:none;margin:28px 0 0;padding:0;max-width:520px}.did li{display:grid;grid-template-columns:190px 1fr;gap:18px;padding:15px 0;border-top:1px solid #DBDDD2;font-size:16px}.did b{font-weight:650;color:#14160F}.did span{color:#55584C}
+.ba{position:relative;aspect-ratio:640/748;border-radius:32px;overflow:hidden;background:#4A5058;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.ba canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.ba video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .ba .tag{position:absolute;bottom:20px;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;pointer-events:none;transition:opacity .25s ease}
 .ba .tag.l{left:20px;background:rgba(20,22,15,.82);color:#fff}.ba .tag.r{right:20px;background:var(--brand);color:#14160F}
 .ba input{position:absolute;inset:auto 0 0 0;width:100%;opacity:0;pointer-events:none}.ba:focus-within{outline:3px solid #14160F;outline-offset:3px}
@@ -140,7 +145,7 @@ h1 .hl{display:inline-block;background:var(--brand);color:var(--ink);padding:0 .
 .sty h2{color:#fff;font-size:clamp(30px,3.6vw,46px);letter-spacing:-.025em;line-height:1.08}
 .sty .top p{color:#A9AD9C;max-width:400px;font-size:16px}
 .sty ul{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:22px 16px}
-.sty li img{width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;border-radius:14px;display:block;background:#23261C}
+.sty .cv{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#23261C}.sty .cv>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .sty li span{display:block;font-weight:600;font-size:15px;margin-top:10px}
 .sty .copy{display:flex;align-items:center;gap:20px;justify-content:space-between;flex-wrap:wrap;background:var(--brand);color:#14160F;border-radius:20px;padding:24px 28px;margin-top:40px}
 .sty .copy b{display:block;font-family:"Funnel Display","Geist",sans-serif;font-size:22px;font-weight:600;letter-spacing:-.015em}.sty .copy span span{font-size:15px;color:#3A4A08}
@@ -149,7 +154,8 @@ h1 .hl{display:inline-block;background:var(--brand);color:var(--ink);padding:0 .
 .clips h2{font-size:clamp(30px,3.7vw,46px);line-height:1.08;letter-spacing:-.045em}.clips h2 span{color:var(--ink)}
 .clips h2 .hl{display:inline-block;background:var(--brand);padding:0 .22em .06em;border-radius:.24em;margin-top:.08em}
 .hero.clips{padding-top:64px}
-@media (max-width:960px){.ed{padding:104px 0 48px}.ed .wrap{grid-template-columns:1fr;gap:32px}.ed .lede{margin:16px 0 22px;font-size:17px}.sty{padding:52px 0}
+@media (prefers-reduced-motion:reduce){.col>div{animation:none!important}}
+@media (max-width:960px){.ed{padding:104px 0 0}.ed .wrap,.cmp .wrap{grid-template-columns:1fr;gap:30px}.ed .lede{margin:16px 0 22px;font-size:17px}.wall{height:460px;min-height:0;gap:10px;margin:0 -10px}.rv{border-radius:13px;margin-bottom:10px}.cmp{padding:56px 0}.cmp .wrap>:first-child{order:2;max-width:460px;width:100%;margin:0 auto}.did li{grid-template-columns:1fr;gap:2px;padding:12px 0}.sty{padding:52px 0}
   .sty ul{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:28px -24px 0;padding:0 24px 8px;gap:12px;scrollbar-width:none}.sty ul::-webkit-scrollbar{display:none}.sty li{flex:0 0 42%;max-width:190px;scroll-snap-align:center}}
 @media (max-width:560px){.ed .go .btn{flex:1 1 100%;justify-content:center}.ba{border-radius:24px}.pick{gap:6px}.pick button{padding:0 13px}.sty .copy .btn{width:100%;justify-content:center}}
 .reel{position:relative;z-index:1;display:flex;justify-content:center;align-items:flex-end;gap:16px;margin:28px auto 0;padding:0 24px 44px;max-width:820px}
@@ -388,7 +394,7 @@ a.nf-step:hover{border-color:rgba(198,244,50,.4)}
 <header class="nav" id="nav"><div class="wrap">
   <a href="/" aria-label="ClipKontrast home"><img src="/brand/logo-light.svg" alt="ClipKontrast"></a>
   <div class="who" role="navigation" aria-label="Who you are"><a href="/earn" data-menu="For clippers: earn by clipping"><i></i><span><span class="long">For </span>Clippers</span></a><a href="/launch" data-menu="For brands: launch a campaign"><i></i><span><span class="long">For </span>Brands</span></a></div>
-  <nav aria-label="Sections"><a class="earn" href="/earn">Earn <span style="font-size:10px;font-weight:700;background:var(--brand);color:var(--ink);padding:2px 6px;border-radius:999px;vertical-align:2px">NEW</span></a><a href="#styles">Styles</a><a href="#clips">Clips</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+  <nav aria-label="Sections"><a class="earn" href="/earn">Earn <span style="font-size:10px;font-weight:700;background:var(--brand);color:var(--ink);padding:2px 6px;border-radius:999px;vertical-align:2px">NEW</span></a><a href="#compare">Compare</a><a href="#styles">Styles</a><a href="#clips">Clips</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
   <span class="sp"></span>
   <a class="signin" href="/login" data-auth="in">Sign in</a>
   <a class="btn primary cta" href="/signup" data-auth="up">Sign up</a>
@@ -404,28 +410,37 @@ a.nf-step:hover{border-color:rgba(198,244,50,.4)}
     <div class="go reveal" style="--d:.14s"><a class="btn primary" id="edGo" href="{{DOWNLOAD}}"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z"/></svg><span>Download free</span></a><a class="btn" href="#styles">See all 12 styles</a></div>
     <p class="fine reveal" style="--d:.2s">Free and open source. Windows, Mac and Linux. Uses your own AI key.</p>
   </div>
-  <div class="reveal" style="--d:.1s">
-    <div class="ba" id="ba"><img src="/brand/hero-raw.webp" alt="A raw video of a man talking into a microphone" width="960" height="1120"><img class="sd" src="/brand/hero-redline.webp" alt="The same video as an edited reel, with a big word behind his head" width="960" height="1120"><i class="ln"></i>
-      <span class="tag l">Raw video</span><span class="tag r">Redline style</span><input type="range" min="-45" max="145" value="26" aria-label="Slide between the raw video and the edited reel"></div>
-    <div class="pick" id="pick" role="group" aria-label="See it in another style"><button type="button" data-s="redline" aria-pressed="true">Redline</button><button type="button" data-s="wine" aria-pressed="false">Wine</button><button type="button" data-s="spiral" aria-pressed="false">Spiral</button><button type="button" data-s="cobalt" aria-pressed="false">Cobalt</button><button type="button" data-s="collage" aria-pressed="false">Collage</button><button type="button" data-s="aurora" aria-pressed="false">Aurora</button></div>
-  </div>
+  <div class="wall" aria-label="Reels made with ClipKontrast, each in a different style"><div class="col c0"><div><a class="rv" href="#styles"><video data-src="/brand/reelv-redline.mp4" poster="/brand/reelv-redline.webp" muted loop playsinline preload="none"></video><span>Redline</span></a><a class="rv" href="#styles"><video data-src="/brand/reelv-spiral.mp4" poster="/brand/reelv-spiral.webp" muted loop playsinline preload="none"></video><span>Spiral</span></a><a class="rv" href="#styles"><video data-src="/brand/reelv-cobalt.mp4" poster="/brand/reelv-cobalt.webp" muted loop playsinline preload="none"></video><span>Cobalt</span></a><a class="rv" href="#styles"><video data-src="/brand/reelv-billboard.mp4" poster="/brand/reelv-billboard.webp" muted loop playsinline preload="none"></video><span>Billboard</span></a><a class="rv" href="#styles" tabindex="-1" aria-hidden="true"><video data-src="/brand/reelv-redline.mp4" poster="/brand/reelv-redline.webp" muted loop playsinline preload="none"></video><span>Redline</span></a><a class="rv" href="#styles" tabindex="-1" aria-hidden="true"><video data-src="/brand/reelv-spiral.mp4" poster="/brand/reelv-spiral.webp" muted loop playsinline preload="none"></video><span>Spiral</span></a><a class="rv" href="#styles" tabindex="-1" aria-hidden="true"><video data-src="/brand/reelv-cobalt.mp4" poster="/brand/reelv-cobalt.webp" muted loop playsinline preload="none"></video><span>Cobalt</span></a><a class="rv" href="#styles" tabindex="-1" aria-hidden="true"><video data-src="/brand/reelv-billboard.mp4" poster="/brand/reelv-billboard.webp" muted loop playsinline preload="none"></video><span>Billboard</span></a></div></div><div class="col c1"><div><a class="rv" href="#styles"><video data-src="/brand/reelv-collage.mp4" poster="/brand/reelv-collage.webp" muted loop playsinline preload="none"></video><span>Collage</span></a><a class="rv" href="#styles"><video data-src="/brand/reelv-eclipse.mp4" poster="/brand/reelv-eclipse.webp" muted loop playsinline preload="none"></video><span>Eclipse</span></a><a class="rv" href="#styles"><video data-src="/brand/reelv-wine.mp4" poster="/brand/reelv-wine.webp" muted loop playsinline preload="none"></video><span>Wine</span></a><a class="rv" href="#styles"><video data-src="/brand/reelv-layercut.mp4" poster="/brand/reelv-layercut.webp" muted loop playsinline preload="none"></video><span>Layercut</span></a><a class="rv" href="#styles" tabindex="-1" aria-hidden="true"><video data-src="/brand/reelv-collage.mp4" poster="/brand/reelv-collage.webp" muted loop playsinline preload="none"></video><span>Collage</span></a><a class="rv" href="#styles" tabindex="-1" aria-hidden="true"><video data-src="/brand/reelv-eclipse.mp4" poster="/brand/reelv-eclipse.webp" muted loop playsinline preload="none"></video><span>Eclipse</span></a><a class="rv" href="#styles" tabindex="-1" aria-hidden="true"><video data-src="/brand/reelv-wine.mp4" poster="/brand/reelv-wine.webp" muted loop playsinline preload="none"></video><span>Wine</span></a><a class="rv" href="#styles" tabindex="-1" aria-hidden="true"><video data-src="/brand/reelv-layercut.mp4" poster="/brand/reelv-layercut.webp" muted loop playsinline preload="none"></video><span>Layercut</span></a></div></div><div class="col c2"><div><a class="rv" href="#styles"><video data-src="/brand/reelv-retro.mp4" poster="/brand/reelv-retro.webp" muted loop playsinline preload="none"></video><span>Retro</span></a><a class="rv" href="#styles"><video data-src="/brand/reelv-aurora.mp4" poster="/brand/reelv-aurora.webp" muted loop playsinline preload="none"></video><span>Aurora</span></a><a class="rv" href="#styles"><video data-src="/brand/reelv-explainer.mp4" poster="/brand/reelv-explainer.webp" muted loop playsinline preload="none"></video><span>Explainer</span></a><a class="rv" href="#styles"><video data-src="/brand/reelv-lamplight.mp4" poster="/brand/reelv-lamplight.webp" muted loop playsinline preload="none"></video><span>Lamplight</span></a><a class="rv" href="#styles" tabindex="-1" aria-hidden="true"><video data-src="/brand/reelv-retro.mp4" poster="/brand/reelv-retro.webp" muted loop playsinline preload="none"></video><span>Retro</span></a><a class="rv" href="#styles" tabindex="-1" aria-hidden="true"><video data-src="/brand/reelv-aurora.mp4" poster="/brand/reelv-aurora.webp" muted loop playsinline preload="none"></video><span>Aurora</span></a><a class="rv" href="#styles" tabindex="-1" aria-hidden="true"><video data-src="/brand/reelv-explainer.mp4" poster="/brand/reelv-explainer.webp" muted loop playsinline preload="none"></video><span>Explainer</span></a><a class="rv" href="#styles" tabindex="-1" aria-hidden="true"><video data-src="/brand/reelv-lamplight.mp4" poster="/brand/reelv-lamplight.webp" muted loop playsinline preload="none"></video><span>Lamplight</span></a></div></div></div>
 </div></div>
+
+<section class="cmp" id="compare"><div class="wrap">
+  <div class="reveal">
+    <div class="ba" id="ba"><canvas id="bac" width="640" height="748" role="img" aria-label="A raw video on the left of the line, the finished reel on the right"></canvas><video id="bav" muted loop playsinline preload="none"></video>
+      <span class="tag l">Raw video</span><span class="tag r">Redline style</span><input type="range" min="-45" max="145" value="34" aria-label="Slide between the raw video and the edited reel"></div>
+    <div class="pick" id="pick" role="group" aria-label="See another reel"><button type="button" data-s="redline" aria-pressed="true">Redline</button><button type="button" data-s="collage" aria-pressed="false">Collage</button><button type="button" data-s="wine" aria-pressed="false">Wine</button><button type="button" data-s="cobalt" aria-pressed="false">Cobalt</button><button type="button" data-s="spiral" aria-pressed="false">Spiral</button><button type="button" data-s="retro" aria-pressed="false">Retro</button></div>
+  </div>
+  <div class="reveal" style="--d:.08s">
+    <h2>Same video.<br>Drag the line.</h2>
+    <p class="sub">On the left, what came out of the phone. On the right, what the app made of it.</p>
+    <ul class="did"><li><b>Hears every word</b><span>and picks the ones worth showing big</span></li><li><b>Cuts the slips</b><span>lines said twice, ums and long silences</span></li><li><b>Cuts you out</b><span>so the words sit behind your head</span></li><li><b>Puts the sound on</b><span>music that lands on your cuts, and a cleaner voice</span></li></ul>
+  </div>
+</div></section>
 
 <section class="sty" id="styles"><div class="wrap">
   <div class="top reveal"><h2>Twelve styles.<br>Any talking video.</h2><p>A podcast, a studio, a dark room, a phone on a stand. See yourself in all of them, pick one, then change any word, colour, photo or sound.</p></div>
   <ul tabindex="0" aria-label="The twelve styles">
-    <li><img src="/brand/reel-billboard.jpg" alt="A reel in the Billboard style" loading="lazy" width="540" height="960"><span>Billboard</span></li>
-    <li><img src="/brand/reel-collage.jpg" alt="A reel in the Collage style" loading="lazy" width="540" height="960"><span>Collage</span></li>
-    <li><img src="/brand/reel-cobalt.jpg" alt="A reel in the Cobalt style" loading="lazy" width="540" height="960"><span>Cobalt</span></li>
-    <li><img src="/brand/reel-wine.jpg" alt="A reel in the Wine style" loading="lazy" width="540" height="960"><span>Wine</span></li>
-    <li><img src="/brand/reel-redline.jpg" alt="A reel in the Redline style" loading="lazy" width="540" height="960"><span>Redline</span></li>
-    <li><img src="/brand/reel-spiral.jpg" alt="A reel in the Spiral style" loading="lazy" width="540" height="960"><span>Spiral</span></li>
-    <li><img src="/brand/reel-retro.jpg" alt="A reel in the Retro style" loading="lazy" width="540" height="960"><span>Retro</span></li>
-    <li><img src="/brand/reel-explainer.jpg" alt="A reel in the Explainer style" loading="lazy" width="540" height="960"><span>Explainer</span></li>
-    <li><img src="/brand/reel-layercut.jpg" alt="A reel in the Layercut style" loading="lazy" width="540" height="960"><span>Layercut</span></li>
-    <li><img src="/brand/reel-lamplight.jpg" alt="A reel in the Lamplight style" loading="lazy" width="540" height="960"><span>Lamplight</span></li>
-    <li><img src="/brand/reel-aurora.jpg" alt="A reel in the Aurora style" loading="lazy" width="540" height="960"><span>Aurora</span></li>
-    <li><img src="/brand/reel-eclipse.jpg" alt="A reel in the Eclipse style" loading="lazy" width="540" height="960"><span>Eclipse</span></li>
+    <li data-v="billboard"><div class="cv"><img src="/brand/reel-billboard.jpg" alt="A reel in the Billboard style" loading="lazy" width="540" height="960"></div><span>Billboard</span></li>
+    <li data-v="collage"><div class="cv"><img src="/brand/reel-collage.jpg" alt="A reel in the Collage style" loading="lazy" width="540" height="960"></div><span>Collage</span></li>
+    <li data-v="cobalt"><div class="cv"><img src="/brand/reel-cobalt.jpg" alt="A reel in the Cobalt style" loading="lazy" width="540" height="960"></div><span>Cobalt</span></li>
+    <li data-v="wine"><div class="cv"><img src="/brand/reel-wine.jpg" alt="A reel in the Wine style" loading="lazy" width="540" height="960"></div><span>Wine</span></li>
+    <li data-v="redline"><div class="cv"><img src="/brand/reel-redline.jpg" alt="A reel in the Redline style" loading="lazy" width="540" height="960"></div><span>Redline</span></li>
+    <li data-v="spiral"><div class="cv"><img src="/brand/reel-spiral.jpg" alt="A reel in the Spiral style" loading="lazy" width="540" height="960"></div><span>Spiral</span></li>
+    <li data-v="retro"><div class="cv"><img src="/brand/reel-retro.jpg" alt="A reel in the Retro style" loading="lazy" width="540" height="960"></div><span>Retro</span></li>
+    <li data-v="explainer"><div class="cv"><img src="/brand/reel-explainer.jpg" alt="A reel in the Explainer style" loading="lazy" width="540" height="960"></div><span>Explainer</span></li>
+    <li data-v="layercut"><div class="cv"><img src="/brand/reel-layercut.jpg" alt="A reel in the Layercut style" loading="lazy" width="540" height="960"></div><span>Layercut</span></li>
+    <li data-v="lamplight"><div class="cv"><img src="/brand/reel-lamplight.jpg" alt="A reel in the Lamplight style" loading="lazy" width="540" height="960"></div><span>Lamplight</span></li>
+    <li data-v="aurora"><div class="cv"><img src="/brand/reel-aurora.jpg" alt="A reel in the Aurora style" loading="lazy" width="540" height="960"></div><span>Aurora</span></li>
+    <li data-v="eclipse"><div class="cv"><img src="/brand/reel-eclipse.jpg" alt="A reel in the Eclipse style" loading="lazy" width="540" height="960"></div><span>Eclipse</span></li>
   </ul>
   <div class="copy reveal"><span><b>Saw a reel you like? Copy its look.</b><span>Show the app that reel. Its colours, type and cuts are saved as your own style.</span></span><a class="btn" data-dl href="{{DOWNLOAD}}">Get the app</a></div>
   <p class="fine">The people in these examples are AI-made. The edits are made with ClipKontrast.</p>
@@ -592,30 +607,43 @@ try { const io = new IntersectionObserver(check, {threshold:[0, .1]}); waiting.f
 check();
 
 
-// the hero: drag the line between the raw video and the reel, or pick a style. Left alone, it goes through the styles by itself.
+// the wall and the styles: a video is only fetched when it comes into view, and only plays while it is seen
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 (() => {
-  const ba = document.getElementById("ba"), im = ba.querySelector(".sd"), tag = ba.querySelector(".tag.r"), rng = ba.querySelector("input"), pick = document.getElementById("pick");
-  const names = [...pick.children].map(b => b.dataset.s), calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
-  let now = 0, auto = !calm, busy = 0, seen = true;
-  const set = x => { ba.style.setProperty("--x", x); rng.value = x; tag.style.opacity = x > 125 ? 0 : 1; };
-  const ready = n => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = `/brand/hero-${n}.webp`; });
-  async function go(i) {
-    const me = ++busy, n = names[i]; now = i;
-    [...pick.children].forEach((b, k) => b.setAttribute("aria-pressed", k === i));
-    const got = ready(n);
-    if (!calm) { ba.classList.remove("drag"); set(150); await new Promise(r => setTimeout(r, 850)); }
-    await got; if (me !== busy) return;
-    im.src = `/brand/hero-${n}.webp`; tag.textContent = n[0].toUpperCase() + n.slice(1) + " style"; set(26);
+  const vs = $$(".wall video"); if (calm || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver(es => es.forEach(({target: v, isIntersecting: on}) => { if (on) { if (!v.src) { v.onloadedmetadata = () => { v.currentTime = (.42 + vs.indexOf(v) * .618) % 1 * v.duration; }; v.src = v.dataset.src; } v.play().catch(() => {}); } else v.pause(); }), {rootMargin: "60px 0px"});
+  vs.forEach(v => io.observe(v));
+  document.addEventListener("visibilitychange", () => vs.forEach(v => { if (document.hidden) v.pause(); else if (v.src && v.getBoundingClientRect().top < innerHeight && v.getBoundingClientRect().bottom > 0) v.play().catch(() => {}); }));
+  $$(".sty li").forEach(li => {
+    const on = () => { let v = li.querySelector("video"); if (!v) { v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; v.style.opacity = 0; v.style.transition = "opacity .25s"; v.onplaying = () => { v.style.opacity = 1; }; v.src = `/brand/reelv-${li.dataset.v}.mp4`; li.querySelector(".cv").append(v); } v.currentTime = 1.2; v.play().catch(() => {}); };
+    const off = () => { const v = li.querySelector("video"); if (v) { v.pause(); v.style.opacity = 0; } };
+    li.addEventListener("pointerenter", on); li.addEventListener("pointerleave", off);
+  });
+})();
+// raw on one side of the line, the reel on the other: one video holds both, side by side, so they can never drift apart
+(() => {
+  const ba = document.getElementById("ba"), cv = document.getElementById("bac"), g = cv.getContext("2d"), v = document.getElementById("bav"), tag = ba.querySelector(".tag.r"), rng = ba.querySelector("input"), pick = document.getElementById("pick");
+  const names = [...pick.children].map(b => b.dataset.s), W = 640, H = 748, HOME = 34; let x = HOME, goal = HOME, now = 0, auto = !calm, seen = false, busy = 0, still = null, last = 0;
+  const draw = () => {
+    const s = v.readyState > 1 ? v : still; if (!s) return; const a = (x - 45) / 100 * W, b = (x + 45) / 100 * W;
+    g.drawImage(s, 0, 0, W, H, 0, 0, W, H); g.save(); g.beginPath(); g.moveTo(a, 0); g.lineTo(W * 3, 0); g.lineTo(W * 3, H); g.lineTo(b, H); g.clip(); g.drawImage(s, W, 0, W, H, 0, 0, W, H); g.restore();
+    g.strokeStyle = "#C6F432"; g.lineWidth = 6; g.beginPath(); g.moveTo(a, 0); g.lineTo(b, H); g.stroke(); tag.style.opacity = x > 120 ? 0 : 1;
+  };
+  const loop = t => { if (!seen) return; if (t - last > 30) { const d = Math.min(.1, (t - last) / 1000); last = t; if (Math.abs(goal - x) > .2) x += (goal - x) * Math.min(1, d * 7); else x = goal; draw(); } requestAnimationFrame(loop); };
+  const load = async n => { const i = new Image(); await new Promise(r => { i.onload = i.onerror = r; i.src = `/brand/both-${n}.webp`; }); return i; };
+  async function go(k) {
+    const me = ++busy, n = names[k]; now = k; [...pick.children].forEach((b, j) => b.setAttribute("aria-pressed", j === k)); const got = load(n);
+    if (still && !calm) { goal = 150; await new Promise(r => setTimeout(r, 520)); } const i = await got; if (me !== busy) return;
+    still = i; v.src = `/brand/both-${n}.mp4`; if (!calm) v.play().catch(() => {}); tag.textContent = n[0].toUpperCase() + n.slice(1) + " style"; goal = HOME; rng.value = HOME; if (calm) x = HOME; draw();
   }
+  const set = p => { goal = x = Math.max(-46, Math.min(146, p)); rng.value = x; draw(); };
+  const at = e => { const r = ba.getBoundingClientRect(); set((e.clientX - r.left) / r.width * 100 - ((e.clientY - r.top) / r.height - .5) * 90); };
+  let down = false, turned = Date.now();
   pick.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { auto = false; go(names.indexOf(b.dataset.s)); } });
-  const at = e => { const r = ba.getBoundingClientRect(), y = (e.clientY - r.top) / r.height; set(Math.max(-46, Math.min(146, (e.clientX - r.left) / r.width * 100 - (y - .5) * 90))); };
-  let down = false;
-  ba.addEventListener("pointerdown", e => { auto = false; down = true; ba.setPointerCapture(e.pointerId); ba.classList.add("drag"); at(e); });
-  ba.addEventListener("pointermove", e => { if (down) at(e); });
-  ["pointerup", "pointercancel"].forEach(t => ba.addEventListener(t, () => { down = false; ba.classList.remove("drag"); }));
+  ba.addEventListener("pointerdown", e => { auto = false; down = true; ba.setPointerCapture(e.pointerId); at(e); }); ba.addEventListener("pointermove", e => { if (down) at(e); }); ["pointerup", "pointercancel"].forEach(t => ba.addEventListener(t, () => { down = false; }));
   rng.addEventListener("input", () => { auto = false; set(Number(rng.value)); });
-  try { new IntersectionObserver(es => { seen = es[0].isIntersecting; }, {threshold: .3}).observe(ba); } catch {}
-  setInterval(() => { if (auto && seen && !document.hidden) go((now + 1) % names.length); }, 4200);
+  new IntersectionObserver(es => { seen = es[0].isIntersecting; if (!seen) return v.pause(); if (!still) go(0); else if (!calm) v.play().catch(() => {}); requestAnimationFrame(loop); }, {threshold: .1}).observe(ba);
+  setInterval(() => { if (auto && seen && !document.hidden && Date.now() - turned > 5600) { turned = Date.now(); go((now + 1) % names.length); } }, 800);
 })();
 
 // who it's for
