@@ -71,6 +71,7 @@ ok("the voice, the music and the effects apart, for another editor", p.returncod
 # the cut-out: every third frame looked at, the rest carried along
 if Path(env["CK_MODNET"]).is_file() or os.environ.get("CK_GET_REEL"):
     if not Path(env["CK_MODNET"]).is_file():
+        os.environ["CLIPKONTRAST_FETCH_MODEL"] = "1"     # fetched here the way the app fetches it for someone's first reel
         reels.ensure_tools(lambda t: None)
     p, out = work("matte", 0, 60, str(d / "m.mp4"), 2)
     n = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v", "-show_entries", "stream=nb_read_frames,width,height", "-of", "csv=p=0", str(d / "m.mp4")], capture_output=True, text=True).stdout.strip()
