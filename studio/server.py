@@ -1789,6 +1789,13 @@ def reel_make(rid: str, body: dict = Body(...)):
     return reels.public(r)
 
 
+@app.post("/api/reels/{rid}/hear")
+def reel_hear(rid: str, body: dict = Body(...)):
+    r = _reel_or_404(rid)
+    _reel_try(reels.hear_again, r, str(body.get("lang") or ""))
+    return reels.public(r)
+
+
 @app.post("/api/reels/{rid}/post")
 def reel_post(rid: str, body: dict = Body(...)):
     _pro("autopost")

@@ -219,6 +219,7 @@ def create(source: Path, name: str, start=None, end=None, lang="auto", words=Non
     rid = "r" + uuid.uuid4().hex[:16]
     r = {"id": rid, "user": uid, "created": time.time(), "title": re.sub(r"\s+", " ", str(name or "Reel")).strip()[:100] or "Reel", "status": "preparing",
          "stage": "Waiting", "progress": 0, "error": None, "style": None, "looks": [], "v": 0, "lang": lang if lang in whisper.LANGUAGES else "auto"}
+    r["asked"] = r["lang"]
     d = root(uid) / rid
     d.mkdir(parents=True)
     ext = Path(source).suffix.lower() if re.fullmatch(r"\.[a-z0-9]{2,5}", Path(source).suffix.lower()) else ".mp4"
@@ -456,6 +457,14 @@ def _words(r, d: Path, secs: float) -> list:
     r["lang"] = lang
     if lang.startswith("en"):
         words = transcribe.transcribe(audio)
+        if (r.get("asked") or "auto") == "auto" and _share_heard(audio, words) < .45 and whisper.hinglish_ready():
+            # most of the talking came out as nothing: the English model is hearing another language, most likely Hindi
+            try:
+                hl = whisper.hinglish(audio)
+            except Exception:  # noqa: BLE001 - what the English model heard is used
+                hl = []
+            if _share_heard(audio, hl) > _share_heard(audio, words) + .2:
+                words, r["lang"] = hl, "hi"
     else:
         words = []
         if lang == "hi" and whisper.hinglish_ready():
@@ -467,6 +476,36 @@ def _words(r, d: Path, secs: float) -> list:
         if lang == "hi":
             whisper.fetch_hinglish_soon()                # next time it's written better
     return _tidy(roman.words(words), secs)
+
+
+def _share_heard(audio, words) -> float:
+    """How much of the talking has words on it, 0 to 1."""
+    import numpy as np
+    n = len(audio) // 1600
+    if n < 5:
+        return 1.0
+    x = np.asarray(audio[:n * 1600], np.float32).reshape(n, 1600)
+    db = 20 * np.log10(np.sqrt((x ** 2).mean(1)) + 1e-3)
+    loud = db > max(np.percentile(db, 95) - 24, np.percentile(db, 10) + 4)
+    if not loud.any():
+        return 1.0
+    on = np.zeros(n, bool)
+    for w in words:
+        on[int(max(0, w["s"] - .15) * 10):int((w["e"] + .15) * 10) + 1] = True
+    return float((on & loud).sum() / loud.sum())
+
+
+def hear_again(r, lang: str):
+    """The words are heard afresh, in the language the person says it is. Everything built on the old words starts over."""
+    if r["status"] not in ("looks", "ready", "failed"):
+        raise Problem("This reel is still being worked on. Wait a moment.")
+    if lang not in whisper.LANGUAGES or not (_dir(r) / "take.mp4").is_file():
+        raise Problem("That can't be done for this reel. Add the video again.")
+    d = _dir(r)
+    for f in [d / "words.json", d / "given.json", *d.glob("look_*.jpg")]:
+        f.unlink(missing_ok=True)
+    _set(r, status="preparing", stage="Waiting", progress=40, error=None, lang=lang, asked=lang, edit=None, looks=[], keys=[], v=0, touched=False, dirty=False, by=None)
+    _put(_prepare, r)
 
 
 def _unglue(w) -> list:

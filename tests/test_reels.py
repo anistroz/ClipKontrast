@@ -165,6 +165,9 @@ from studio import auth, config, ctx, db, reels  # noqa: E402
 db.init()
 me = auth.local_user().id
 t = reels._tidy([{"w": "who", "s": 0.1, "e": .3}, {"w": "had$700,000", "s": .3, "e": 1.3}, {"w": "—", "s": 1.4, "e": 1.5}, {"w": " by  ", "s": 1.35, "e": 9.0}, {"w": "late", "s": 50, "e": 51}], 2.0)
+import numpy as np  # noqa: E402
+snd = (np.random.default_rng(1).normal(0, 3000, 16000 * 10) * np.repeat([1, 1, 1, 1, 0, 1, 1, 1, 1, 0], 16000)).astype(np.int16)
+ok("a talk mostly missed by the English model is noticed", reels._share_heard(snd, [{"w": "a", "s": 0, "e": 1.5}]) < .45 and reels._share_heard(snd, [{"w": "a", "s": i * .4, "e": i * .4 + .3} for i in range(25)]) > .9)
 ok("words are tidied: a price glued to its neighbour comes apart, dashes and late words go", [w["w"] for w in t] == ["who", "had", "$700,000", "by"] and all(a["e"] <= b["s"] + 1e-6 for a, b in zip(t, t[1:])) and t[-1]["e"] <= 2.0, t)
 reels._put = lambda *a, **k: None                       # nothing is made here
 src = Path(tmp) / "raw.mp4"

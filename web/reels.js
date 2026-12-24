@@ -43,11 +43,13 @@ async function newReel(file) {
   const secs = await new Promise(ok => { const v = document.createElement("video"), u = URL.createObjectURL(file); v.preload = "metadata"; v.onloadedmetadata = () => { ok(v.duration || 0); URL.revokeObjectURL(u); }; v.onerror = () => { ok(0); URL.revokeObjectURL(u); }; setTimeout(() => ok(0), 4000); v.src = u; });
   if (secs > 181) return toast("A reel starts from up to 3 minutes of talking. For a longer video use Clips from a long video, then style a clip.", "bad");
   S.rawUp = {name: file.name, pct: 0}; drawRaw();
-  try { const g = await sendRaw(file, "reel", p => { S.rawUp.pct = p; drawRaw(); }); S.rawUp = null; S.reels = [g.reel, ...S.reels]; go("r:" + g.reel.id); }
+  try { const g = await sendRaw(file, "reel", p => { S.rawUp.pct = p; drawRaw(); }, {lang: lsGet("ck_rlang") || "auto"}); S.rawUp = null; S.reels = [g.reel, ...S.reels]; go("r:" + g.reel.id); }
   catch (e) { S.rawUp = null; drawRaw(); toast(e.message, "bad"); }
 }
 
 /* ---------------------------------------------------------------- Create */
+const RLANG = [["auto", "Language: auto"], ["hi", "Hindi / Hinglish"], ["en", "English"], ["ur", "Urdu"], ["bn", "Bengali"], ["mr", "Marathi"], ["gu", "Gujarati"], ["pa", "Punjabi"], ["ta", "Tamil"], ["te", "Telugu"], ["kn", "Kannada"], ["ml", "Malayalam"]];
+const langPick = (id, now, first) => `<select id="${id}" class="rlang" aria-label="Language spoken">${first ? `<option value="">${first}</option>` : ""}${RLANG.filter(l => !first || l[0] !== "auto").map(l => `<option value="${l[0]}"${l[0] === now ? " selected" : ""}>${l[1]}</option>`).join("")}</select>`;
 const createMode = () => S.cmode || (S.cmode = ["raw", "link", "live"].includes(lsGet("ck_cmode")) ? lsGet("ck_cmode") : "raw");     // someone who only makes clips finds the link box open next time
 function setCreate(m) { S.cmode = m; lsSet("ck_cmode", m); if (m !== "raw") { const want = m === "live" ? "live" : addMode() === "live" ? "video" : addMode(); S.addMode = want; } if (S.view !== "overview") return go("overview"); drawCreate(); }
 function drawCreate() {
@@ -59,7 +61,7 @@ function drawCreate() {
 function drawRaw() {
   const b = $("#rawBox"); if (!b) return; const u = S.rawUp;
   put(b, `<button class="rawdrop" id="rawDrop" data-act="rawpick" ${u ? "disabled" : ""}><span class="ru">${RI("up")}</span><span class="rt"><b>${u ? `Sending ${esc(u.name)}` : "Drop a raw video"}</b>
-    <span>${u ? `${u.pct}%` : "One person talking to the camera, up to 3 minutes. You see yourself in all 12 styles before you pick."}</span>${u ? `<i class="rbar"><i style="width:${u.pct}%"></i></i>` : ""}</span>${u ? "" : `<span class="btn dark">Choose a video</span>`}</button>`);
+    <span>${u ? `${u.pct}%` : "One person talking to the camera, up to 3 minutes. You see yourself in all 12 styles before you pick."}</span>${u ? `<i class="rbar"><i style="width:${u.pct}%"></i></i>` : ""}</span>${u ? "" : `<span class="btn dark">Choose a video</span>`}</button>${u ? "" : `<div class="rawopts">${langPick("rawLang", lsGet("ck_rlang") || "auto")}</div>`}`);
 }
 function drawCarry() {
   const b = $("#carry"); if (!b) return; const L = S.reels.slice(0, 6);
@@ -153,7 +155,8 @@ function openSwipe(box, r) {
   box.innerHTML = `<div class="rsay"><h2>That’s you. Swipe.</h2>${r.two ? `<p>Two people were seen. The styles follow the bigger face.</p>` : ""}</div><div class="wheel" id="wheel">${RV.items.map((x, i) => x === "copy" ? `<button class="rcard slab" data-i="${i}">${RI("copy")}<strong>Copy the look of any reel</strong></button>`
     : `<button class="rcard" data-i="${i}" aria-label="${esc(rname(x))}">${rst(x) ? `<img src="${rfile(r, `look_${x}.jpg`)}" alt="" draggable="false">` : `<img src="${rcover(x)}" alt="" draggable="false" data-look="${x}" class="dimmed">`}</button>`).join("")}</div>
     <div class="rfoot"><div class="rname"><button class="rarrow" id="rprev" aria-label="Previous style">${RI("l")}</button><b id="rnm" aria-live="polite"></b><button class="rarrow" id="rnext" aria-label="Next style">${RI("r")}</button></div>
-    <div class="row"><button class="btn primary big" id="rmake"></button>${r.v ? `<button class="btn big" id="rback">Back to my reel</button>` : ""}</div></div>`;
+    <div class="row"><button class="btn primary big" id="rmake"></button>${r.v ? `<button class="btn big" id="rback">Back to my reel</button>` : ""}</div><div class="rheard">${langPick("rhear", "", "Words wrong? Hear it again as…")}</div></div>`;
+  $("#rhear").onchange = async e => { const l = e.target.value; if (!l) return; if (r.v && !await ask("Hear it again?", "The words and your changes to this reel start over.", "Hear it again")) { e.target.value = ""; return; } try { Object.assign(r, await send(`/api/reels/${r.id}/hear`, {lang: l})); RV.swipe = false; RV.mode = ""; drawReel(); } catch (x) { toast(x.message, "bad"); } };
   $("#rprev").onclick = () => turn(RV.at - 1); $("#rnext").onclick = () => turn(RV.at + 1); $("#rmake").onclick = useStyle; if ($("#rback")) $("#rback").onclick = () => { RV.swipe = false; RV.mode = ""; drawReel(); };
   const w = $("#wheel"); let x0 = 0, on = false, moved = false, wt = 0;
   w.onpointerdown = e => { x0 = e.clientX; on = true; moved = false; }; w.onpointermove = e => { if (on && Math.abs(e.clientX - x0) > 46) { turn(RV.at + (e.clientX < x0 ? 1 : -1)); x0 = e.clientX; moved = true; } }; w.onpointerup = w.onpointerleave = () => { on = false; };
@@ -326,7 +329,7 @@ document.addEventListener("click", async e => {
   else if (a === "rswipe") { RV.swipe = true; RV.want = ED.style; ED = null; RV.mode = ""; drawReel(); }
   else if (a === "rupdate") { b.disabled = true; clearTimeout(saveT); try { const g = await send(`/api/reels/${ED.id}/make`, {edit: ED.e, style: ED.style}); Object.assign(reelOf(ED.id), g); ED = null; RV.mode = ""; drawReel(); } catch (x) { toast(x.message, "bad"); b.disabled = false; } }
 });
-document.addEventListener("change", e => { const t = e.target; if (!ED || !t.closest("#rebd")) return; if (t.dataset.w) { const i = t.dataset.w, v = t.value.trim(); edit(x => { v && v !== ED.f.words[i] ? x.fix[i] = v : delete x.fix[i]; }); } else if (t.dataset.k && RSET[t.dataset.k]) edit(x => RSET[t.dataset.k](x, t.value)); });
+document.addEventListener("change", e => { if (e.target.id === "rawLang") lsSet("ck_rlang", e.target.value); const t = e.target; if (!ED || !t.closest("#rebd")) return; if (t.dataset.w) { const i = t.dataset.w, v = t.value.trim(); edit(x => { v && v !== ED.f.words[i] ? x.fix[i] = v : delete x.fix[i]; }); } else if (t.dataset.k && RSET[t.dataset.k]) edit(x => RSET[t.dataset.k](x, t.value)); });
 document.addEventListener("keydown", e => {
   if (!reelId() || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.querySelector("dialog[open]")) return;
   if (RV.mode === "swipe") { if (e.key === "ArrowRight") turn(RV.at + 1); else if (e.key === "ArrowLeft") turn(RV.at - 1); }

@@ -513,6 +513,7 @@ def compile_plan(ed, words, style, spec=None, paths=None) -> dict:
         if rest:
             sh["rest"] = rest
         sh["phone"] = k % 3 == 1                        # Wine: a glass phone behind the head, now and then
+        sh["page"] = ("side", "flip", "top")[k % 3]     # Explainer: the person is always on the page, never an empty sheet
         z = s.get("zoom")
         sh["z"] = 1.0 + z / 100 if z is not None else 1.0 if k % 2 == 0 else 1.08
         m = s.get("media")

@@ -48,13 +48,14 @@ const check = (name, ok, got) => console.log((ok ? "PASS " : "FAIL ") + name + (
     check("...and only once", !(await app.evaluate(() => !!document.querySelector("#formdlg[open] .pl-launch"))));
     check("Home has the Pro banner, the sidebar the Go Pro card", (await app.innerText("#proHero")).includes("ClipKontrast Pro is here") && (await app.innerText("#foot")).includes("Go Pro"));
     check("on the free plan the app marks Pro things", await app.evaluate(() => document.body.classList.contains("pro-free")) && (await app.locator('#nav [data-pro="studio"]').count()) === 1);
+    await app.click('[data-act="cmode"][data-m="link"]');                    // the link box, with its caption styles
     check("...a free caption style isn't marked, a Pro one is", (await app.locator('#quick [data-v="bounce"][data-pro]').count()) === 0
       && (await app.evaluate(() => [...document.querySelectorAll('[data-seg="o_style"][data-pro]')].length)) >= 5);
     check("...and no PRO badge by the logo", await app.evaluate(() => document.querySelector("#sidePro").hidden));
     check("the free plan is said where people look: a Free plan · Upgrade pill and a line under Make clips",
       (await app.locator("#actions .fp-pill").count()) === 1 && (await app.innerText("#fpnote")).includes("You're on the free plan"), await app.innerText("#actions"));
     check("...the sidebar shows the plan under the name, and the live tab says Clip live",
-      (await app.innerText(".me .who")).includes("Free plan") && (await app.innerText("#add")).includes("Clip live"), await app.innerText(".me .who"));
+      (await app.innerText(".me .who")).includes("Free plan") && (await app.innerText("#createSeg")).includes("Clip a live stream"), await app.innerText(".me .who"));
     check("...facecam layouts are free now (not marked Pro)", (await app.evaluate(() => [...document.querySelectorAll('[data-seg="o_layout"][data-pro]')].length)) === 0);
     await app.screenshot({ path: path.join(SHOTS, "app-free.png") });
     await app.click('#nav [data-pro="studio"]');
