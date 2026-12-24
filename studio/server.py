@@ -26,7 +26,7 @@ from starlette.routing import Match
 from . import admin as admins
 from . import account, billing, geo, license, load, plans, pro, rising
 from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, earn, jobs, levels, library, live, media, moments, posting, stories,
-               profiles, render, safe, transcribe, usage, whisper)
+               profiles, reels, render, safe, transcribe, usage, whisper)
 
 from . import tools as _tools  # noqa: E402
 from . import tag as tagmod  # noqa: E402
@@ -105,6 +105,8 @@ def _startup():
         from . import faces, sounds
         threading.Thread(target=lambda: (_quiet(sounds.ensure), _quiet(faces.ensure)), daemon=True).start()
     jobs.start()
+    if not config.EARN_ONLY:
+        reels.start()
     live.start()
     posting.start()
     earn.start()                     # keeps YouTube view counts of campaign clips fresh
@@ -1000,7 +1002,8 @@ def sync(v: str = ""):
         return _sync_unchanged(v) or {"v": token}
     from . import notices
     return {"v": token, "jobs": [jobs.public(j) for j in jobs.list_jobs()], "creators": _creator_rows(),
-            "accounts": accounts.list_accounts(), "ai": usage.brief(), "unread": notices.unread()}
+            "accounts": accounts.list_accounts(), "ai": usage.brief(), "unread": notices.unread(),
+            "reels": reels.listing(), "looks": reels.public_looks(ctx.uid())}
 
 
 @app.get("/api/jobs")
@@ -1256,7 +1259,8 @@ def upload_start(body: dict = Body(...)):
     d = _up_root() / f"up-{upid}"
     d.mkdir()
     meta = {"user": ctx.uid(), "name": name, "ext": ext, "size": size, "part": part, "parts": -(-size // part),
-            "options": opts, "creator": creator, "t": time.time()}
+            "options": opts, "creator": creator, "t": time.time(), "for": body.get("for") if body.get("for") in ("reel", "look") else "",
+            "lang": str(body.get("lang") or "auto")[:8]}
     (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
     return {"id": upid, "part": part, "parts": meta["parts"]}
 
@@ -1299,6 +1303,8 @@ def upload_finish(upid: str):
             raise HTTPException(409, f"Piece {missing[0] + 1} of {meta['parts']} has not arrived yet.")
         if sum(p.stat().st_size for p in parts) != meta["size"]:
             raise HTTPException(400, "The pieces do not add up to the file.")
+        if meta.get("for"):
+            return _upload_for_reel(meta, d, parts)
         _find_gate(meta["options"])
         try:
             with _create_lock:
@@ -1321,6 +1327,36 @@ def upload_finish(upid: str):
     job["source"]["path"] = str(dest)
     jobs.enqueue(job)
     return jobs.public(job)
+
+
+def _upload_for_reel(meta: dict, d: Path, parts: list) -> dict:
+    """An upload that isn't a video to clip: a raw take for a reel, or a finished reel whose look is copied."""
+    whole = d / ("whole" + meta["ext"])
+    try:
+        with whole.open("wb") as out:
+            for p in parts:
+                with p.open("rb") as src:
+                    shutil.copyfileobj(src, out, 4 * 1024 * 1024)
+                p.unlink(missing_ok=True)
+        if meta["for"] == "look":
+            f = config.TMP_DIR / f"look-{os.urandom(8).hex()}{meta['ext']}"
+            shutil.move(str(whole), f)
+            try:
+                out = {"look": reels.copy_look(f)}
+            except reels.Problem:
+                f.unlink(missing_ok=True)
+                raise
+        else:
+            out = {"reel": reels.public(reels.create(whole, Path(meta["name"]).stem, lang=meta.get("lang") or "auto"))}
+    except reels.Problem as e:
+        shutil.rmtree(d, ignore_errors=True)
+        raise HTTPException(400, str(e))
+    except OSError:
+        shutil.rmtree(d, ignore_errors=True)
+        raise HTTPException(507, "There wasn't room to save this file. Delete some older videos and try again.")
+    shutil.rmtree(d, ignore_errors=True)
+    _disk.pop(ctx.uid(), None)
+    return out
 
 
 @app.delete("/api/upload/{upid}")
@@ -1682,6 +1718,133 @@ def delete_my_account(request: Request, body: dict = Body(...)):
     resp = JSONResponse({"ok": True})
     resp.delete_cookie(auth.cookie_args("x")["key"], path="/")
     return resp
+
+
+# ================================================================ reels: a raw take in a style (studio/reels.py)
+def _reel_or_404(rid: str) -> dict:
+    r = reels.get(rid)
+    if not r:
+        raise HTTPException(404, "No such reel")
+    return r
+
+
+def _reel_try(fn, *a, **k):
+    try:
+        return fn(*a, **k)
+    except (reels.Problem, reels.reelplan.BadEdit) as e:
+        raise HTTPException(400, str(e))
+    except reels.Gone:
+        raise HTTPException(404, "No such reel")
+
+
+@app.get("/api/reels")
+def reel_list():
+    return {"reels": reels.listing(), "looks": reels.public_looks(ctx.uid()), "ready": reels.tools_ready()}
+
+
+@app.post("/api/reels")
+def reel_from_clip(body: dict = Body(...)):
+    """A reel from a clip that is already here: the same moment, from the video it was cut from, without the clip's captions."""
+    _need_verified()
+    _quota()
+    _throttle("newreel:" + ctx.uid(), 30, 600)
+    job = _job_or_404(str(body.get("job") or ""))
+    clip = next((c for c in job.get("clips", []) if c.get("id") == body.get("clip")), None)
+    if not clip:
+        raise HTTPException(404, "No such clip")
+    try:
+        src, _meta = jobs._clip_source(job, clip)
+    except Exception:  # noqa: BLE001 - deleted to save space, or it can't be read
+        raise HTTPException(400, "The video this clip was cut from isn't here any more, so it can't be styled.")
+    off = clip.get("src_offset", 0.0) if clip.get("src") else 0.0
+    a, b = clip["start"] - off, clip["end"] - off
+    words = [{"w": w["w"], "s": w["s"] - clip["start"], "e": w["e"] - clip["start"]} for w in clip.get("fixed_words") or []
+             if clip["start"] - .05 <= w["s"] < clip["end"]]
+    return reels.public(_reel_try(reels.create, src, clip.get("title") or clip.get("hook") or job.get("title") or "Reel", start=max(0, a), end=b,
+                                  lang=(job.get("lang") or "auto").split("-")[0], words=words if len(words) >= 5 else None, move=False))
+
+
+@app.get("/api/reels/{rid}")
+def reel_get(rid: str):
+    return reels.detail(_reel_or_404(rid))
+
+
+@app.post("/api/reels/{rid}")
+def reel_save(rid: str, body: dict = Body(...)):
+    """What was changed in the editor, kept (not made yet)."""
+    r = _reel_or_404(rid)
+    if "title" in body:
+        reels.rename(r, body["title"])
+    if "edit" in body or "style" in body:
+        _reel_try(reels.keep, r, body.get("edit"), body.get("style"))
+    return reels.detail(r)
+
+
+@app.post("/api/reels/{rid}/make")
+def reel_make(rid: str, body: dict = Body(...)):
+    _need_verified()
+    _quota()
+    r = _reel_or_404(rid)
+    _reel_try(reels.make, r, body.get("style"), body.get("edit"))
+    return reels.public(r)
+
+
+@app.post("/api/reels/{rid}/retry")
+def reel_retry(rid: str):
+    r = _reel_or_404(rid)
+    _reel_try(reels.retry, r)
+    return reels.public(r)
+
+
+@app.post("/api/reels/{rid}/preview")
+def reel_preview(rid: str, body: dict = Body(...)):
+    r = _reel_or_404(rid)
+    _throttle("reelpreview:" + ctx.uid(), 240, 60)
+    if body.get("hero"):
+        pic = _reel_try(reels.try_look, r, str(body.get("style") or ""))
+    else:
+        shot = body.get("shot")
+        pic = _reel_try(reels.preview, r, body.get("edit"), body.get("style"), shot if isinstance(shot, int) and not isinstance(shot, bool) else 0)
+    return Response(pic, media_type="image/jpeg")
+
+
+@app.post("/api/reels/{rid}/tighten")
+def reel_tighten(rid: str, body: dict = Body(...)):
+    """The edit with its long pauses taken out."""
+    r = _reel_or_404(rid)
+    return {"edit": _reel_try(reels.tighten, r, body.get("edit"))}
+
+
+@app.get("/api/reels/{rid}/file/{name}")
+def reel_file(rid: str, name: str, download: int = 0):
+    r = _reel_or_404(rid)
+    f = reels.media_path(r, name)
+    if not f:
+        raise HTTPException(404)
+    save_as = (re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", r["title"]).strip(" .")[:80] or "Reel") + ".mp4" if download else None
+    return FileResponse(f, filename=save_as, headers={"Cache-Control": "private, max-age=300"})
+
+
+@app.delete("/api/reels/{rid}")
+def reel_delete(rid: str):
+    reels.delete(_reel_or_404(rid))
+    _disk.pop(ctx.uid(), None)
+    return {"ok": True}
+
+
+@app.get("/api/looks/{lid}/cover")
+def look_cover(lid: str):
+    f = reels.look_cover(ctx.uid(), lid)
+    if not f:
+        raise HTTPException(404)
+    return FileResponse(f, headers={"Cache-Control": "private, max-age=3600"})
+
+
+@app.delete("/api/looks/{lid}")
+def look_delete(lid: str):
+    if not reels.delete_look(ctx.uid(), lid):
+        raise HTTPException(404, "No such look")
+    return {"ok": True}
 
 
 @app.get("/media/{jid}/{name}")
