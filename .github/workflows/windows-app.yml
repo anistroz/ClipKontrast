@@ -56,6 +56,7 @@ jobs:
           # What's new: only the lines typed in "notes" (never commit messages, which also describe the website,
           # the admin pages and the build: none of that is for the people using the app).
           $notes = @("$env:CK_IN_NOTES".Split("|") | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -First 8)
+          New-Item -ItemType File -Force release-notes.txt | Out-Null        # there even with no lines typed
           $notes | Set-Content -Encoding utf8 release-notes.txt
           $body = if ($notes.Count) { $notes | ForEach-Object { "- $_" } } else { "ClipKontrast $v" }
           $body | Set-Content -Encoding utf8 release-body.txt
