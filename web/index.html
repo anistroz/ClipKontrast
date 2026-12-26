@@ -8,6 +8,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@600;700;800&family=Geist:wght@400;500;600;700&family=Inter:wght@300&family=Archivo+Black&family=Anton&family=Poppins:wght@800&display=swap" rel="stylesheet">
+<script>
+/* light, dark, or like the computer: set before anything is drawn, so the page never flashes the other one */
+(() => {
+  const dark = matchMedia("(prefers-color-scheme:dark)");
+  window.ckLook = v => {
+    try { if (v) localStorage.setItem("ck_look", v); v = v || localStorage.getItem("ck_look"); } catch {}
+    v = ["light", "dark", "auto"].includes(v) ? v : "light";
+    const h = document.documentElement;
+    h.classList.add("swap"); h.classList.toggle("dark", v === "dark" || v === "auto" && dark.matches);      // all at once, nothing fades after the rest
+    requestAnimationFrame(() => requestAnimationFrame(() => h.classList.remove("swap")));
+    return v;
+  };
+  ckLook(); dark.addEventListener("change", () => ckLook());
+})();
+</script>
 <style>
 :root{
   /* the look: paper, ink and lime. --brand is for fills; words on paper use --brand-tx (lime can't be read on white) */
@@ -1749,6 +1764,45 @@ main.painted{color:#14160F}main.dkpaint{color:#F4F5EE}main.painted .rarrow{borde
 
 /* ---------- places that stay dark whatever the page: players, the bar that floats over a page, messages, menus */
 .stream,.lstream,.noembed,.savebar,#selbar,.toast,.stage,.player,.pc-hero,.pcs-art,.pce-art{--text:#F4F5EE;--dim:#B4B8A6;--faint:#979C88;--brand-tx:#C6F432;--brand-ink:#F4F5EE;--frame-text:#F4F5EE;--frame-dim:#B4B8A6;--line:#33362B;--line-2:#454939;--muted:#24271C;--hover:#31352A;--card:#1B1E15;--frame-line:#33362B}
+/* ---------- the dark look: the same ink, paper and lime, turned round. Everything above reads its colours from here;
+   below are only the few places that name a colour themselves. */
+html.dark{
+  --brand-ink:#F4F5EE;--brand-tx:#C6F432;--brand-edge:#7E9A22;--brand-soft:rgba(198,244,50,.12);--brand-line:rgba(198,244,50,.36);--brand-deep:#C6F432;
+  --frame:#0D0F09;--frame-2:#1C1F15;--frame-line:#262A1D;--frame-text:#F1F2EA;--frame-dim:#A3A893;
+  --bg:#14170F;--card:#1A1D13;--muted:#20241A;--hover:#2A2F21;--line:#2A2E20;--line-2:#3E4431;
+  --text:#F1F2EA;--dim:#A9AE99;--faint:#8D927D;
+  --good:#5FD79A;--good-soft:rgba(95,215,154,.14);--bad:#FF7C86;--bad-soft:rgba(255,124,134,.14);--live:#E5404D;--warn:#F0B45A;--warn-soft:rgba(240,180,90,.14);
+  color-scheme:dark}
+.dark ::-webkit-scrollbar-thumb{background:#3E4431}
+.dark .vb,.dark .pc-top .pc-pill{color:#E4F6A6!important}
+.dark .lp.wait .th,.dark .sk{background-image:linear-gradient(90deg,var(--muted) 0%,#2F3526 50%,var(--muted) 100%)}
+.dark .making{background-image:linear-gradient(110deg,var(--muted) 30%,#2F3526 50%,var(--muted) 70%)}
+.dark label.sw input:not(:checked),.dark .rtg:not([aria-pressed=true]):not([aria-checked=true]) i{background:#4A503B}
+.dark .fm-map i{background:#3E4431}.dark .fm-ring{background:conic-gradient(var(--brand) calc(var(--p)*1%),#3E4431 0)}
+.dark .nav-item.on,.dark .nav-item.on:hover{background:#262B1C;color:#fff}
+.dark .btn.dark{background:#F1F2EA;border-color:#F1F2EA;color:#14160F}.dark .btn.dark:hover{background:#fff;border-color:#fff}.dark .btn.primary{border-color:var(--brand);color:#14160F}
+.dark .sty[aria-pressed=true] span{background:#2F3820}.dark .lp .ok:not(.live){background:var(--good-soft)}.dark .danger-card,.dark .livecard{border-color:rgba(255,124,134,.35)}
+.dark .rawdrop{border-color:#565C46}.dark .rawdrop .ru,.dark .rcopy{color:#14160F}
+.dark .rwords [aria-pressed=true],.dark .rwords .on,.dark .retl [aria-pressed=true]{color:#14160F}
+.dark .nav-new:hover{background:var(--hover)}
+.dark .rawdrop:hover,.dark .rawdrop.over{border-color:var(--brand)}
+.dark button.rp:hover{box-shadow:0 0 0 3px var(--brand)}
+.dark .rebd input[type=range]{accent-color:var(--brand)}
+.dark .side-head .logo{content:url(/brand/logo-light.svg)}
+.dark .rn-av{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.18)}
+/* a page painted in a light style's colour (the reel you're looking at) keeps the light colours on it */
+.dark main.painted:not(.dkpaint){--brand-ink:#14160F;--brand-tx:#557000;--brand-deep:#557000;--brand-soft:rgba(198,244,50,.26);--bg:#fff;--card:#fff;--muted:#F1F2EC;--hover:#E6E8DD;--line:#DCDED2;--line-2:#C6C9B9;--text:#14160F;--dim:#5F6455;--faint:#6F7464;--good:#12784A;--bad:#BD1E2C}
+/* choosing it: Settings, Theme */
+html.swap *{transition:none!important}
+.lookpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:680px;margin-top:4px}
+.lookpick button{border:0;background:none;padding:0;text-align:left;cursor:pointer;color:var(--text)}
+.lookpick .lv0{display:block;position:relative;aspect-ratio:16/10.4;border-radius:14px;overflow:hidden;border:1.5px solid var(--line-2)}
+.lookpick button:hover .lv0{border-color:var(--dim)}.lookpick [aria-checked=true] .lv0{border-color:transparent;box-shadow:0 0 0 3px var(--brand),0 0 0 4.5px var(--text)}
+.lookpick b{display:block;margin-top:12px;font-size:15px;font-weight:650}.lookpick small{display:block;color:var(--dim);font-size:13px}
+.lm{position:absolute;inset:0;background:var(--a);display:grid;grid-template-columns:24% 1fr}.lm::before{content:"";margin:16% 14% auto;height:62%;background:linear-gradient(var(--k) 0 0) 0 0/100% 9px,linear-gradient(var(--l) 0 0) 0 19px/80% 5px,linear-gradient(var(--l) 0 0) 0 31px/66% 5px,linear-gradient(var(--l) 0 0) 0 43px/74% 5px;background-repeat:no-repeat;border-radius:3px}
+.lm::after{content:"";margin:7% 5% 7% 0;border-radius:8px;background:linear-gradient(var(--t) 0 0) 12% 16%/46% 8px,linear-gradient(var(--b) 0 0) 12% 50%/82% 34%,linear-gradient(#C6F432 0 0) 12% 88%/28% 12px,var(--p);background-repeat:no-repeat}
+.lm.l{--a:#F1F2EC;--p:#fff;--t:#14160F;--l:#C6C9B9;--k:#14160F;--b:#E6E8DD}.lm.d{--a:#0D0F09;--p:#1A1D13;--t:#F1F2EA;--l:#3E4431;--k:#C6F432;--b:#2A2F21}.lm.half{clip-path:polygon(58% 0,100% 0,100% 100%,42% 100%)}
+@media (max-width:560px){.lookpick{gap:10px}.lookpick small{display:none}}
 </style>
 </head>
 <body>
@@ -1791,6 +1845,8 @@ const I = {
  "bug": "<path d=\"M144,92a12,12,0,1,1,12,12A12,12,0,0,1,144,92ZM100,80a12,12,0,1,0,12,12A12,12,0,0,0,100,80Zm116,64A87.76,87.76,0,0,1,213,167l22.24,9.72A8,8,0,0,1,232,192a7.89,7.89,0,0,1-3.2-.67L207.38,182a88,88,0,0,1-158.76,0L27.2,191.33A7.89,7.89,0,0,1,24,192a8,8,0,0,1-3.2-15.33L43,167A87.76,87.76,0,0,1,40,144v-8H16a8,8,0,0,1,0-16H40v-8a87.76,87.76,0,0,1,3-23L20.8,79.33a8,8,0,1,1,6.4-14.66L48.62,74a88,88,0,0,1,158.76,0l21.42-9.36a8,8,0,0,1,6.4,14.66L213,89.05a87.76,87.76,0,0,1,3,23v8h24a8,8,0,0,1,0,16H216ZM56,120H200v-8a72,72,0,0,0-144,0Zm64,95.54V136H56v8A72.08,72.08,0,0,0,120,215.54ZM200,144v-8H136v79.54A72.08,72.08,0,0,0,200,144Z\"/>",
  "bulb": "<path d=\"M176,232a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h80A8,8,0,0,1,176,232Zm40-128a87.55,87.55,0,0,1-33.64,69.21A16.24,16.24,0,0,0,176,186v6a16,16,0,0,1-16,16H96a16,16,0,0,1-16-16v-6a16,16,0,0,0-6.23-12.66A87.59,87.59,0,0,1,40,104.49C39.74,56.83,78.26,17.14,125.88,16A88,88,0,0,1,216,104Zm-16,0a72,72,0,0,0-73.74-72c-39,.92-70.47,33.39-70.26,72.39a71.65,71.65,0,0,0,27.64,56.3A32,32,0,0,1,96,186v6h64v-6a32.15,32.15,0,0,1,12.47-25.35A71.65,71.65,0,0,0,200,104Z\"/>",
  "caret": "<path d=\"M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z\"/>",
+ "moon": "<path d=\"M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z\"/>",
+ "sun": "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\"><circle cx=\"128\" cy=\"128\" r=\"44\"/><path d=\"M128 28v16M128 212v16M28 128h16M212 128h16M57 57l12 12M187 187l12 12M57 199l12-12M187 69l12-12\"/></g>",
  "minus": "<path d=\"M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z\"/>",
  "chart": "<path d=\"M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z\"/>",
  "film": "<path d=\"M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,88h80v80H40Zm96-16V56h32V72Zm-16,0H88V56h32Zm0,112v16H88V184Zm16,0h32v16H136Zm0-16V88h80v80Zm80-96H184V56h32ZM72,56V72H40V56ZM40,184H72v16H40Zm176,16H184V184h32v16Z\"/>",
@@ -2399,7 +2455,7 @@ function openAcct() {
   p.innerHTML = `${on ? `<div class="who2"><b>${esc(u.name)}</b><span>${esc(u.email)}</span></div>` : ""}
     ${S.pro && S.pro.on && S.status.accounts === false ? (S.pro.signed_in ? `<div class="who2"><b>${S.pro.pro ? "ClipKontrast Pro" : "Free plan"}</b><span>${esc(S.pro.email || "")}</span></div>` : `<button data-act="pro-signin">${ic("user")}Sign in to ClipKontrast</button>`) : ""}
     ${S.pro && S.pro.on && !S.pro.pro ? `<button data-act="pro-up">${ic("crown")}Get Pro</button>` : ""}
-    <button data-act="go" data-v="settings">${ic("cog")}Settings</button><button data-act="go" data-v="usage">${ic("chart")}AI usage</button><button data-act="tour">${ic("play")}Take the tour</button><button data-act="whatsnew">${ic("sparkle")}What's new</button><button data-act="feedback">${ic("bug")}Report a problem</button>${u?.is_admin ? `<button data-act="updcheck">${ic("up")}Check for updates</button>` : ""}
+    <button data-act="go" data-v="settings">${ic("cog")}Settings</button><button data-act="look" data-v="${document.documentElement.classList.contains("dark") ? "light" : "dark"}">${document.documentElement.classList.contains("dark") ? ic("sun") + "Light theme" : ic("moon") + "Dark theme"}</button><button data-act="go" data-v="usage">${ic("chart")}AI usage</button><button data-act="tour">${ic("play")}Take the tour</button><button data-act="whatsnew">${ic("sparkle")}What's new</button><button data-act="feedback">${ic("bug")}Report a problem</button>${u?.is_admin ? `<button data-act="updcheck">${ic("up")}Check for updates</button>` : ""}
     ${on ? `<button class="danger" data-act="logout">${ic("signout")}Sign out</button>` : S.pro && S.pro.on && S.pro.signed_in ? `<button class="danger" data-act="pro-signout">${ic("signout")}Sign out of ClipKontrast</button>` : ""}`;
   openPop(p, $("[data-act=acctmenu]"));
 }
@@ -2780,7 +2836,7 @@ function fromPath(path) {
   if (m) return ["c:" + decodeURIComponent(m[1]), m[2] || "clips"];
   const rl = path.match(/^\/app\/reels\/(r[0-9a-f]{16})\/?$/);
   if (rl) return ["r:" + rl[1], null];
-  const st = path.match(/^\/app\/settings(?:\/(ai|profile|security|apps|storage))?\/?$/);
+  const st = path.match(/^\/app\/settings(?:\/(ai|theme|profile|security|apps|storage))?\/?$/);
   if (st) return ["settings", st[1] || null];
   const k = Object.keys(ROUTES).find(x => ROUTES[x] && path.replace(/\/$/, "") === "/app/" + ROUTES[x]);
   return [k || "overview", "clips"];
@@ -4610,6 +4666,7 @@ const setTabs = () => [
   ...(S.status.user?.is_admin ? [["ai", "AI", "bolt", "Your AI service, model and key"]] : []),
   ...(S.status.accounts === false ? [] : [["profile", "Profile", "user", "Your name, email and how you sign in"],
                                           ["security", "Security", "lock", "Password and signing out"]]),
+  ["theme", "Theme", "moon", "Light, dark, or like your computer"],
   ["apps", "Connected apps", "plug", "Where your clips get posted"],
   ...(S.status.user?.is_admin ? [["storage", "Storage", "folder", "Where videos and clips are kept"]] : [])];
 function aiHints() {
@@ -4656,6 +4713,11 @@ async function drawSettings() {
         <p class="help">When your AI key runs out (a daily limit, no credit left), ClipKontrast uses a free AI that runs on this computer instead: no key, no limits, nothing sent anywhere. It needs Ollama (a free app) and a 2 GB model, once.</p>
         <div id="laState" class="la-state">Checking…</div></section>`);
       drawLocalAi();
+    }
+    if (tab === "theme") {
+      const now = ckLook(), opt = (v, t, d, art) => `<button type="button" role="radio" aria-checked="${v === now}" data-act="look" data-v="${v}"><span class="lv0">${art}</span><b>${t}</b><small>${d}</small></button>`;
+      body.innerHTML = `<section class="set-sec"><h2>Theme</h2><p class="help">Changes right away, on this computer only. Your videos and clips look the same in both.</p>
+        <div class="lookpick" role="radiogroup" aria-label="Theme">${opt("light", "Light", "Bright and calm", `<i class="lm l"></i>`)}${opt("dark", "Dark", "Easier on the eyes at night", `<i class="lm d"></i>`)}${opt("auto", "Like my computer", "Follows its light or dark setting", `<i class="lm l"></i><i class="lm d half"></i>`)}</div></section>`;
     }
     if (tab === "profile") {
       const joined = me.created_at ? new Date(me.created_at * 1000).toLocaleDateString([], {day: "numeric", month: "long", year: "numeric"}) : "";
@@ -5196,6 +5258,7 @@ document.addEventListener("click", async e => {
     if (a === "tour") return startTour();
     if (a === "settab") { e.preventDefault(); S.stab = d.k; remember("settings", d.k); return drawSettings(); }
     if (a === "updhow") return updateHow();
+    if (a === "look") { ckLook(d.v); closePops(); if (S.view === "settings" && S.stab === "theme") drawSettings(); return; }
     if (a === "whatsnew") { closePops(); return openWhatsNew(); }
     if (a === "tolocalai") { $("#localai")?.scrollIntoView({behavior: "smooth", block: "start"}); return; }
     if (a === "newshide") { newsHide(); return drawNews(); }
