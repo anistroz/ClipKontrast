@@ -6,6 +6,8 @@ const { chromium } = require("playwright");
 const BASE = process.argv[2] || "http://127.0.0.1:8823", OUT = (process.argv[3] || "/tmp") + "/", LIB = process.argv[4] || "";
 let fails = 0;
 const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ? "" : "   got " + JSON.stringify(got))); if (!ok) fails++; };
+// the words on the screen that are hard to read on what is behind them (a picture behind them isn't counted)
+const faint = ()=>{const cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true});const px=c=>{cv.clearRect(0,0,1,1);cv.fillStyle=c;cv.fillRect(0,0,1,1);const d=cv.getImageData(0,0,1,1).data;return [d[0],d[1],d[2],d[3]/255]};const L=c=>{const f=c.slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*f[0]+.7152*f[1]+.0722*f[2]};const over=(a,b)=>[0,1,2].map(i=>a[i]*a[3]+b[i]*(1-a[3])).concat(1);const out={};const w=document.createTreeWalker(document.body,4);const top=[...document.querySelectorAll('dialog[open]')].pop();while(w.nextNode()){const t=w.currentNode.textContent.trim(),e=w.currentNode.parentElement;if(!t||!e||(top&&!top.contains(e)))continue;const r=e.getBoundingClientRect();if(!r.width||!r.height||r.bottom<0||r.top>innerHeight||e.closest('script,style,[hidden]'))continue;const cs=getComputedStyle(e);if(cs.visibility==='hidden'||+cs.opacity<.2)continue;let layers=[],img=false,n=e;while(n){const c=getComputedStyle(n);if(c.backgroundImage!=='none')img=true;const b=px(c.backgroundColor);if(b[3]>0)layers.push(b);if(b[3]>=.99)break;n=n.parentElement}if(img)continue;let bg=[255,255,255,1];for(const l of layers.reverse())bg=over(l,bg);const fg=over(px(cs.color),bg);const a=L(fg),b=L(bg),k=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);if(k<4&&!e.closest('button:disabled,[aria-disabled=true]'))out[(e.className&&e.className.toString().slice(0,24)||e.tagName)+'<'+(e.parentElement.className||'').toString().slice(0,18)+'|'+t.slice(0,22)]=+k.toFixed(1)}return out};
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
@@ -105,6 +107,24 @@ const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ?
     await p.click('[data-act="stf"][data-v="edited"]');
     check("...and they show as edited", (await p.$$("#stGrid .rc")).length > editedBefore);
   }
+  // Theme: light to begin with; the menu and Settings change it at once, it is remembered, and every word can be read in both
+  const dark = () => p.evaluate(() => document.documentElement.classList.contains("dark"));
+  check("the app starts in the light theme", !(await dark()));
+  await p.click('[data-act="acctmenu"]'); await p.click('#acctpop [data-act="look"]');
+  check("Dark theme in the menu turns it dark", await dark());
+  await p.reload({ waitUntil: "networkidle" });
+  check("...and it stays dark when the app is opened again", await dark());
+  const hard = {};
+  for (const th of ["dark", "light"]) for (const v of ["/app", "/app/videos", "/app/campaigns", "/app/usage", "/app/settings/theme", "/app/settings/apps", "/app/settings/storage"]) {
+    await p.goto(BASE + v, { waitUntil: "networkidle" }); await p.evaluate(t => ckLook(t), th); await p.waitForTimeout(500);
+    const got = await p.evaluate(faint); if (Object.keys(got).length) hard[th + " " + v] = got;
+  }
+  check("every word on every page can be read in both themes (contrast 4 or more)", !Object.keys(hard).length, hard);
+  await p.goto(BASE + "/app/settings/theme", { waitUntil: "networkidle" }); await p.waitForSelector(".lookpick");
+  await p.click('.lookpick [data-v="auto"]'); await p.emulateMedia({ colorScheme: "dark" }); await p.waitForTimeout(200); const d1 = await dark();
+  await p.emulateMedia({ colorScheme: "light" }); await p.waitForTimeout(200);
+  check("Like my computer follows the computer, also while the app is open", d1 && !(await dark()) && (await p.getAttribute('.lookpick [data-v="auto"]', "aria-checked")) === "true");
+  await p.click('.lookpick [data-v="light"]'); check("...and Light turns it back", !(await dark()));
   // every page opens without an error
   for (const v of ["/app", "/app/videos", "/app/campaigns", "/app/settings", "/app/usage"]) { await p.goto(BASE + v, { waitUntil: "networkidle" }); await p.waitForTimeout(400); }
   check("no errors on the page", errs.length === 0, errs);
