@@ -14,7 +14,8 @@ from pathlib import Path
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
 os.chdir(ROOT)
 sys.path.insert(0, str(ROOT))
-TMP = Path(tempfile.mkdtemp(prefix="ck-dec26-"))
+TMP = Path(tempfile.gettempdir()) / f"ck-dec26-{os.urandom(5).hex()}"      # not mkdtemp: on Windows it locks what is in it (tested below)
+TMP.mkdir()
 os.environ.update(CLIPKONTRAST_DATA=str(TMP / "data"), CLIPKONTRAST_FETCH_MODEL="0", CLIPKONTRAST_WHISPER="0", CLIPKONTRAST_UPDATE_CHECK="0",
                   CLIPKONTRAST_ACCOUNTS="0", CLIPKONTRAST_EARN_ONLY="0", DATABASE_URL="", CLIPKONTRAST_AUTO_RELOAD="0")
 sys.stdout.reconfigure(line_buffering=True)                     # it ends with os._exit, which doesn't write out what is waiting
@@ -159,12 +160,19 @@ render._hw_ok.update(before)
 # ---------------------------------------------------------------- files Windows locks
 w1, w2 = media.workdir("x"), media.workdir("x")
 check("a work folder of its own each time", w1 != w2 and w1.is_dir() and w2.is_dir())
+
+
+def ordinary(acl):
+    """The person's own name is on it, and it isn't limited to whoever made the file."""
+    return "OWNER RIGHTS" not in acl.upper() and f"\\{os.environ.get('USERNAME', '?')}:".lower() in acl.lower()
+
+
 if os.name == "nt":
     (w1 / "a.jpg").write_bytes(b"x")
     os.replace(w1 / "a.jpg", TMP / "a.jpg")
     acl = subprocess.run(["icacls", str(TMP / "a.jpg")], capture_output=True, text=True).stdout
     print("  " + " ".join(acl.split()))
-    check("a file made there has ordinary permissions, not only its maker's", "OWNER RIGHTS" not in acl.upper() and "(I)" in acl)
+    check("a file made there has ordinary permissions, not only its maker's", ordinary(acl))
     old = Path(tempfile.mkdtemp(prefix="old"))
     (old / "b.jpg").write_bytes(b"x")
     (TMP / "locked").mkdir()
@@ -175,7 +183,7 @@ if os.name == "nt":
     check("...and those are opened up again", media.open_up(TMP / "locked"))
     acl = subprocess.run(["icacls", str(TMP / "locked" / "b.jpg")], capture_output=True, text=True).stdout
     print("  after: " + " ".join(acl.split()))
-    check("...with ordinary permissions", "OWNER RIGHTS" not in acl.upper() and "(I)" in acl)
+    check("...with ordinary permissions", ordinary(acl))
 else:
     check("...only for this person on a shared computer", stat.S_IMODE(w1.stat().st_mode), 0o700)
 (w1 / "new").write_text("new")
