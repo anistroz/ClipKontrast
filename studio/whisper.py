@@ -117,6 +117,19 @@ def _get(note=None, name=None):
         return _models[name]
 
 
+def unload() -> bool:
+    """Let go of the loaded models (0.5 to 1.5 GB) if nobody is using them this moment. Loaded again when needed."""
+    if not _run_lock.acquire(blocking=False):
+        return False
+    try:
+        with _lock:
+            had = bool(_models)
+            _models.clear()
+        return had
+    finally:
+        _run_lock.release()
+
+
 def on_disk() -> int:
     """Bytes in the models folder, a download that is still coming in included."""
     n = 0

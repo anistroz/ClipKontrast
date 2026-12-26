@@ -1,14 +1,16 @@
 """Turns a time range into a vertical clip: 9:16 layout, bouncy word captions, hook title, cover."""
+import contextlib
 import re
 import shutil
 import subprocess
+import threading
 import time
-import tempfile
 import traceback
 from pathlib import Path
 
 from . import config, roman, split
 from .media import NO_WINDOW, run
+from .media import place as _place, workdir as _workdir
 
 W, H = config.OUT_W, config.OUT_H
 
@@ -706,6 +708,11 @@ class _Done:
         self.returncode, self.stderr = code, err
 
 
+_NO_MEMORY = re.compile(r"Generic error in an external library|Error submitting (a )?video frame|Cannot allocate memory|"
+                        r"malloc of size|out of memory|bad.?alloc|Resource temporarily unavailable", re.I)
+_LIGHT = threading.Lock()          # clips made the light way (little memory left) go one at a time
+
+
 def _encode(cmd, cwd, stall=RENDER_STALL, cap=RENDER_SECONDS, progress=None):
     """Run ffmpeg, reading its progress: stopped only when it stops moving for `stall` seconds (or after `cap`), not
     after a fixed time, so a slow computer finishes its clips and a frozen encoder doesn't hold one for ever."""
@@ -835,7 +842,7 @@ def render_clip(src: Path, out_dir: Path, name: str, clip: dict, words: list, sr
     # open files whose full path is longer than 260 characters on Windows, which a data folder deep inside other
     # folders easily reaches. Inside the work folder every name is short and relative (a drive colon would also
     # break the filter syntax).
-    work = Path(tempfile.mkdtemp(prefix="pk"))
+    work = _workdir("pk")
     tag = None
     t = clip.get("tag")
     if isinstance(t, dict) and t.get("text"):
@@ -966,32 +973,53 @@ def _render_in(work: Path, src: Path, out_dir: Path, name: str, start, end, layo
     working = [e for e in HW_ENCODERS if _hw_ok.get(e[0]) is True]
     encoders = working[:1] or [e for e in HW_ENCODERS if _hw_ok.get(e[0]) is None]
     encoders.append(("x264", ["yuv420p", "-c:v", "libx264", "-crf", "21", "-preset", "veryfast"]))
-    err = None
+    err, lighter = None, False
+    # When the computer is out of memory the encoder says only "Generic error in an external library" or "Error
+    # submitting video frame". The clip is then made once more with a small encoder, and with no other clip being made
+    # the light way at the same time: slower, but it needs about a third of the memory.
+    encoders.append(("light", ["yuv420p", "-c:v", "libx264", "-crf", "21", "-preset", "superfast", "-threads", "2",
+                               "-x264-params", "rc-lookahead=8:sync-lookahead=0:ref=1:bframes=1"]))
     for label, enc in encoders:
+        if label == "light":
+            if not _NO_MEMORY.search(err or ""):
+                break
+            lighter = True
+            try:
+                from . import transcribe as _tr
+                _tr.spare_memory()
+            except Exception:  # noqa: BLE001
+                pass
         try:
             # a graphics-card encoder that hangs at the start is given up on sooner (and the processor used)
             total = max(0.5, sum(b - a for a, b in keep) if keep else end - start)
-            p = _encode(base + enc + [f"{name}.mp4"], work, stall=RENDER_STALL if label == "x264" else 90,
-                        progress=(lambda t: progress(min(0.99, t / total))) if progress else None)
+            cmd = base + enc + [f"{name}.mp4"]
+            if lighter:
+                cmd = cmd[:1] + ["-threads", "2", "-filter_threads", "1", "-filter_complex_threads", "1"] + cmd[1:]
+            with _LIGHT if lighter else contextlib.nullcontext():
+                p = _encode(cmd, work, stall=RENDER_STALL if label in ("x264", "light") else 90,
+                            progress=(lambda t: progress(min(0.99, t / total))) if progress else None)
         except subprocess.TimeoutExpired:
-            if label == "x264":
+            if label in ("x264", "light"):
                 raise RuntimeError("Making the clip took too long and was stopped.")
             _hw_ok[label] = False          # a graphics-card encoder that hangs is not used again
             err = f"{label} took too long"
             continue
         if p.returncode == 0:
-            if label != "x264":
+            if label not in ("x264", "light"):
                 _hw_ok[label] = True
+            err = None
             break
-        err = p.stderr[-1200:]
-        if label != "x264":
+        err = p.stderr[-1200:] or f"ffmpeg stopped with code {p.returncode}"
+        if label not in ("x264", "light"):
             _hw_ok[label] = False
-    else:
+    if err:
+        if lighter and _NO_MEMORY.search(err):
+            raise MemoryError("Render failed: out of memory")
         raise RuntimeError(f"Render failed: {err}")
     length = sum(b - a for a, b in keep) if keep else end - start
     cover_t = min(1.2, length / 2)
     run(["ffmpeg", "-y", "-v", "error", "-ss", f"{cover_t:.2f}", "-i", f"{name}.mp4", "-frames:v", "1",
          "-q:v", "3", f"{name}.jpg"], cwd=work)
     for ext in ("mp4", "jpg", "ass"):
-        shutil.move(str(work / f"{name}.{ext}"), str(out_dir / f"{name}.{ext}"))
+        _place(work / f"{name}.{ext}", out_dir / f"{name}.{ext}")
     return {"file": f"{name}.mp4", "cover": f"{name}.jpg", "layout": layout}

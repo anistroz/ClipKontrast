@@ -34,10 +34,27 @@ state = {"doing": False, "percent": 0, "error": ""}
 
 def ready() -> bool:
     """Is the whole model there: the word list and all three parts?"""
-    d = config.ASR_MODEL_DIR
+    try:
+        return _whole(config.ASR_MODEL_DIR)
+    except PermissionError:
+        # Windows won't let ClipKontrast read its own model ("Access is denied"). Every video failed on it, for good.
+        # Its permissions are put right; if that isn't allowed either, it counts as missing and is downloaded again.
+        try:
+            from . import media
+            return media.open_up(config.ASR_MODEL_DIR) and _whole(config.ASR_MODEL_DIR)
+        except OSError:
+            return False
+
+
+def _whole(d) -> bool:
     if not (d / "tokens.txt").is_file():
         return False
-    return all(any(d.glob(f"{part}*.onnx")) for part in ("encoder", "decoder", "joiner"))
+    for f in [d / "tokens.txt"] + [next(iter(d.glob(f"{part}*.onnx")), None) for part in ("encoder", "decoder", "joiner")]:
+        if f is None:
+            return False
+        with open(f, "rb"):            # there, and readable
+            pass
+    return True
 
 
 class Problem(Exception):

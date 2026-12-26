@@ -5,6 +5,8 @@ separate machine with a graphics card (studio/asr_worker.py), which does the sam
 machine cannot be reached, the pieces are done here instead, so transcription never stops because of it."""
 import os
 import queue
+import re
+import sys
 import threading
 import time
 
@@ -195,7 +197,21 @@ def _take():
             with _lock:
                 _made -= 1
             raise
-    return _free.get()
+    while True:
+        try:
+            return _free.get(timeout=2)
+        except queue.Empty:                    # it may have been let go of meanwhile (let_go): then there's room for a new one
+            with _lock:
+                make = _made < COPIES
+                if make:
+                    _made += 1
+            if make:
+                try:
+                    return _new()
+                except Exception:
+                    with _lock:
+                        _made -= 1
+                    raise
 
 
 def _take_now():
@@ -222,12 +238,58 @@ def _take_now():
 def _recognizer():
     """Kept for callers that only need the model loaded (warm-up)."""
     rec = _take()
-    _free.put(rec)
+    _give_back(rec)
     return rec
 
 
-def _chunks(audio: np.ndarray, lo=12.0, hi=24.0):
-    """Split at the quietest point between lo and hi seconds so words are not cut in half."""
+# A model waiting for the next video holds about a gigabyte. With plenty of memory that's worth it (nothing to load
+# next time); on a computer with 8 GB or so it's let go of after a minute without work, while the clips are being made
+# or nothing is going on. Loading it again takes a few seconds.
+REST_AFTER = 60
+_rest = {"used": 0.0, "on": False}
+
+
+def _give_back(rec):
+    _rest["used"] = time.time()
+    _free.put(rec)
+    if 0 < RAM_GB < 12 and not _rest["on"]:
+        _rest["on"] = True
+        threading.Thread(target=_rest_loop, daemon=True, name="asr-rest").start()
+
+
+def _rest_loop():
+    try:
+        while True:
+            time.sleep(max(0.05, min(5.0, REST_AFTER / 4)))
+            if time.time() - _rest["used"] >= REST_AFTER:
+                break
+    finally:
+        _rest["on"] = False
+    let_go()
+
+
+def let_go() -> int:
+    """Drop the copies of the model nobody is using (and Whisper's). How many copies went."""
+    global _made
+    n = 0
+    while True:
+        try:
+            rec = _free.get_nowait()
+        except queue.Empty:
+            break
+        del rec
+        n += 1
+        with _lock:
+            _made -= 1
+    spare_memory()
+    return n
+
+
+def _chunks(audio: np.ndarray, lo=None, hi=None):
+    """Split at the quietest point between lo and hi seconds so words are not cut in half. The longer a piece, the
+    more memory the model takes for it, so a computer with little memory gets shorter ones."""
+    small = 0 < RAM_GB < 10              # 8 GB: 1,090 MB instead of 1,350 while it listens, and just as fast (measured)
+    lo, hi = lo or (7.0 if small else 12.0), hi or (13.0 if small else 24.0)
     sr, hop = 16000, 800  # 50 ms frames
     n = len(audio)
     frames = n // hop
@@ -238,7 +300,7 @@ def _chunks(audio: np.ndarray, lo=12.0, hi=24.0):
     step = 12000                          # ten minutes of 50 ms frames
     for i in range(0, frames, step):
         j = min(frames, i + step)
-        x = audio[i * hop: j * hop].reshape(j - i, hop).astype(np.float32)
+        x = np.asarray(audio[i * hop: j * hop]).reshape(j - i, hop).astype(np.float32)
         rms[i:j] = np.sqrt((x * x).mean(axis=1))
     pos = 0
     while pos < n:
@@ -291,8 +353,46 @@ def decode_pieces(pieces: list, rec=None) -> list:
             streams.append(st)
         rec.decode_streams(streams)
     finally:
-        _free.put(rec)
+        _give_back(rec)
     return [(list(st.result.tokens), [float(t) for t in st.result.timestamps]) for st in streams]
+
+
+def _sound(audio, a: int, b: int) -> np.ndarray:
+    return np.asarray(audio[a:b]).astype(np.float32) / 32768.0
+
+
+_OUT_OF_MEMORY = re.compile(r"bad.?alloc|allocate memory|out of memory|unable to allocate|insufficient memory|MemoryError", re.I)
+
+
+def _decode_again(pieces: list, rec) -> list:
+    """decode_pieces, given two more goes when the computer was out of memory at that moment: what ClipKontrast keeps
+    ready but isn't using is let go of, and other programs get a few seconds to finish."""
+    for wait in (3, 8, 0):
+        try:
+            return decode_pieces(pieces, rec)
+        except Exception as e:  # noqa: BLE001
+            if not wait or not (isinstance(e, MemoryError) or _OUT_OF_MEMORY.search(str(e))):
+                raise
+            spare_memory()
+            time.sleep(wait)
+            rec = _take()
+
+
+def spare_memory():
+    """Let go of the speech models that nobody is using right now. They're loaded again when they're needed."""
+    import gc
+    try:
+        from . import whisper
+        whisper.unload()
+    except Exception:  # noqa: BLE001 - nothing to let go of
+        pass
+    gc.collect()
+    if sys.platform.startswith("linux"):       # freed memory goes back to the computer now, not at some later time
+        try:
+            import ctypes
+            ctypes.CDLL(None).malloc_trim(0)
+        except (OSError, AttributeError):
+            pass
 
 
 def _remote_ok() -> bool:
@@ -320,10 +420,12 @@ def transcribe(audio: np.ndarray, on_progress=None, on_words=None) -> list:
     words = []
     todo = []
     for a, b in _chunks(audio):
-        seg = audio[a:b].astype(np.float32) / 32768.0
+        seg = _sound(audio, a, b)
         if len(seg) < 4800 or float(np.sqrt((seg ** 2).mean())) < 0.003:
             continue  # silence: skip, saves time and avoids made-up words
-        todo.append((a, b, seg))
+        # only where the piece is, not its sound: every piece of a long stream kept here was a gigabyte or more, and
+        # computers with 4 to 8 GB stopped with "bad allocation"
+        todo.append((a, b))
     remote = _remote_ok()
     size = max(1, REMOTE_BATCH if remote else BATCH)
     groups = [todo[i:i + size] for i in range(0, len(todo), size)]
@@ -331,7 +433,7 @@ def transcribe(audio: np.ndarray, on_progress=None, on_words=None) -> list:
 
     def decode(group):
         global _remote_down_until
-        segs = [seg for _, _, seg in group]
+        segs = [_sound(audio, a, b) for a, b in group]
         got = None
         while got is None:
             # whichever is free first: a place on the card's machine, or a copy of the model on this one
@@ -351,14 +453,14 @@ def transcribe(audio: np.ndarray, on_progress=None, on_words=None) -> list:
                 step = max(1, BATCH)
                 try:
                     for i in range(0, len(segs), step):
-                        got += decode_pieces(segs[i:i + step], rec)
+                        got += _decode_again(segs[i:i + step], rec)
                         rec = None if i + step >= len(segs) else _take()
                 except Exception:
                     got = None
                     raise
                 continue
             time.sleep(0.02)
-        out = [_words(tok, ts, a, b) for (a, b, _), (tok, ts) in zip(group, got)]
+        out = [_words(tok, ts, a, b) for (a, b), (tok, ts) in zip(group, got)]
         done[0] += 1
         if on_words:                                     # shown while it works; the words that are kept come back at the end
             on_words([w for piece in out for w in piece])

@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -108,6 +109,68 @@ def remove(path) -> bool:
     return False
 
 
+def workdir(prefix: str = "ck") -> Path:
+    """A new, empty work folder. Not tempfile.mkdtemp: since Python 3.12.4 that locks its folder on Windows to "whoever
+    made it", and every file made in it and then moved next to the videos keeps that lock. When ClipKontrast had once
+    been started as administrator, its clips, covers and pictures then couldn't be read or replaced on an ordinary
+    start ("Access is denied", "Permission denied"). A plain folder takes the normal permissions of where it is."""
+    base = Path(tempfile.gettempdir())
+    for _ in range(50):
+        d = base / f"{prefix}{os.urandom(6).hex()}"
+        try:
+            os.mkdir(d, 0o777 if os.name == "nt" else 0o700)
+            return d
+        except FileExistsError:
+            continue
+    raise RuntimeError("Couldn't make a work folder. Check that your drive isn't full.")
+
+
+_opened: dict = {}                 # folder -> when it was last tried
+
+
+def open_up(folder) -> bool:
+    """Give a folder's files the ordinary permissions of the folder they're in again (Windows): for files a version
+    before this one left locked to "whoever made it" (see workdir). Tried at most every ten minutes for a folder."""
+    folder = str(folder)
+    if os.name != "nt" or time.time() - _opened.get(folder, 0) < 600 or not os.path.isdir(folder):
+        return False
+    _opened[folder] = time.time()
+    try:
+        return subprocess.run(["icacls", folder + "\\*", "/reset", "/T", "/C", "/Q"], capture_output=True, timeout=300,
+                              creationflags=NO_WINDOW).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def place(src, dest):
+    """Move a finished file to where it's kept, over the one there. A file that Windows won't let be replaced (a player
+    showing it, an antivirus reading it, a lock from before) is tried again a few times, and removed first if it can be."""
+    src, dest = Path(src), Path(dest)
+    for wait in (0.1, 0.4, 1.0, 2.0, 0):
+        try:
+            os.replace(src, dest)
+            return
+        except PermissionError:
+            try:
+                dest.unlink(missing_ok=True)       # allowed by the folder even when the file itself is locked to someone else
+                os.replace(src, dest)
+                return
+            except OSError:
+                if not wait:
+                    raise
+                time.sleep(wait)
+        except OSError:                            # another drive: copied beside it, then swapped in whole
+            tmp = dest.with_name(f"{dest.name}.{os.getpid()}.part")
+            try:
+                shutil.copyfile(src, tmp)
+                remove(dest)
+                os.replace(tmp, dest)
+            finally:
+                tmp.unlink(missing_ok=True)
+            remove(src)
+            return
+
+
 def run(cmd, cwd=None, timeout=3600):
     try:
         p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8",
@@ -194,13 +257,31 @@ _UNFIXABLE = re.compile(r"private video|members.only|join this channel|has been 
                         r"not available in your country|live event will begin|premieres in|unsupported url|is not a valid url", re.I)
 
 
+_DROPPED = re.compile(r"WinError 1005[34]|WinError 10060|WinError 11001|forcibly closed|connection (was )?(reset|aborted|refused)|"
+                      r"remote end closed|getaddrinfo failed|name resolution|timed out|IncompleteRead|EOF occurred|HTTP Error 50[234]", re.I)
+
+
+def again(ask):
+    """ask(), given two more goes when the internet (or the site) dropped it. yt-dlp tries a download again by itself, but
+    not the first question about a video: one dropped connection there and the whole video failed."""
+    for wait in (3, 10, 0):
+        try:
+            return ask()
+        except YouTubeBlocked:
+            raise
+        except Exception as e:  # noqa: BLE001
+            if not wait or not _DROPPED.search(str(e)):
+                raise
+            time.sleep(wait)
+
+
 def _extract(url: str, process: bool = True) -> dict:
     """yt-dlp's answer for a link, without downloading anything, asking YouTube's apps one after another."""
-    clients = YT_CLIENTS if is_youtube(url) else [None]
+    clients = list(YT_CLIENTS) if is_youtube(url) else [None]
     token = _defer.set(True)
     refused, other = 0, None
     try:
-        for n, client in enumerate(clients):
+        for n, client in enumerate(clients):               # grows below, when none of the usual ones offered a download
             try:
                 with _youtube_guard(url), _ydl(_with_client({}, client)) as ydl:
                     i = ydl.extract_info(url, download=False, **({} if process else {"process": False}))
@@ -215,6 +296,8 @@ def _extract(url: str, process: bool = True) -> dict:
             except Exception as e:  # noqa: BLE001
                 # "The page needs to be reloaded", a format list YouTube cut short...: one of YouTube's apps failing
                 # isn't the video failing, so the next is asked. Only when every one failed is it said.
+                if n == len(YT_CLIENTS) - 1 and is_youtube(url) and _NO_FORMAT.search(str(e)):
+                    clients += YT_MORE
                 if not _UNFIXABLE.search(str(e)) and n < len(clients) - 1:
                     other = e
                     continue
@@ -472,7 +555,7 @@ def frame(url: str, at: float = 0.35, t: float = None) -> dict:
     else:
         t = (max(0.0, min(dur - 3.0, float(t))) if dur > 3 else 0.0) if t is not None else \
             (max(1.0, min(dur - 5.0, dur * at)) if dur > 10 else 0.0)
-        work = Path(tempfile.mkdtemp(prefix="ckf"))
+        work = workdir("ckf")
         try:
             got = download_section(url, work, "frame", t, t + 3.0, height=720)
             jpeg = _first_frame(got)
@@ -671,6 +754,10 @@ def _plain(e) -> str:
     return re.sub(r"\x1b\[[0-9;]*m", "", str(e)).strip()
 
 
+# YouTube named the video but gave this app no picture or sound to download (its newer streaming, "SABR")
+_NO_FORMAT = re.compile(r"requested format is not available|only images are available|no video formats found", re.I)
+
+
 def _with_client(opts: dict, client) -> dict:
     if isinstance(client, tuple):                            # ("ipv4", app): the same ask, over IPv4
         return {**_with_client(opts, client[1]), "source_address": "0.0.0.0"}
@@ -688,9 +775,9 @@ def _each_client(url: str, out_dir: Path, stem: str, fetch):
         try:
             return _each_try(url, out_dir, stem, fetch, clients, why, tried, refused)
         except RuntimeError as e:
-            if not (is_youtube(url) and "403" in str(e)):
+            if not (is_youtube(url) and ("403" in str(e) or _NO_FORMAT.search(str(e)))):
                 raise
-            try:                                             # the file was refused (403): the last few ways
+            try:                                             # the file was refused (403), or not offered: the last few ways
                 return _each_try(url, out_dir, stem, fetch, YT_MORE, [], 0, 0)
             except YouTubeBlocked:
                 raise
@@ -756,7 +843,7 @@ def download_audio(url: str, job_dir: Path, on_progress=None) -> Path:
                 "progress_hooks": [hook], "logger": log}
         with _youtube_guard(url), _ydl(_with_client(opts, client)) as ydl:
             ydl.download([url])
-    return _each_client(url, job_dir, "audio_src", fetch)
+    return again(lambda: _each_client(url, job_dir, "audio_src", fetch))
 
 
 def download(url: str, job_dir: Path, height=720) -> Path:
@@ -766,7 +853,7 @@ def download(url: str, job_dir: Path, height=720) -> Path:
                 "outtmpl": str(job_dir / "source.%(ext)s"), "logger": log}
         with _youtube_guard(url), _ydl(_with_client(opts, client)) as ydl:
             ydl.download([url])
-    return _each_client(url, job_dir, "source", fetch)
+    return again(lambda: _each_client(url, job_dir, "source", fetch))
 
 
 # ---------------------------------------------------------------- one stretch of an HLS video (from PeakCut upstream)
@@ -1034,6 +1121,27 @@ def extract_audio(src: Path, wav: Path):
     # -t: never more audio than the longest video allowed, whatever the file claims about itself
     run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vn", "-ac", "1", "-ar", "16000", "-t", str(int(config.MAX_VIDEO_HOURS * 3600) + 60),
          "-af", "aresample=async=1:first_pts=0", "-c:a", "pcm_s16le", str(wav)])
+
+
+def map_audio(wav: Path) -> np.ndarray:
+    """The same as load_audio, but left on the drive and read as it's needed: the sound of a five-hour video is over
+    half a gigabyte, which a computer with 4 to 8 GB doesn't have to spare. let_go() when done with it."""
+    try:
+        with sf.SoundFile(str(wav)) as f:
+            assert f.samplerate == 16000 and f.channels == 1 and f.subtype == "PCM_16"
+            n = f.frames
+        with open(wav, "rb") as f:                 # where the sound starts, after the file's header
+            head = f.read(4096)
+        at, size = 12, 0
+        while head[at:at + 4] != b"data":
+            at += 8 + int.from_bytes(head[at + 4:at + 8], "little")
+            if at + 8 > len(head):
+                raise ValueError("no sound found in the header")
+        if n <= 0 or wav.stat().st_size < at + 8 + n * 2:
+            raise ValueError("shorter than it says")
+        return np.memmap(wav, dtype="<i2", mode="r", offset=at + 8, shape=(n,))
+    except (OSError, ValueError, AssertionError, RuntimeError):
+        return load_audio(wav)
 
 
 def load_audio(wav: Path) -> np.ndarray:

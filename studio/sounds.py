@@ -115,10 +115,11 @@ def per_second(audio, rate: int = 16000):
     want = {name: g for g, names in GROUPS.items() for name in names}
     out = {g: np.zeros(n, dtype=np.float32) for g in GROUPS}
     w = int(WIN * rate)
+    scale = 32768.0 if np.issubdtype(audio.dtype, np.integer) else 1.0     # the model hears samples from -1 to 1
     try:
         for s in range(0, n, hop):
             a = int(max(0, s + 0.5 - WIN / 2) * rate)
-            piece = np.ascontiguousarray(audio[a: a + w], dtype=np.float32)
+            piece = np.ascontiguousarray(audio[a: a + w], dtype=np.float32) / scale
             if len(piece) < rate // 2:
                 continue
             st = at.create_stream()

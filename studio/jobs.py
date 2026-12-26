@@ -424,6 +424,9 @@ def _remap(path, folder: Path):
 
 
 def _load_file(f: Path, uid: str):
+    if (f.parent / GONE).exists():             # deleted before, but a file in it was held: cleared now
+        clear_folder(f.parent)
+        return
     try:
         job = json.loads(f.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
@@ -446,8 +449,14 @@ def _load_file(f: Path, uid: str):
         c.setdefault("captions", job["options"]["captions"])
         if c.get("src"):
             c["src"] = _remap(c["src"], f.parent / "clips")
+        if c.get("status") == "rendering" and not buffered:
+            c["picked_up"] = int(c.get("picked_up") or 0) + 1
         if c.get("status") in ("rendering", "queued"):
-            if buffered and not c.get("src"):
+            if int(c.get("picked_up") or 0) > MAX_PICKED_UP:
+                c.update(status="error", error="This clip didn't get finished, even after starting ClipKontrast again. Press Save and "
+                                               "re-make to try once more (a shorter clip or another layout often helps), or delete it.")
+                c.pop("picked_up", None)
+            elif buffered and not c.get("src"):
                 c["status"] = "queued"  # the stream is still on disk: live.recover() finishes these
                 job["recover"] = True
             elif job.get("resume"):
@@ -463,6 +472,8 @@ def _load_file(f: Path, uid: str):
 
 def load_user(uid: str):
     d = config.USERS_DIR / uid
+    for f in list((d / "jobs").glob(f"*/{GONE}")) + list((d / "creators").glob(f"*/*/*/{GONE}")):
+        clear_folder(f.parent)                 # deleted before, while a file in it was held
     for f in list((d / "jobs").glob("*/job.json")) + list((d / "creators").glob("*/*/*/job.json")):
         _load_file(f, uid)
 
@@ -564,8 +575,42 @@ def delete(jid):
             _by_user.get(job["user"], {}).pop(jid, None)
     if job:
         ctx.bump(job["user"])
-        shutil.rmtree(job["dir"], ignore_errors=True)
+        clear_folder(Path(job["dir"]))
     return bool(job)
+
+
+GONE = "deleted"                  # the name of the note left in a folder that couldn't be cleared at once
+
+
+def clear_folder(d: Path):
+    """Delete a video's folder. On Windows a file someone is still reading (the video playing on the page, an antivirus)
+    can't be deleted at that moment: the folder then stayed, and the video was back the next time ClipKontrast started.
+    A note is left in it first, so it never comes back, and what's left is cleared a little later, or at the next start."""
+    if not d.is_dir():
+        return
+    try:
+        (d / GONE).write_text("1", encoding="utf-8")
+    except OSError:
+        pass
+    shutil.rmtree(d, ignore_errors=True)
+    if not d.exists():
+        return
+    try:                                  # rmtree may have taken the note and left a held file: put it back
+        (d / GONE).write_text("1", encoding="utf-8")
+    except OSError:
+        pass
+
+    def later():
+        for wait in (2, 10, 60):
+            time.sleep(wait)
+            shutil.rmtree(d, ignore_errors=True)
+            if not d.exists():
+                return
+            try:
+                (d / GONE).write_text("1", encoding="utf-8")
+            except OSError:
+                pass
+    threading.Thread(target=later, daemon=True, name="clear-folder").start()
 
 
 def request_render(jid, cid, changes: dict):
@@ -610,6 +655,7 @@ def request_render(jid, cid, changes: dict):
     if new.get("layout") not in render.LAYOUTS:
         new["layout"] = DEFAULTS["layout"]
     clip.update(new, status="queued")
+    clip.pop("picked_up", None)
     if "edit" not in new:
         clip.pop("edit", None)          # the edit was taken away
     save(job)
@@ -780,11 +826,54 @@ def clip_busy(job, clip) -> bool:
 
 def render_one(job, clip, words):
     key = (job["id"], clip["id"])
+    mine = object()
     _active_clips.add(key)
+    _clip_run[key] = mine
     try:
         return _render_one(job, clip, words)
     finally:
-        _active_clips.discard(key)
+        if _clip_run.get(key) is mine:         # not when it was given up on and is being made again by now
+            _clip_run.pop(key, None)
+            _active_clips.discard(key)
+
+
+_clip_run: dict = {}              # (video id, clip id) -> the run making it
+LATE = "This clip took too long and was stopped. Open it and press Save and re-make to try again."
+MAX_PICKED_UP = 2                 # a clip that ClipKontrast was closed on this many times while making it isn't started a third time
+
+
+def _give_up(job, clip):
+    """A clip that hangs is let go of: it says so, and it can be made again or deleted straight away. (It used to go on
+    counting as "being made right now" until ClipKontrast was restarted, and then it hung again.)"""
+    key = (job["id"], clip["id"])
+    _clip_run.pop(key, None)
+    _active_clips.discard(key)
+    clip.update(status="error", error=LATE)
+    clip.pop("made", None)
+    creators.log(job["creator"], f"Clip stopped after {CLIP_MINUTES:g} minutes: {clip.get('title') or clip.get('hook') or clip['id']}")
+    save(job)
+
+
+def _one_clip(job, clip, words):
+    """One clip made again, for at most CLIP_MINUTES: the worker for these is only one, and a clip that hung in it left
+    every clip after it "Waiting its turn" for good."""
+    import contextvars
+    failed = []
+
+    def go():
+        try:
+            if clip.get("layout") in render.FACECAM_LAYOUTS and not clip.get("camera"):
+                _use_camera(job, clip)    # re-made with a facecam layout: how the camera shows in this clip
+            render_one(job, clip, words)
+        except BaseException as e:  # noqa: BLE001 - handed to the worker
+            failed.append(e)
+    t = threading.Thread(target=contextvars.copy_context().run, args=(go,), daemon=True, name="one-clip")
+    t.start()
+    t.join(CLIP_MINUTES * 60)
+    if t.is_alive():
+        _give_up(job, clip)
+    elif failed:
+        raise failed[0]
 
 
 def _render_one(job, clip, words):
@@ -793,6 +882,11 @@ def _render_one(job, clip, words):
         save(job)
         return
     d = Path(job["dir"])
+    run = _clip_run.get((job["id"], clip["id"]))
+
+    def replaced():            # given up on while it hung, and being made again since: this run's result isn't wanted
+        now = _clip_run.get((job["id"], clip["id"]))
+        return now is not None and now is not run
     clip["status"] = "rendering"
     save(job)
     try:
@@ -847,6 +941,8 @@ def _render_one(job, clip, words):
         told = {"at": 0.0}
 
         def made(frac):           # how much of the clip is made: the editor's export bar fills with it
+            if _clip_run.get((job["id"], clip["id"])) is not run:
+                return
             clip["made"] = round(frac, 3)
             if time.time() - told["at"] >= 1.0:
                 told["at"] = time.time()
@@ -854,6 +950,8 @@ def _render_one(job, clip, words):
         clip["made"] = 0.0
         out = render.render_clip(src, d / "clips", clip["id"], local, near, meta["width"] or job["width"],
                                  meta["height"] or job["height"], progress=made)
+        if replaced():
+            return
         fx_note = out.pop("fx_note", "")
         # The layout chosen stays the clip's choice; what was really used is kept beside it, with why if they differ.
         used = out.pop("layout", clip.get("layout"))
@@ -881,6 +979,7 @@ def _render_one(job, clip, words):
         clip.update(out, layout_used=used, layout_note=note, status="done", version=clip.get("version", 0) + 1, error=None,
                     touched_at=time.time())            # made (or made again): the full video's countdown starts from here
         clip.pop("made", None)
+        clip.pop("picked_up", None)
         post = {k: clip.get(k) for k in ("title", "description", "hashtags", "hook", "start", "end", "score")}
         (d / "clips" / f"{clip['id']}.json").write_text(json.dumps(post, indent=1), encoding="utf-8")
         if clip["version"] == 1:
@@ -893,6 +992,8 @@ def _render_one(job, clip, words):
                 except Exception:  # noqa: BLE001
                     traceback.print_exc()
     except Exception as e:  # noqa: BLE001
+        if replaced():
+            return
         clip.update(status="error", error=safe.friendly(e, 400))
         clip.pop("made", None)
         try:                                 # sent to ClipKontrast by itself, for those who turned it on (Settings)
@@ -1155,7 +1256,6 @@ def _wait_for_clips(job, futures, began, workers):
     freezes) used to keep the whole video "in progress", and no other clip could be re-made. Now it is marked as
     failed after CLIP_MINUTES and the video finishes with the clips that did work."""
     left, gave_up = list(futures), []
-    late = "This clip took too long and was stopped. Open it and press Save and re-make to try again."
     shown, total = None, max(1, len(futures))
     while left:
         # the bar keeps moving while the clips are made (a long stream's clips can take a while): from 92% to 99%,
@@ -1178,9 +1278,7 @@ def _wait_for_clips(job, futures, began, workers):
             t = began.get(clip["id"])
             if (t and time.time() - t > CLIP_MINUTES * 60) or (not t and hung >= workers):
                 gave_up.append(f)
-                clip.update(status="error", error=late)
-                creators.log(job["creator"], f"Clip stopped after {CLIP_MINUTES:g} minutes: {clip.get('title') or clip.get('hook') or clip['id']}")
-                save(job)
+                _give_up(job, clip)
                 continue
             still.append((f, clip))
         left = still
@@ -1350,6 +1448,8 @@ def render_workers() -> int:
     ram = getattr(transcribe, "RAM_GB", 0) or 0
     if ram and ram < 8:
         n = 2
+    if ram and ram < 5:       # 3 or 4 GB: two encoders and the models together don't fit ("Error submitting video frame")
+        n = 1
     return n
 
 
@@ -1959,14 +2059,14 @@ def _run_job(job):
     section = tuple(job["section"]) if job.get("section") and job.get("source_path") and Path(job["source_path"]).is_file() else None
     chat_rep = [None]                                   # the stream's chat replay, when there is one (media.ChatReplay)
     if src["type"] == "url":
-        meta = media.info(src["url"])
+        meta = media.again(lambda: media.info(src["url"]))
         if meta["kind"] != "video":
-            raise RuntimeError("That link is a channel or playlist, not a single video. Paste the link of one video.")
+            raise safe.Expected("That link is a channel or playlist, not a single video. Paste the link of one video.")
         if ((o["range_end"] or meta["duration"]) - (o["range_start"] or 0)) > config.MAX_VIDEO_HOURS * 3600:
-            raise RuntimeError(f"That is longer than {config.MAX_VIDEO_HOURS:g} hours. Choose a shorter part of it under Options.")
+            raise safe.Expected(f"That is longer than {config.MAX_VIDEO_HOURS:g} hours. Choose a shorter part of it under Options.")
         if meta["is_live"]:
-            raise RuntimeError("This link is a live stream, so it would never finish downloading. Open the creator, "
-                               "put this link under Setup, and press Start recording instead.")
+            raise safe.Expected("This stream is still live, so it would never finish downloading. Paste its link in Clip a live "
+                                "stream to clip it while it's on, or come back when it has ended.")
         _set(job, title=meta["title"], uploader=meta["uploader"], duration=meta["duration"],
              handle=meta.get("handle", ""), platform=meta.get("platform", ""))
         if o.get("find"):                  # where things happen, by the video's own chapters and description
@@ -2004,14 +2104,13 @@ def _run_job(job):
         pieces, audio_file = False, Path(src["path"])
         info = media.probe(audio_file)
         if info["duration"] > config.MAX_VIDEO_HOURS * 3600:
-            raise RuntimeError(f"That video is longer than {config.MAX_VIDEO_HOURS:g} hours, which is the limit.")
+            raise safe.Expected(f"That video is longer than {config.MAX_VIDEO_HOURS:g} hours, which is the limit.")
         _set(job, source_path=str(audio_file), width=info["width"], height=info["height"], duration=info["duration"])
         if not job.get("thumb") and media.save_thumb(d, video=audio_file):
             _set(job, thumb=True)
     wav = d / "audio.wav"
     media.extract_audio(audio_file, wav)
-    audio = media.load_audio(wav)
-    media.remove(wav)
+    audio = media.map_audio(wav)              # stays on the drive; deleted when this video is done (_worker)
     if src["type"] == "url" and not section:
         if pieces:          # kept while the clips are made: a piece whose sound comes broken gets this sound instead
             job["audio_src"] = str(audio_file)
@@ -2293,6 +2392,8 @@ def _run_job(job):
         save(job)
     mark("transcript")
     job.pop("hearing", None)
+    if 0 < transcribe.RAM_GB < 12:
+        transcribe.let_go()                # everything has been heard: its gigabyte is worth more to the encoders now
     if o.get("exact") and o.get("range_end") and not job["clips"]:
         # An exact moment: one clip of exactly the part chosen, on the clock of the file it's cut from. The AI only
         # writes its big text, title and post (when it's there): it doesn't move the start or the end.
@@ -2455,9 +2556,7 @@ def _worker(quick_only=False):
                         words = json.loads(wf.read_text(encoding="utf-8"))
                     except ValueError:
                         words = []
-                if clip.get("layout") in render.FACECAM_LAYOUTS and not clip.get("camera"):
-                    _use_camera(job, clip)    # re-made with a facecam layout: how the camera shows in this clip
-                render_one(job, clip, words)
+                _one_clip(job, clip, words)
         except Stopped:
             _stopped(job)
         except Exception as e:  # noqa: BLE001
@@ -2470,6 +2569,8 @@ def _worker(quick_only=False):
             job["error_where"] = " < ".join(f"{Path(f.filename).name}:{f.lineno} {f.name}" for f in reversed(frames))[:400]
             try:                             # sent to ClipKontrast by itself, for those who turned it on (Settings)
                 from . import autoreport
+                if isinstance(e, safe.Expected):
+                    raise LookupError              # nothing broke: nothing to send
                 autoreport.report(job.get("user"), "a video failed" if kind == "job" else "a clip failed", safe.friendly(e, 300),
                                   job["error_where"])
             except Exception:  # noqa: BLE001
@@ -2488,6 +2589,7 @@ def _worker(quick_only=False):
         finally:
             ctx._uid.reset(token)
             if kind == "job":
+                _drop_sound(job)
                 if job.get("audio_src"):        # a long video's whole sound, kept only while its clips were made
                     media.remove(job.pop("audio_src"))
                 if _making.get(job["id"]) == threading.get_ident():
@@ -2496,6 +2598,15 @@ def _worker(quick_only=False):
                     _freed.discard(job["id"])   # stopped anyway: its place was already given back
                 else:
                     _q.done()
+
+
+def _drop_sound(job):
+    """The video's sound, read from the drive while it was worked on (media.map_audio): deleted once nobody reads it."""
+    f = Path(job["dir"]) / "audio.wav"
+    if f.exists() and not media.remove(f):
+        import gc
+        gc.collect()                         # Windows keeps a file that's still being read: let go of what's left first
+        media.remove(f)
 
 
 def _pick_up_after_restart():
@@ -2571,7 +2682,7 @@ def gone_at(job, days=None):
 
 def _audio_window(src: Path, a: float, b: float) -> np.ndarray:
     """The sound of src from a to b seconds (16 kHz mono), decoded exactly from a."""
-    wav = Path(tempfile.mkdtemp(prefix="pkw")) / "w.wav"
+    wav = media.workdir("pkw") / "w.wav"
     try:
         media.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{max(0.0, a):.3f}", "-t", f"{max(0.5, b - a):.3f}", "-i", str(src),
                    "-vn", "-ac", "1", "-ar", "16000", "-af", "aresample=async=1:first_pts=0", "-c:a", "pcm_s16le", str(wav)],
@@ -2675,9 +2786,26 @@ def _expire_loop():
         time.sleep(EXPIRE_EVERY)
 
 
+def _open_up_clips():
+    """Windows: clips and covers an older version left locked (media.workdir says why) are opened up again."""
+    if os.name != "nt":
+        return
+    for j in all_jobs():
+        d = Path(j["dir"]) / "clips"
+        try:
+            for f in list(d.glob("*.jpg"))[:3] + list(d.glob("*.mp4"))[:3]:
+                with open(f, "rb"):
+                    pass
+        except PermissionError:
+            media.open_up(d)
+        except OSError:
+            pass
+
+
 def start():
     load.start()
     load_all()
+    threading.Thread(target=_open_up_clips, daemon=True).start()
     _pick_up_after_restart()
     for _ in range(max(1, config.JOB_WORKERS)):
         threading.Thread(target=_worker, daemon=True).start()

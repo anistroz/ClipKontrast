@@ -4,12 +4,17 @@ import re
 _PATH = re.compile(r"(?:[A-Za-z]:)?[\\/][^\s'\"]*[\\/][^\s'\"]+")
 
 
+class Expected(RuntimeError):
+    """Something the person can act on and nothing is broken (a channel link where a video's was needed, a stream that is
+    still live): said as it is, and never sent by itself as a problem report."""
+
+
 def friendly(e, limit=600) -> str:
     """An error message for the user: trimmed, with any server file paths removed. A missing ffmpeg, which Windows
     reports only as "the system cannot find the file specified", is said in plain words with what to do."""
     from . import tools
     text = str(e)
-    if isinstance(e, MemoryError) or re.search(r"allocate memory|bad_alloc|out of memory|MemoryError|Unable to allocate", text, re.I):
+    if isinstance(e, MemoryError) or re.search(r"allocate memory|bad.?alloc|out of memory|MemoryError|Unable to allocate", text, re.I):
         return ("Your computer ran out of memory while working on this video. Close other programs (browser tabs, "
                 "games), then try again. ClipKontrast needs about 4 GB of free memory; a long stream needs more.")
     if re.search(r"No space left on device|Errno 28|WinError 112|There is not enough space on the disk", text, re.I):
@@ -19,7 +24,7 @@ def friendly(e, limit=600) -> str:
         return ("Windows blocked one of ClipKontrast's files (Smart App Control, which stops apps that aren't signed "
                 "yet). Open Windows Security, App & browser control, Smart App Control settings, and turn it off; or add "
                 "ClipKontrast's folder to the exclusions of your antivirus. Then restart ClipKontrast and try again.")
-    if re.search(r"WinError (5|32)\b|Access is denied|being used by another process", text, re.I):
+    if re.search(r"WinError (5|32)\b|Errno 13\b|Access is denied|Permission denied|being used by another process", text, re.I):
         return ("Another program was holding one of ClipKontrast's files (usually an antivirus scanning it). Try again; "
                 "if it keeps happening, add ClipKontrast's folders to your antivirus's exclusions: the app's own "
                 "folder and the folder your videos and clips are kept in (Settings, Storage).")

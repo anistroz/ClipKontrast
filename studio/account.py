@@ -7,7 +7,7 @@ import time
 import zipfile
 from pathlib import Path
 
-from . import auth, config, creators, ctx, db, jobs, live, usage
+from . import auth, config, creators, ctx, db, jobs, live, media, usage
 
 
 class Busy(Exception):
@@ -41,10 +41,10 @@ def delete_clip(jid: str, cid: str) -> bool:
     d = Path(job["dir"])
     for name in (clip.get("file"), clip.get("cover")):
         if name:
-            (d / "clips" / Path(str(name)).name).unlink(missing_ok=True)
+            media.remove(d / "clips" / Path(str(name)).name)      # one that's held (playing on the page) never stops the deletion
     for stem in {cid, Path(str(clip.get("file") or cid)).stem}:     # the captions and the notes kept beside the clip
         for ext in ("ass", "json"):
-            (d / "clips" / f"{stem}.{ext}").unlink(missing_ok=True)
+            media.remove(d / "clips" / f"{stem}.{ext}")
     src = clip.get("src")
     if src:                                        # the piece of video fetched or recorded just for this clip
         p = Path(src)
@@ -53,7 +53,7 @@ def delete_clip(jid: str, cid: str) -> bool:
         except OSError:
             mine = False
         if mine:                                   # never the whole video's own file
-            p.unlink(missing_ok=True)
+            media.remove(p)
     ctx.bump()
     return True
 

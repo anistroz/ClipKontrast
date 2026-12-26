@@ -11,6 +11,7 @@ import re
 import shutil
 import threading
 import time
+from html import escape as html_escape
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
@@ -2528,15 +2529,31 @@ def remove_account(aid: str):
 # ---------------------------------------------------------------- connecting YouTube, Instagram and TikTok
 # Connect sends the browser to the platform's own sign-in page; the platform sends it back here, and the person lands
 # on Settings, Connected apps, with the account added (or a message saying what went wrong).
+_FROM_WINDOW: dict = {}          # who -> when they pressed Connect in the app's own window
+
+
 def _back(**q):
     from urllib.parse import urlencode as _ue
+    if time.time() - _FROM_WINDOW.pop(ctx.uid(), 0) < 1800:
+        # The sign-in was done in the ordinary browser (see connect_start): the app is still open in its own window
+        ok = q.get("connected")
+        title = f"{accounts.PLATFORM_NAMES.get(ok, 'Your account')} is connected" if ok else "That didn't connect"
+        text = f"{q.get('name') or 'Your channel'} is ready to post to. You can close this tab and go back to ClipKontrast." if ok \
+            else f"{q.get('connect_error') or ''} You can close this tab, go back to ClipKontrast and try again."
+        return HTMLResponse(f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ClipKontrast</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#F1F2EC;color:#14160F;font:17px/1.5 system-ui,sans-serif"><main style="max-width:420px;padding:24px;text-align:center">
+<img src="/brand/logo.svg" alt="ClipKontrast" height="30"><h1 style="font-size:28px;letter-spacing:-.03em;margin:26px 0 8px">{html_escape(title)}</h1><p style="margin:0;color:#55584C">{html_escape(text)}</p></main></body></html>""")
     return RedirectResponse("/app/settings/apps?" + _ue(q), 303)
 
 
 @app.get("/oauth/{platform}/start")
-def connect_start(platform: str):
+def connect_start(platform: str, window: int = 0):
+    """`window`: pressed in the app's own window on Windows, which opens this in the ordinary browser. Google refuses to
+    sign anyone in inside an app's window ("This browser or app may not be secure"), so nobody could connect there."""
     if platform not in accounts.PLATFORM_NAMES:
         raise HTTPException(404)
+    if window:
+        _FROM_WINDOW[ctx.uid()] = time.time()
     if not pro.has("autopost"):
         return _back(connect_error="Connecting YouTube, Instagram and TikTok accounts is part of ClipKontrast Pro.")
     try:

@@ -40,7 +40,7 @@ $env:CK_GET_REEL = "1"       # the reel maker's OpenCV is fetched the way the ap
 $env:PYTHONUTF8 = "1"        # as the launcher sets it: Hindi in printed text doesn't break on a Windows console
 Push-Location $Root
 foreach ($t in @("tests\test_layouts_styles.py", "tests\test_downloads.py", "tests\test_selfupdate.py", "tests\test_languages.py",
-                 "tests\test_reels.py", "tests\test_reel_engine.py")) {
+                 "tests\test_reels.py", "tests\test_reel_engine.py", "tests\test_reports_dec26.py")) {
     $tp = Start-Process $Py -ArgumentList $t -NoNewWindow -PassThru
     $null = $tp.Handle
     if (-not $tp.WaitForExit(300000)) { $tp.Kill(); throw "FAILED: $t took more than 5 minutes" }
