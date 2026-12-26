@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 TMP = Path(tempfile.mkdtemp(prefix="ck-dec26-"))
 os.environ.update(CLIPKONTRAST_DATA=str(TMP / "data"), CLIPKONTRAST_FETCH_MODEL="0", CLIPKONTRAST_WHISPER="0", CLIPKONTRAST_UPDATE_CHECK="0",
                   CLIPKONTRAST_ACCOUNTS="0", CLIPKONTRAST_EARN_ONLY="0", DATABASE_URL="", CLIPKONTRAST_AUTO_RELOAD="0")
+sys.stdout.reconfigure(line_buffering=True)                     # it ends with os._exit, which doesn't write out what is waiting
 import numpy as np  # noqa: E402
 import soundfile as sf  # noqa: E402
 
