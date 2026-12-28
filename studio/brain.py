@@ -75,7 +75,8 @@ Rules:
 - highlight_words: 3 to 6 single words spoken in the clip that carry the punch.
 - Write hook, title, description, hashtags and highlight_words in English. If the video is in Hindi or Urdu,
   you may write them the way people type Hindi and Urdu in Roman letters (Hinglish: "yaar ye kya hai"), never
-  in Devanagari or Urdu script. For any other language, write them in English.
+  in Devanagari or Urdu script; English words they mix in (ability, focus, plane, game terms) keep their real English
+  spelling, never spelled as they sound (ebiliti, phokas, plen). For any other language, write them in English.
 - category: one of funny, fail, clutch, rage, shock, take, story, other.
 - reason: one short sentence on why it works.
 
@@ -156,8 +157,16 @@ def _tidy(c, s, e, game=None):
     }
 
 
-def _same_word(old, new):
-    """A caption fix may respell a word or turn it into digits. It may not swap in different words."""
+# Said to the AI in the same words wherever it writes Hinglish (from PeakCut upstream, MIT)
+MIXED_ENGLISH = ("English words they mix in (ability, focus, plane, game terms) keep their real English spelling, never "
+                 "spelled as they sound (ebiliti, phokas, plen)")
+
+
+def _same_word(old, new, mixed=False):
+    """A caption fix may respell a word or turn it into digits. It may not swap in different words. mixed: Hindi or
+    Urdu talk, where an English word written as it sounds ("phokas") may take its real spelling ("focus")."""
+    if mixed and _sounds_same(old, new):
+        return True
     a, b = re.sub(r"[^a-z0-9]", "", old.lower()), re.sub(r"[^a-z0-9]", "", new.lower())
     return (not b) or (any(ch.isdigit() for ch in b) and len(new) <= 12) or difflib.SequenceMatcher(None, a, b).ratio() >= 0.45
 
@@ -178,6 +187,9 @@ def _sounds_same(hindi_spelling: str, new: str) -> bool:
     a, b = _skeleton(hindi_spelling), _skeleton(new)
     if not a or not b:
         return False
+    if len(a) == 1:               # "nahi" and "no" share their one consonant, and are not the same word
+        x, y = re.sub(r"[^a-z]", "", hindi_spelling.lower()), re.sub(r"[^a-z]", "", new.lower())
+        return a == b and difflib.SequenceMatcher(None, x, y).ratio() >= 0.5
     return a == b or (min(len(a), len(b)) >= 3 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.8)
 
 
@@ -1209,7 +1221,8 @@ def _fix_caption_words(words: list, title: str = "", lang: str = "") -> list:
                 "'चूना' -> 'choona', 'जो' -> 'jo', 'उसको' -> 'usko', 'یار' -> 'yaar', 'کیا' -> 'kya'. Never translate it into "
                 "English and never leave Devanagari or Urdu script. People in these videos mix in English words, and the "
                 "speech model writes those in Devanagari too: an English word written that way goes back to its normal "
-                "English spelling ('लाइफ' -> 'life', 'गेम' -> 'game', 'मैकेनिक' -> 'mechanic', 'सीरियसली' -> 'seriously'). ") if hindi else ""
+                "English spelling ('लाइफ' -> 'life', 'गेम' -> 'game', 'मैकेनिक' -> 'mechanic', 'सीरियसली' -> 'seriously'). "
+                + MIXED_ENGLISH + ". ") if hindi else ""
     numbered = "\n".join(f"{i}: {_safe(w['w'], 60)}" for i, w in enumerate(words))
     prompt = (
         "These are the words of a short video clip's captions, one per line with its number, written by a speech "
@@ -1240,7 +1253,7 @@ def _fix_caption_words(words: list, title: str = "", lang: str = "") -> list:
             if roman.has_hindi(w["w"]) and len(new.split()) <= 2 and not (_same_word(spelled, new)
                                                                           or _sounds_same(spelled, new)):
                 new = w["w"]
-        elif len(new) > max(24, len(w["w"]) * 4) or not _same_word(w["w"], new):   # a rewrite, not a fix: keep what was said
+        elif len(new) > max(24, len(w["w"]) * 4) or not _same_word(w["w"], new, bool(hindi)):   # a rewrite, not a fix: keep what was said
             new = w["w"]
         if new:
             fixed.append(dict(w, w=new))
@@ -1380,7 +1393,8 @@ long. The moment that was picked runs from about {a:.1f}s to {b:.1f}s in this au
    Never invent words you can't hear.
 3. Language. English is written as English. Hindi and Urdu are written in Roman letters the way people type them in
    chats (Hinglish): the same words that were said, never translated, never in Devanagari or Urdu script; English
-   words they mix in stay English. Any other language: translate it into English.
+   words they mix in keep their real English spelling, never spelled as they sound (ebiliti, phokas, plen). Any other
+   language: translate it into English.
 4. Timing. Split the words into short phrases of 1 to 4 words, in order, each with the second it starts and the
    second it ends in this audio, as exactly as you can hear it, to a tenth of a second. Phrases never overlap.
 5. Heading. hook: the big text on the video for this exact cut, in the same language as the captions: one complete

@@ -201,8 +201,21 @@ def list_models(provider_id=None, address=None, with_key=None) -> list:
         found = [m.get("name", "").split("/")[-1] for m in data.get("models", [])
                  if "generateContent" in (m.get("supportedGenerationMethods") or [])]
     else:
-        found = [m.get("id", "") for m in data.get("data", []) if isinstance(m, dict)]
-    return sorted({m for m in found if m})[:400]
+        found = [m.get("id", "") for m in data.get("data", []) if isinstance(m, dict) and _chats(m)]
+    return sorted({m for m in found if m and not _NOT_TEXT.search(m)})[:400]
+
+
+# Models a service lists that can't write the text ClipKontrast asks for (speech, pictures, video, embeddings, safety
+# checks...). Picked from the list by mistake, every video then failed on them. (From PeakCut upstream, MIT.)
+_NOT_TEXT = re.compile(r"whisper|tts|transcribe|speech|audio|realtime|dall-e|image|imagen|veo-|sora|lyria|banana|robotics|embed|"
+                       r"moderation|guard|rerank|babbage|davinci|-search|computer-use|aqa|detector|classifier|retriev|calibration", re.I)
+
+
+def _chats(m: dict) -> bool:
+    """Some services say which ways each model can be asked: only the ones that can chat are offered."""
+    ends = m.get("supported_endpoints")
+    ends = [ends] if isinstance(ends, str) else ends
+    return any("chat" in str(e).lower() for e in ends) if isinstance(ends, list) and ends else True
 
 
 TEST_PROMPT = 'Answer with a JSON array that holds the single string "ok".'
@@ -570,11 +583,12 @@ def _gemini(model, prompt, schema, timeout=None, audio=None, temperature=None, i
             "generationConfig": {"temperature": temp, "responseMimeType": "application/json", "responseSchema": schema}}
     r = httpx.post(f"{base_url()}/{model}:generateContent", json=body, headers={"x-goog-api-key": key()}, timeout=timeout or 120)
     plain = False
-    if r.status_code == 400 and re.search(r"JSON mode is not enabled|response_?mime_?type|response_?schema", r.text, re.I):
+    if r.status_code in (400, 422) and re.search(r"JSON mode|json_mode|application/json|controlled generation|schema|response_?mime_?type|temperature", r.text, re.I) \
+            and not re.search(r"api[ _]key", r.text, re.I):
         # A model that won't answer in JSON mode (some Gemma and experimental ones): asked again plainly, with the
         # answer's shape said in words, and the JSON found in what it writes.
         body = {"contents": [{"role": "user", "parts": sound + [{"text": _wrapped(prompt, schema)}]}],
-                "generationConfig": {"temperature": temp}}
+                "generationConfig": {} if "temperature" in r.text.lower() else {"temperature": temp}}
         r = httpx.post(f"{base_url()}/{model}:generateContent", json=body, headers={"x-goog-api-key": key()}, timeout=timeout or 120)
         plain = True
     if r.status_code != 200:

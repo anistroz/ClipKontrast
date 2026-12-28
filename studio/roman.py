@@ -42,7 +42,42 @@ _ENGLISH = {"लाइफ": "life", "गेम": "game", "गेमिंग": "
             "लिटरली": "literally", "ओके.": "ok.", "यस": "yes", "नो": "no", "सर": "sir", "मैडम": "madam", "बॉस": "boss",
             "स्कैम": "scam", "हैक": "hack", "रेस": "race", "बाइक": "bike", "हाउस": "house", "रूम": "room", "डोर": "door",
             "फोन": "phone", "मैसेज": "message", "लाइव": "live", "वॉट": "what", "रेडी": "ready", "डन": "done",
-            "चांस": "chance", "प्रॉब्लम": "problem", "टाइम": "time", "पार्टी": "party", "मूवी": "movie", "सीन": "scene"}
+            "चांस": "chance", "प्रॉब्लम": "problem", "टाइम": "time", "पार्टी": "party", "मूवी": "movie", "सीन": "scene",
+            "फोकस": "focus", "एबिलिटी": "ability", "मोड": "mode", "प्लेन": "plane", "बोट": "boat", "बिजनेस": "business", "बिज़नेस": "business",
+            "मार्केट": "market", "मार्केटिंग": "marketing", "कंटेंट": "content", "कॉन्टेंट": "content", "क्रिएटर": "creator", "क्रिएटर्स": "creators",
+            "क्रिएट": "create", "वायरल": "viral", "रील": "reel", "रील्स": "reels", "शॉर्ट्स": "shorts", "इंस्टाग्राम": "Instagram",
+            "यूट्यूब": "YouTube", "यूट्यूबर": "YouTuber", "फेसबुक": "Facebook", "व्हाट्सएप": "WhatsApp", "वॉट्सएप": "WhatsApp", "गूगल": "Google",
+            "इंटरनेट": "internet", "ऑनलाइन": "online", "ऑफलाइन": "offline", "वेबसाइट": "website", "ऐप": "app", "एप": "app", "अपडेट": "update",
+            "डाउनलोड": "download", "अपलोड": "upload", "लिंक": "link", "अकाउंट": "account", "पासवर्ड": "password", "कंप्यूटर": "computer",
+            "लैपटॉप": "laptop", "मोबाइल": "mobile", "स्क्रीन": "screen", "कैमरा": "camera", "माइक": "mic", "म्यूजिक": "music", "ऑडियो": "audio",
+            "एडिट": "edit", "एडिटिंग": "editing", "एडिटर": "editor", "स्टाइल": "style", "डिजाइन": "design", "कस्टमर": "customer",
+            "कस्टमर्स": "customers", "क्लाइंट": "client", "क्लाइंट्स": "clients", "कंपनी": "company", "ब्रांड": "brand", "प्रोडक्ट": "product",
+            "प्रोडक्ट्स": "products", "सर्विस": "service", "सेल्स": "sales", "प्रॉफिट": "profit", "इनकम": "income", "सैलरी": "salary",
+            "इन्वेस्ट": "invest", "इन्वेस्टमेंट": "investment", "बैंक": "bank", "लोन": "loan", "टैक्स": "tax", "बजट": "budget", "प्राइस": "price",
+            "डिस्काउंट": "discount", "फ्री": "free", "ऑफर": "offer", "डील": "deal", "जॉब": "job", "ऑफिस": "office", "मैनेजर": "manager",
+            "मीटिंग": "meeting", "प्रोजेक्ट": "project", "प्लान": "plan", "प्लानिंग": "planning", "टारगेट": "target", "गोल्स": "goals",
+            "सक्सेस": "success", "सक्सेसफुल": "successful", "फेलियर": "failure", "फेल": "fail", "रिस्क": "risk", "ग्रोथ": "growth", "स्किल": "skill",
+            "स्किल्स": "skills", "नॉलेज": "knowledge", "एक्सपीरियंस": "experience", "कॉन्फिडेंस": "confidence", "मोटिवेशन": "motivation",
+            "डिसिप्लिन": "discipline", "कंसिस्टेंसी": "consistency", "हैबिट": "habit", "हैबिट्स": "habits", "माइंडसेट": "mindset",
+            "स्ट्रेस": "stress", "एनर्जी": "energy", "हेल्थ": "health", "जिम": "gym", "फिटनेस": "fitness", "डाइट": "diet", "डॉक्टर": "doctor",
+            "हॉस्पिटल": "hospital", "स्कूल": "school", "कॉलेज": "college", "टीचर": "teacher", "स्टूडेंट": "student", "स्टूडेंट्स": "students",
+            "क्लास": "class", "एग्जाम": "exam", "रिजल्ट": "result", "रिजल्ट्स": "results", "सिस्टम": "system", "प्रोसेस": "process",
+            "स्ट्रेटजी": "strategy", "आइडिया": "idea", "आइडियाज": "ideas", "सॉल्यूशन": "solution", "प्रॉब्लम्स": "problems", "क्वेश्चन": "question",
+            "आंसर": "answer", "रीजन": "reason", "एग्जांपल": "example", "पॉइंट": "point", "स्टेप": "step", "स्टेप्स": "steps", "स्टार्ट": "start",
+            "कंट्रोल": "control", "चेंज": "change", "चैलेंज": "challenge", "चॉइस": "choice", "डिसीजन": "decision", "रूल": "rule", "रूल्स": "rules",
+            "सीक्रेट": "secret", "मिस्टेक": "mistake", "वीक": "week", "मंथ": "month", "मिनट": "minute", "मिनट्स": "minutes", "सेकंड": "second",
+            "डेली": "daily", "फ्यूचर": "future", "रिलेशनशिप": "relationship", "पार्टनर": "partner", "ब्रेकअप": "breakup", "इमोशन": "emotion",
+            "इमोशनल": "emotional", "हैप्पी": "happy", "परफेक्ट": "perfect", "इंपॉर्टेंट": "important", "सिंपल": "simple", "इजी": "easy",
+            "हार्ड": "hard", "नॉर्मल": "normal", "स्पेशल": "special", "पर्सनल": "personal", "पब्लिक": "public", "एक्सपर्ट": "expert",
+            "लीडर": "leader", "हीरो": "hero", "विलेन": "villain", "स्टोरी": "story", "एक्टर": "actor", "गेमर": "gamer", "गेमप्ले": "gameplay",
+            "मैप": "map", "वेपन": "weapon", "हेलिकॉप्टर": "helicopter", "ट्रक": "truck", "स्पीड": "speed", "एक्सीडेंट": "accident", "बॉम्ब": "bomb",
+            "शूट": "shoot", "हेडशॉट": "headshot", "स्नाइपर": "sniper", "डिस्कॉर्ड": "Discord", "डोनेशन": "donation", "सब्सक्राइबर": "subscriber",
+            "सब्सक्राइबर्स": "subscribers", "फॉलो": "follow", "फॉलोअर्स": "followers", "व्यूज": "views", "व्यूअर्स": "viewers", "लिमिट": "limit",
+            "ट्राई": "try", "टेस्ट": "test", "चेक": "check", "हेल्प": "help", "सपोर्ट": "support", "थैंक्स": "thanks", "वेलकम": "welcome",
+            "ब्रेक": "break", "लास्ट": "last", "फर्स्ट": "first", "नेक्स्ट": "next", "न्यू": "new", "ओल्ड": "old", "बेस्ट": "best", "टॉप": "top",
+            "नंबर": "number", "मिलियन": "million", "डॉलर": "dollar", "परसेंट": "percent", "इंडिया": "India", "इंग्लिश": "English", "होटल": "hotel",
+            "रेस्टोरेंट": "restaurant", "ट्रैवल": "travel", "फ्लाइट": "flight", "टिकट": "ticket", "शॉपिंग": "shopping", "गिफ्ट": "gift",
+            "सरप्राइज": "surprise"}
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 OTHER_SCRIPT = re.compile(r"[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")   # Urdu / Arabic letters
 
@@ -106,8 +141,9 @@ def _korean(run: str) -> str:
 def _word(w: str) -> str:
     if w in _WORDS:
         return _WORDS[w]
-    if w in _ENGLISH:
-        return _ENGLISH[w]
+    plain = w.replace("\u093c", "")              # फ़ोकस and फोकस, प्लीज़ and प्लीज: with or without the dot below
+    if w in _ENGLISH or plain in _ENGLISH:
+        return _ENGLISH.get(w) or _ENGLISH[plain]
     # One unit per letter: [roman consonant or vowel, its vowel or None (None = a consonant with no vowel), is_cons]
     units, i = [], 0
     while i < len(w):

@@ -385,6 +385,17 @@ with patch.object(ai.httpx, "post", fake_post):
     out, _s, _w = ai._gemini("gemma-3", "hi", {"type": "ARRAY", "items": {"type": "STRING"}})
 check("a model that won't answer in JSON mode: asked again plainly, and its JSON found", (out, len(posts)), (["ok"], 2))
 
+class Listed:
+    status_code, text = 200, ""
+
+    def json(self):
+        return {"data": [{"id": "gpt-4o-mini"}, {"id": "whisper-large"}, {"id": "text-embedding-3"}, {"id": "nv-chat", "supported_endpoints": ["/v1/chat/completions"]},
+                         {"id": "nv-decide", "supported_endpoints": ["/v1/decide"]}]}
+
+
+with patch.object(ai.httpx, "get", lambda *a, **k: Listed()):
+    check("Find models offers only models that can write an answer", ai.list_models("openai", with_key="k"), ["gpt-4o-mini", "nv-chat"])
+
 # ---- campaigns and updates
 check("a campaign tag is found however it's written",
       (earn.tag_in("GTA 6 Launch × Mizo Plays", "my clip #gta6launchxmizoplays"), earn.tag_in("#GTA6Launch", "GTA 6 launch!"),

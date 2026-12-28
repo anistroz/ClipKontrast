@@ -85,6 +85,20 @@ brain.ask_ai = by_purpose
 answers["now"] = ["Hello", "there", "friend."]
 check("English stays English", text(brain.english_captions(ws("hello there friend"), "en", "")) == "Hello there friend.")
 
+
+# ---- English words said in Hindi talk keep their English spelling, with the AI and without it (from PeakCut upstream, MIT)
+brain.ask_ai = no_ai
+check("without the AI: focus, not phokas", text(brain.fix_caption_words(ws("भाई फ़ोकस और डिसिप्लिन से बिज़नेस ग्रोथ होती है"), "", "hi"))
+      == "bhai focus aur discipline se business growth hoti hai")
+brain.ask_ai = by_purpose
+answers["now"] = ["Guys", "wait", "ek", "focus", "ability", "plane"]
+heard = ws("Guys vet ek phokas ebiliti plen")
+check("with the AI: a word written as it sounds takes its real spelling", text(brain.fix_caption_words(heard, "", "hi")) == "Guys wait ek focus ability plane", text(brain.fix_caption_words(heard, "", "hi")))
+answers["now"] = ["Guys", "wait", "one", "attention", "skill", "aircraft"]
+check("...but never another word", text(brain.fix_caption_words(heard, "", "hi")).split()[2:] == ["ek", "phokas", "ebiliti", "plen"], text(brain.fix_caption_words(heard, "", "hi")))
+answers["now"] = ["lime", "no", "new", "friend"]
+check("...and Hindi words aren't translated", text(brain.fix_caption_words(ws("चूना नहीं नया दोस्त"), "", "hi")).split()[1:] == ["nahi", "naya", "dost"], text(brain.fix_caption_words(ws("चूना नहीं नया दोस्त"), "", "hi")))
+
 print("ALL PASSED" if not fails else f"{len(fails)} failed")
 import shutil; shutil.rmtree(os.environ["CLIPKONTRAST_DATA"], ignore_errors=True)
 sys.exit(1 if fails else 0)
