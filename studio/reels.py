@@ -586,41 +586,47 @@ def _words(r, d: Path, secs: float, quiet=False) -> list:
     def live_words(ws):                                  # each line as soon as it is heard
         lv["get"] = None
         lv["heard"] = sorted(lv["heard"] + roman.words([dict(w) for w in ws]), key=lambda w: w["s"])
-    lang = r.get("lang") or "auto"
+    def over():
+        lv["heard"] = []
+    words, r["lang"] = hear(audio, r.get("lang") or "auto", (r.get("asked") or "auto") == "auto", note, live_words, over)
+    lv["heard"], lv["get"] = _tidy(roman.words(words), secs), None
+    _on(r, "hear", True)
+    return lv["heard"]
+
+
+def hear(audio, lang="auto", unsure=True, note=lambda t: None, on_words=None, over=lambda: None) -> tuple:
+    """(the words said, the language they were heard in), for one person talking. `unsure`: nobody said which language it is, so
+    a result with hardly any words in it is heard again as Hindi. `over`: called when what was heard so far is thrown away."""
     if lang == "auto":
         try:
             got = whisper.detect(audio, note=note) if whisper.ENABLED else None
         except Exception:  # noqa: BLE001 - it can't tell: English, as for every other video
             got = None
-        lv["get"] = None
         lang = got[0] if got else "en"
         lang = "hi" if lang == "ur" else lang
-    r["lang"] = lang
     if lang.startswith("en"):
-        words = transcribe.transcribe(audio, on_words=live_words)
-        if (r.get("asked") or "auto") == "auto" and _share_heard(audio, words) < .45 and whisper.hinglish_ready():
+        words = transcribe.transcribe(audio, on_words=on_words)
+        if unsure and _share_heard(audio, words) < .45 and whisper.hinglish_ready():
             # most of the talking came out as nothing: the English model is hearing another language, most likely Hindi
-            lv["heard"] = []
+            over()
             try:
-                hl = whisper.hinglish(audio, on_words=live_words)
+                hl = whisper.hinglish(audio, on_words=on_words)
             except Exception:  # noqa: BLE001 - what the English model heard is used
                 hl = []
             if _share_heard(audio, hl) > _share_heard(audio, words) + .2:
-                words, r["lang"] = hl, "hi"
-    else:
-        words = []
-        if lang == "hi" and whisper.hinglish_ready():
-            try:
-                words = whisper.hinglish(audio, on_words=live_words)
-            except Exception:  # noqa: BLE001 - the other Hindi model writes it
-                words = []
-                lv["heard"] = []
-        words = words or whisper.transcribe(audio, lang, note=note, on_words=live_words)
-        if lang == "hi":
-            whisper.fetch_hinglish_soon()                # next time it's written better
-    lv["heard"], lv["get"] = _tidy(roman.words(words), secs), None
-    _on(r, "hear", True)
-    return lv["heard"]
+                words, lang = hl, "hi"
+        return words, lang
+    words = []
+    if lang == "hi" and whisper.hinglish_ready():
+        try:
+            words = whisper.hinglish(audio, on_words=on_words)
+        except Exception:  # noqa: BLE001 - the other Hindi model writes it
+            words = []
+            over()
+    words = words or whisper.transcribe(audio, lang, note=note, on_words=on_words)
+    if lang == "hi":
+        whisper.fetch_hinglish_soon()                    # next time it's written better
+    return words, lang
 
 
 def _share_heard(audio, words) -> float:

@@ -26,7 +26,7 @@ from starlette.routing import Match
 
 from . import admin as admins
 from . import account, billing, geo, license, load, plans, pro, rising
-from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, earn, jobs, levels, library, live, media, moments, posting, stories,
+from . import (accounts, ai, alerts, auth, brain, config, creators, ctx, db, earn, jobs, levels, library, live, media, moments, posting, stories, take,
                profiles, reels, render, safe, transcribe, usage, whisper)
 
 from . import tools as _tools  # noqa: E402
@@ -261,9 +261,11 @@ class Gate:
                           (b"cross-origin-resource-policy", b"same-origin"),
                           (b"permissions-policy", b"camera=(self), microphone=(self), geolocation=()")]
                 else:
+                    # the app asks for the camera when someone presses Record in Add your take; no other page may
+                    own = b"(self)" if path == "/app" or path.startswith("/app/") else b"()"
                     h += [(b"x-content-type-options", b"nosniff"), (b"x-frame-options", b"DENY"),
                           (b"referrer-policy", b"strict-origin-when-cross-origin"), (b"content-security-policy", CSP.encode()),
-                          (b"permissions-policy", b"camera=(), microphone=(), geolocation=()")]
+                          (b"permissions-policy", b"camera=" + own + b", microphone=" + own + b", geolocation=()")]
                 if config.HTTPS:
                     h.append((b"strict-transport-security", b"max-age=31536000; includeSubDomains"))
                 if path.startswith("/api/"):
@@ -1277,7 +1279,8 @@ def upload_start(body: dict = Body(...)):
     _throttle("upstart:" + ctx.uid(), 30, 600)
     name = re.sub(r"[^\w.\- ]", "_", Path(str(body.get("name") or "video.mp4")).name)[:120]
     ext = Path(name).suffix.lower()
-    if ext not in VIDEO_TYPES:
+    what = body.get("for") if body.get("for") in ("reel", "look", "take") else ""
+    if ext not in VIDEO_TYPES and not (what == "take" and ext in take.SOUNDS):
         raise HTTPException(400, "Upload a video file (mp4, mov, mkv or webm).")
     size = body.get("size")
     if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
@@ -1286,6 +1289,7 @@ def upload_start(body: dict = Body(...)):
         raise HTTPException(413, f"That file is too big. The limit is {config.MAX_UPLOAD_MB} MB.")
     if _disk.get(ctx.uid(), (0, 0))[1] + size > config.MAX_USER_GB * 1e9:
         raise HTTPException(507, "There isn't room for this file in your storage. Delete some older videos to make room.")
+    own = _take_for(body) if what == "take" else {}
     creator = str(body.get("creator") or "")
     if creator and not creators.get(creator):
         raise HTTPException(404, "No such creator")
@@ -1308,7 +1312,7 @@ def upload_start(body: dict = Body(...)):
     d = _up_root() / f"up-{upid}"
     d.mkdir()
     meta = {"user": ctx.uid(), "name": name, "ext": ext, "size": size, "part": part, "parts": -(-size // part),
-            "options": opts, "creator": creator, "t": time.time(), "for": body.get("for") if body.get("for") in ("reel", "look") else "",
+            "options": opts, "creator": creator, "t": time.time(), "for": what, "take": own,
             "lang": str(body.get("lang") or "auto")[:8]}
     (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
     return {"id": upid, "part": part, "parts": meta["parts"]}
@@ -1387,7 +1391,12 @@ def _upload_for_reel(meta: dict, d: Path, parts: list) -> dict:
                 with p.open("rb") as src:
                     shutil.copyfileobj(src, out, 4 * 1024 * 1024)
                 p.unlink(missing_ok=True)
-        if meta["for"] == "look":
+        if meta["for"] == "take":
+            own = meta["take"]
+            job, clip = _take_clip(own["job"], own["clip"])
+            take.add(job, clip, own["slot"], whole, own.get("how"), own.get("when"))
+            out = {"take": jobs.public_clip(clip)["take"]}
+        elif meta["for"] == "look":
             f = config.TMP_DIR / f"look-{os.urandom(8).hex()}{meta['ext']}"
             shutil.move(str(whole), f)
             try:
@@ -1397,9 +1406,12 @@ def _upload_for_reel(meta: dict, d: Path, parts: list) -> dict:
                 raise
         else:
             out = {"reel": reels.public(reels.create(whole, Path(meta["name"]).stem, lang=meta.get("lang") or "auto"))}
-    except reels.Problem as e:
+    except (reels.Problem, take.Problem) as e:
         shutil.rmtree(d, ignore_errors=True)
         raise HTTPException(400, str(e))
+    except HTTPException:
+        shutil.rmtree(d, ignore_errors=True)
+        raise
     except OSError:
         shutil.rmtree(d, ignore_errors=True)
         raise HTTPException(507, "There wasn't room to save this file. Delete some older videos and try again.")
@@ -1432,6 +1444,62 @@ def rerender(jid: str, cid: str, body: dict = Body(...)):
         jobs.request_render(jid, cid, body)
     except (ValueError, TypeError) as e:
         raise HTTPException(400, str(e))
+    return jobs.public(job)
+
+
+# ---------------------------------------------------------------- someone's own take on a clip (studio/take.py)
+def _take_clip(jid, cid) -> tuple:
+    job = _job_or_404(str(jid or ""))
+    clip = next((c for c in job["clips"] if c["id"] == cid), None)
+    if not clip:
+        raise HTTPException(404, "No such clip")
+    if job["status"] in ("queued", "running"):
+        raise HTTPException(409, "Its video is still being made. Add your take when it has finished, or press Stop on the video.")
+    if jobs.clip_busy(job, clip):
+        raise HTTPException(409, "This clip is being made right now. Try again when it has finished.")
+    return job, clip
+
+
+def _take_for(body: dict) -> dict:
+    """What a recording is for, checked before the first byte of it is sent."""
+    job, clip = _take_clip(body.get("job"), body.get("clip"))
+    if body.get("slot") not in take.SLOTS:
+        raise HTTPException(400, "Say where your take goes.")
+    if body["size"] > take.MAX_MB * 1024 * 1024:
+        raise HTTPException(413, f"That file is too big for a take. Up to a minute, and up to {take.MAX_MB} MB.")
+    return {"job": job["id"], "clip": clip["id"], "slot": body["slot"], "how": body.get("how") if body.get("how") in take.HOW else None,
+            "when": body.get("when") if body.get("when") in take.WHEN else None}
+
+
+def _take_try(fn, *a, **k):
+    try:
+        return fn(*a, **k)
+    except take.Problem as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/jobs/{jid}/clips/{cid}/take")
+def take_info(jid: str, cid: str):
+    """What the page needs to ask for a take, and to say what is ready before it's posted."""
+    job = _job_or_404(jid)
+    clip = next((c for c in job["clips"] if c["id"] == cid), None)
+    if not clip:
+        raise HTTPException(404, "No such clip")
+    return {"questions": take.questions(job, clip), "last": take.LAST, "plain": take.plain(clip), "max": take.MAX_SEC, **take.credit(job, clip)}
+
+
+@app.post("/api/jobs/{jid}/clips/{cid}/take")
+def take_change(jid: str, cid: str, body: dict = Body(...)):
+    job, clip = _take_clip(jid, cid)
+    _throttle("render:" + ctx.uid(), 20, 600, "That's a lot of re-makes in a short time. Wait a few minutes.")
+    _take_try(take.change, job, clip, body.get("how"), body.get("when"), body.get("last"))
+    return jobs.public(job)
+
+
+@app.delete("/api/jobs/{jid}/clips/{cid}/take")
+def take_off(jid: str, cid: str):
+    job, clip = _take_clip(jid, cid)
+    _take_try(take.remove, job, clip)
     return jobs.public(job)
 
 

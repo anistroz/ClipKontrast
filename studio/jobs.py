@@ -17,7 +17,7 @@ import uuid
 import numpy as np
 from pathlib import Path
 
-from . import brain, config, creators, ctx, edit, facecam, library, sounds, games, load, media, moments, plans, pro, quality, render, roman, safe, transcribe, usage, whisper
+from . import brain, config, creators, ctx, edit, facecam, library, sounds, games, load, media, moments, plans, pro, quality, render, roman, safe, take, transcribe, usage, whisper
 from . import tag as tagmod
 
 class _FairQueue:
@@ -279,12 +279,17 @@ def job_dir(jid) -> Path:
 HIDDEN = ("dir", "user", "source_path", "recover")
 
 
+def public_clip(c) -> dict:
+    """A clip as the browser may see it: no paths, and not the word lists kept with it."""
+    return {k: v for k, v in c.items() if k not in ("src", "fixed_words", "fixed_for", "hl_words", "hl_for", "en_words", "en_for",
+                                                    "hi_words", "hi_for", "heard")}
+
+
 def public(job) -> dict:
     """What the browser may see: no server paths, no owner id."""
     out = {k: v for k, v in job.items() if k not in HIDDEN}
     out["source"] = {k: v for k, v in job["source"].items() if k != "path"}
-    out["clips"] = [{k: v for k, v in c.items() if k not in ("src", "fixed_words", "fixed_for", "hl_words", "hl_for", "en_words",
-                                                              "en_for", "hi_words", "hi_for", "heard")} for c in job["clips"]]
+    out["clips"] = [public_clip(c) for c in job["clips"]]
     ai = job.get("ai") or {}
     out["ai"] = {"tokens": ai.get("tokens", 0), "note": ai.get("note", ""), "used": bool(ai.get("model"))}   # never the model, never raw errors
     if job.get("status") == "queued":
@@ -819,7 +824,7 @@ _active_clips: set = set()        # (video id, clip id) of the clips being made 
 def clip_busy(job, clip) -> bool:
     """Is this clip really being made right now? A clip whose status still says so while nothing is making it (its
     video failed, was stopped or the app was closed mid-way) isn't: it can be deleted or made again."""
-    if (job["id"], clip["id"]) in _active_clips:
+    if (job["id"], clip["id"]) in _active_clips or take.busy(clip):
         return True
     return clip.get("status") in ("queued", "rendering") and job.get("status") in ("queued", "running")
 
@@ -976,6 +981,7 @@ def _render_one(job, clip, words):
                     note = (note + " " if note else "") + mnote
         except Exception:  # noqa: BLE001 - only a warning: never in the way of a clip
             pass
+        had = clip.get("file")                 # with someone's own take on it, maybe: that is put back on below
         clip.update(out, layout_used=used, layout_note=note, status="done", version=clip.get("version", 0) + 1, error=None,
                     touched_at=time.time())            # made (or made again): the full video's countdown starts from here
         clip.pop("made", None)
@@ -991,6 +997,9 @@ def _render_one(job, clip, words):
                     fn(job, clip)
                 except Exception:  # noqa: BLE001
                     traceback.print_exc()
+        if clip.get("take") or clip.get("plain"):
+            save(job)
+            take.again(job, clip, had)
     except Exception as e:  # noqa: BLE001
         if replaced():
             return
@@ -2618,6 +2627,8 @@ def _pick_up_after_restart():
         remake = j.pop("remake", [])
         for cid in remake:
             _q.put(("clip", j["id"], cid))
+        with ctx.as_user(j["user"]):
+            take.pick_up(j)
         if remake and j.get("status") == "done":    # only what changed is written: not every video at every start
             save(j)
 

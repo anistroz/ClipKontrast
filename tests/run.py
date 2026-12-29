@@ -72,6 +72,8 @@ def main() -> int:
                 ("Problems reporting themselves, when turned on", ["tests/test_autoreport.py"]),
                 ("The clip editor: edits, transitions, sounds, looks, text effects, preview", ["tests/test_editor.py"]),
                 ("The clip editor in a browser: edit every way, export", ["tests/test_editor_ui.py", str(ROOT)]),
+                ("Add your take: someone's own recording on a clip, every way, remade, taken off", ["tests/test_take.py"]),
+                ("Add your take in a browser with a pretend camera: record, change, a phone video, a blocked camera", ["tests/test_take_ui.py", str(ROOT)]),
                 ("Reels: the words on screen, edits, exact times, copied looks, and whose reels they are", ["tests/test_reels.py"]),
                 ("Reels: the engine draws every style, a shot and the sound", ["tests/test_reel_engine.py"]),
                 ("Reels in a browser: Create, the swipe, the editor, My reels, Styles", ["tests/test_reels_ui.py", str(ROOT)]),

@@ -118,6 +118,8 @@ def _post(p):
     try:
         if not clip or clip.get("status") != "done":
             raise RuntimeError("The clip no longer exists or is not finished.")
+        if (clip.get("take") or {}).get("state") == "making":       # goes out with it, not without it
+            raise RuntimeError("Your take is still being added to this clip.")
         if not acc:
             raise RuntimeError("That account was disconnected.")
         path = Path(clip["path"]) if clip.get("path") else Path(job["dir"]) / "clips" / clip["file"]

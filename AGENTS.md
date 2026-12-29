@@ -46,6 +46,8 @@ are there, and only then offer to delete the old folder. Never delete anything w
 | `studio/reelexport.py` | A reel's parts for Premiere, DaVinci and Final Cut: timeline XML, SRT, stems, matte |
 | `studio/reellook.py` | What the AI is asked about a finished reel, and how its answer becomes a safe style |
 | `studio/reel/` | The drawing engine: its own programs (`work.py`), the twelve styles, fonts and music. Never imported by the app |
+| `studio/take.py` | Add your take: someone's own recording put on a clip. The clip as it was stays beside it (`clip["plain"]`), and goes back on after a re-make |
+| `web/take.js` | The Add your take window: choose, record, ready to post |
 | `web/reels.js` | Create, the style swipe, the reel editor, My reels, Styles |
 | `studio/media.py` | Downloading (yt-dlp), probing, audio |
 | `studio/auth.py`, `studio/account.py`, `studio/admin.py` | Sign-in, deleting things, the admin dashboard |

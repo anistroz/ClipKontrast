@@ -7,7 +7,7 @@ import time
 import zipfile
 from pathlib import Path
 
-from . import auth, config, creators, ctx, db, jobs, live, media, usage
+from . import auth, config, creators, ctx, db, jobs, live, media, take, usage
 
 
 class Busy(Exception):
@@ -39,12 +39,13 @@ def delete_clip(jid: str, cid: str) -> bool:
     job["clips"] = [c for c in job["clips"] if c["id"] != cid]
     jobs.save(job)
     d = Path(job["dir"])
-    for name in (clip.get("file"), clip.get("cover")):
+    for name in (clip.get("file"), clip.get("cover"), *take.files(clip)):
         if name:
             media.remove(d / "clips" / Path(str(name)).name)      # one that's held (playing on the page) never stops the deletion
     for stem in {cid, Path(str(clip.get("file") or cid)).stem}:     # the captions and the notes kept beside the clip
         for ext in ("ass", "json"):
             media.remove(d / "clips" / f"{stem}.{ext}")
+    shutil.rmtree(take.folder(job, cid), ignore_errors=True)       # what the person recorded for this clip
     src = clip.get("src")
     if src:                                        # the piece of video fetched or recorded just for this clip
         p = Path(src)
