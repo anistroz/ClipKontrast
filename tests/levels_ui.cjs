@@ -47,8 +47,7 @@ const check = (n, ok, got) => { console.log((ok ? "PASS " : "FAIL ") + n + (ok ?
   check("the Level tab shows the ladder and all 8 badges", (await p.$$("#dash .bdg")).length === 8 && (await p.$$("#dash .rung")).length === 4);
   await p.evaluate(() => document.querySelector("#me").scrollIntoView()); await p.waitForTimeout(400);
   await p.screenshot({ path: OUT + "/lv-me.png" });
-  await p.evaluate(() => document.querySelector("#leaderboard").scrollIntoView()); await p.waitForTimeout(500);
-  check("the leaderboard has This week and All time", (await p.$$('#lb [data-act="lbtab"]')).length === 2);
+  check("no leaderboard is shown, to visitors or in the dashboard", !(await p.$("#leaderboard")) && !/leaderboard/i.test(await p.innerText("body")));
   check("no errors on the pages", errs.length === 0, errs);
   await b.close();
   console.log(fails ? `  ${fails} failed` : "  ALL PASSED");

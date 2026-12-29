@@ -120,7 +120,6 @@ header.nav{margin-bottom:-76px;z-index:30}
 .reel3 video{width:100%;height:100%;object-fit:cover;display:block}
 .reel3 figcaption{font-size:12px;color:var(--frame-dim);text-align:center;margin-top:10px;line-height:1.35}
 .reel3 figcaption b{display:block;color:#fff;font-weight:600;font-size:13px}
-.reel3 .chip.c2{left:0;top:0;right:auto;bottom:auto}
 .reel3 .reel-note{position:absolute;left:0;right:0;bottom:-30px;text-align:center;font-size:11px;color:#8C7B70;margin:0}
 .camp.locked .cover img,.camp.locked .cover .gen{filter:saturate(.55) brightness(.8)}
 .camp.locked .foot span:last-child{font-weight:600;color:var(--ink)}
@@ -354,7 +353,6 @@ body.signed #me{padding-top:40px}
 .side2{display:grid;gap:12px;align-content:start}
 .sc2{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px}
 .sc2 h5{margin:0 0 10px;font-size:14.5px;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline}.sc2 h5 a{font-size:12.5px;font-weight:600;color:var(--deep)}
-.sc2 .rank{display:flex;align-items:center;gap:12px}.sc2 .rank b{font-size:30px;letter-spacing:-.03em;color:var(--ink)}.sc2 .rank span{font-size:13px;color:var(--dim)}
 .sc2 .pay{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:7px 0;border-top:1px solid var(--line)}.sc2 .pay:first-of-type{border-top:0}
 .sc2 .pay span{color:var(--dim)}.sc2 .pay b{color:var(--ink);text-align:right;overflow:hidden;text-overflow:ellipsis}
 .bmini{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.bmini div{text-align:center;font-size:11px;color:var(--dim);line-height:1.25}.bmini svg.pin{display:block;margin:0 auto 5px}
@@ -474,18 +472,6 @@ tr:last-child td{border-bottom:0}
 .actions{display:flex;gap:6px;justify-content:flex-end}
 .tbl-wrap{overflow-x:auto}
 
-/* leaderboard */
-.lb{border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;margin-top:36px}
-.lb-row{display:grid;grid-template-columns:56px 1fr 120px 120px 120px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);font-size:15px}
-.lb-row:last-child{border-bottom:0}
-.lb.noearn .lb-row{grid-template-columns:56px 1fr 140px 140px}
-.lb-row.head{font-size:12px;color:var(--faint);padding:12px 20px;background:var(--muted)}
-.lb-row .rk{font-weight:700;color:var(--faint)}
-.lb-row:nth-child(2) .rk{color:var(--ink);background:var(--brand);width:30px;height:30px;border-radius:9px;display:grid;place-items:center}
-.lb-row .nm{font-weight:600;display:flex;align-items:center;gap:10px}
-.lb-row .nm i{width:30px;height:30px;border-radius:9px;background:var(--muted);display:grid;place-items:center;font-style:normal;font-weight:700;color:var(--dim);font-size:13px}
-.lb-row .r{text-align:right}
-
 /* faq */
 .faq{max-width:840px;margin-top:28px}
 details{border-bottom:1px solid var(--line);padding:20px 0}
@@ -516,8 +502,6 @@ details p{color:var(--dim);margin-top:10px;max-width:720px}
 .aside .big{font-size:40px;font-weight:700;letter-spacing:-.05em;color:var(--ink);line-height:1}
 .aside dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px;font-size:14px}
 .aside dt{color:var(--dim)}.aside dd{margin:0;text-align:right;font-weight:600}
-.mini-lb div{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid var(--line)}
-.mini-lb div:last-child{border-bottom:0}
 
 /* toast */
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--frame);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:90;max-width:min(560px,92vw);animation:in .25s var(--ease)}
@@ -546,7 +530,6 @@ footer.site .fbottom{display:flex;justify-content:space-between;gap:12px;flex-wr
   .grid2{grid-template-columns:1fr}
   .sheet .inner{grid-template-columns:1fr}.aside{position:static}
   footer.site .fgrid{grid-template-columns:1fr 1fr}
-  .lb-row,.lb.noearn .lb-row{grid-template-columns:44px 1fr 90px 100px}.lb-row .hide-s{display:none}
 }
 @media (max-width:560px){
   section{padding:56px 0}
@@ -556,7 +539,7 @@ footer.site .fbottom{display:flex;justify-content:space-between;gap:12px;flex-wr
   .chip.c1,.chip.c3{display:none}.chip.c2{right:-2%;top:52%}
   .paths{grid-template-columns:1fr}
   .reel3{gap:8px}.reel3 .ph{border-width:4px;border-radius:16px}.reel3 figure.mid{transform:translateY(-14px)}
-  .reel3{padding-top:24px}.reel3 .chip.c2{display:none}
+  .reel3{padding-top:24px}
   .rate-line{display:grid;gap:4px;font-size:16px}
   .rate-line span::before,.rate-line span + span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--brand);margin:0 10px 0 0;vertical-align:middle}
   .mbar{display:grid;grid-template-columns:1.5fr 1fr}
@@ -580,7 +563,6 @@ footer.site .fbottom{display:flex;justify-content:space-between;gap:12px;flex-wr
   table.stack td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--faint);margin-bottom:2px}
   table.stack td:empty{display:none}
   .hero .ctas .btn{flex:1 1 auto;justify-content:center}
-  .lb-row,.lb.noearn .lb-row{grid-template-columns:36px 1fr 90px}.lb-row .hide-xs{display:none}
   .panel{padding:18px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.js .reveal{opacity:1;transform:none}}
@@ -748,7 +730,6 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
 .lvbadges i svg.pin{vertical-align:0}
 .bprog{height:5px;border-radius:9px;background:var(--muted);margin:8px 6px 0;overflow:hidden}.bprog i{display:block;height:100%;background:#8DBB0E;border-radius:9px}
 .bnum{display:block;font-size:11px;color:var(--faint);margin-top:3px;font-variant-numeric:tabular-nums}
-.lbpins{display:inline-flex;gap:3px;margin-left:6px;vertical-align:-4px}
 .rung i svg.pin{width:30px!important;height:30px!important}
 .bdg{border:1px solid var(--line);border-radius:14px;padding:14px 8px;text-align:center;background:#fff}
 .bdg i{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 6px;font-style:normal}
@@ -764,14 +745,8 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
 .camp .prem,.sheet .prem{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:var(--frame);color:var(--brand);padding:4px 10px;border-radius:999px}
 .tiers{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}.tiers span{font-size:12px;font-weight:700;background:var(--muted);border-radius:999px;padding:3px 9px;color:var(--text)}
 .tiers span.me{background:var(--brand);color:var(--ink)}
-.lbtabs{display:inline-flex;gap:2px;padding:3px;background:var(--muted);border-radius:12px;margin-bottom:14px}
-.lbtabs button{border:0;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:var(--dim);padding:7px 14px;border-radius:9px;cursor:pointer}
-.lbtabs button.on{background:#fff;color:var(--ink)}
-.lb-row .lvc{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .lvc.elite{background:var(--frame);color:var(--brand)}.lvc.gold{background:#FFF1C9;color:#7A5200}.lvc.silver{background:#EEF1F4;color:#4A5563}.lvc.starter{background:var(--soft);color:var(--deep)}
-.lb-row.me{background:var(--soft);border-radius:10px}
-.lb.week .lb-row{grid-template-columns:44px minmax(0,1fr) auto 110px 90px}
-@media (max-width:900px){.lvbox{grid-template-columns:1fr}.lvbadges{justify-content:flex-start}.bgrid,.ladder{grid-template-columns:repeat(2,1fr)}.lb.week .lb-row{grid-template-columns:36px minmax(0,1fr) auto 80px}.lb.week .hide-s{display:none}}
+@media (max-width:900px){.lvbox{grid-template-columns:1fr}.lvbadges{justify-content:flex-start}.bgrid,.ladder{grid-template-columns:repeat(2,1fr)}}
 /* India or Global: the switch in the header and what only the global version shows */
 .nf-rg{display:inline-flex;gap:6px;align-items:center}.nf-rg button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.nf-rg button.on{color:#C6F432;text-decoration:none;font-weight:600}
 .gwait{margin-top:36px;display:grid;grid-template-columns:1.25fr 1fr;gap:0;border-radius:var(--r-lg);overflow:hidden;background:var(--frame);color:var(--frame-text);border:1px solid var(--frame-3)}
@@ -866,6 +841,19 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
 .lnch .spots .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.lnch .spots .bar i{display:block;height:100%;background:var(--brand)}
 .lnch .go{display:flex;align-items:center;justify-content:center;height:50px;border-radius:14px;background:var(--brand);color:var(--ink);font-weight:800;text-decoration:none;font-size:15.5px}
 .lnch .later{display:block;margin:10px auto 0;border:0;background:transparent;color:var(--frame-dim);font:inherit;font-size:13.5px;cursor:pointer}
+/* the first screen and the campaigns, for clippers */
+.pill-live b{white-space:nowrap;flex:none}
+.hero-in{gap:40px}.reel3{flex-wrap:wrap;padding-top:22px;row-gap:0}.reel3 figure{width:29%;max-width:176px}.reel3 figure.mid{width:36%;max-width:222px}
+.reel3 .reel-note{position:static;width:100%;margin-top:12px}
+.ckj{order:2;width:min(100%,540px);display:grid;grid-template-columns:1fr auto;gap:12px 20px;align-items:end;background:var(--frame-2);border:1px solid var(--frame-line);border-radius:20px;padding:18px 22px 15px;margin-top:6px}.reel3 .reel-note{order:3}
+.ckj span{display:block;font-size:13px;color:var(--frame-dim)}.ckj b{display:block;font-size:32px;line-height:1.1;letter-spacing:-.04em;font-weight:650;color:#fff;font-variant-numeric:tabular-nums}.ckj-a{text-align:right}.ckj-a b{color:var(--brand)}
+.ckj-b{grid-column:1/-1;height:7px;border-radius:9px;background:var(--frame-3);overflow:hidden}.ckj-b i{display:block;height:100%;width:100%;border-radius:9px;background:var(--brand)}.ckj small{grid-column:1/-1;font-size:12px;color:var(--frame-dim)}
+.nxt-s{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:14px}.nxt-s li{display:flex;gap:13px;align-items:flex-start}.nxt-s i{flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;border:1.5px solid rgba(198,244,50,.55);display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:800;color:var(--ink)}.nxt-s .ok i{background:var(--brand);border-color:var(--brand)}
+.nxt-s b{display:block;font-size:16.5px;font-weight:600;color:#fff}.nxt-s span{font-size:14.5px;color:var(--frame-dim);line-height:1.45}
+#campaigns{padding-bottom:36px}#how{padding-top:56px;padding-bottom:64px}
+@media (min-width:1280px){#creators .ckc-grid:has(>:nth-child(6):last-child){grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}#creators .ckc-grid:has(>:nth-child(6):last-child) .ckc-in{padding:4px 16px 16px;margin-top:-26px}#creators .ckc-grid:has(>:nth-child(6):last-child) .ckc-n{font-size:28px}
+  #creators .ckc-grid:has(>:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}#creators .ckc-grid:has(>:nth-child(8):last-child) .ckc-ph{aspect-ratio:16/11}}
+@media (max-width:640px){.ckj{padding:15px 17px 13px}.ckj b{font-size:27px}.reel3 figure.mid{max-width:none}}
 </style>
 </head>
 <body>
@@ -873,7 +861,7 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
   <a href="/" aria-label="ClipKontrast home"><img src="/brand/logo-light.svg" alt="ClipKontrast"></a>
   <div class="who" role="navigation" aria-label="Who you are"><a class="on" href="/earn" aria-current="page"><i></i><span><span class="long">For </span>Clippers</span></a><a href="/launch"><i></i><span><span class="long">For </span>Brands</span></a></div>
   <nav aria-label="Sections">
-    <a href="#how">How it works</a><a href="#campaigns">Campaigns</a><a class="nv-x" href="#leaderboard">Leaderboard</a><a href="#faq">FAQ</a><a href="/pro" data-pro-link hidden>Pro</a>
+    <a href="#campaigns">Campaigns</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="/pro" data-pro-link hidden>Pro</a>
   </nav>
   <span class="sp"></span>
   <div class="rg" id="rg"></div>
@@ -884,7 +872,7 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
   <button class="menu-btn" type="button" data-act="menu" aria-label="Menu" aria-expanded="false" aria-controls="mnav"><span></span><span></span></button>
 </div>
 <div class="mnav" id="mnav" hidden>
-  <a href="#how">How it works</a><a href="#campaigns">Campaigns</a><a href="#leaderboard">Leaderboard</a><a href="#faq">FAQ</a><a href="/pro" data-pro-link hidden>ClipKontrast Pro</a><a href="/download">Download the app</a><a href="/launch">For brands: launch a campaign</a>
+  <a href="#campaigns">Campaigns</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="/pro" data-pro-link hidden>ClipKontrast Pro</a><a href="/download">Download the app</a><a href="/launch">For brands: launch a campaign</a>
   <div class="mnav-rg" id="mnavRg"></div>
   <div class="mnav-auth" id="mnavAuth"><a class="btn" href="/login?next=%2Fearn">Sign in</a><a class="btn primary" href="/signup?next=%2Fearn%23me">Start earning</a></div>
 </div></header>
@@ -924,7 +912,7 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
         <figure><div class="ph"><video src="/brand/demo-bounce.mp4" poster="/brand/demo-bounce.jpg" autoplay muted loop playsinline preload="metadata"></video></div><figcaption><b>Kai Cenat</b>GTA 6 reaction</figcaption></figure>
         <figure class="mid"><div class="ph"><video src="/brand/demo-hype.mp4" poster="/brand/demo-hype.jpg" autoplay muted loop playsinline preload="metadata"></video></div><figcaption><b>IShowSpeed</b>on GTA 6</figcaption></figure>
         <figure><div class="ph"><video src="/brand/demo-clean.mp4" poster="/brand/demo-clean.jpg" autoplay muted loop playsinline preload="metadata"></video></div><figcaption><b>GTA 6 trailer</b>stream reaction</figcaption></figure>
-        <div class="chip c2" aria-hidden="true">Example: 50K views<b class="lime" id="exAmt">₹1,250</b><span id="exSub">at ₹25 per 1K views</span></div>
+        <div class="ckj" aria-hidden="true"><div><span>Views on one clip</span><b id="jV">50K</b></div><div class="ckj-a"><span>You get</span><b id="jA">₹1,250</b></div><div class="ckj-b"><i id="jB"></i></div><small id="jR">Example, at ₹25 per 1,000 views</small></div>
         <span id="chipBudget" hidden></span>
         <p class="reel-note">Example clips made with our clip maker, credited to the creators.</p>
       </div>
@@ -947,6 +935,15 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
   <div class="wrap" id="dash"></div>
 </section>
 
+<section id="campaigns">
+  <div class="wrap">
+    <div class="kicker reveal"><i></i>Live campaigns</div>
+    <h2 class="reveal">Pick a campaign. <span>Start clipping today.</span></h2>
+    <p class="sub reveal">Each campaign has a fixed budget and a fixed rate. It pays until the budget runs out or the end date arrives, so the clips posted early earn the most.</p>
+    <div id="camps"></div>
+  </div>
+</section>
+
 <section id="how">
   <div class="wrap">
     <div class="kicker reveal"><i></i>How it works</div>
@@ -962,15 +959,6 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
         <p>Paste the creator's stream link and ClipKontrast finds the best moments and gives you captioned vertical clips with hooks, ready to post. Free.</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn dark" id="dlBtn" href="/app">Download free</a><a class="btn" href="#" id="dlHelp" data-act="dlhelp">How to install</a></div>
     </div>
-  </div>
-</section>
-
-<section id="campaigns">
-  <div class="wrap">
-    <div class="kicker reveal"><i></i>Live campaigns</div>
-    <h2 class="reveal">Pick a campaign. <span>Start clipping today.</span></h2>
-    <p class="sub reveal">Each campaign has a fixed budget and a fixed rate. It pays until the budget runs out or the end date arrives, so the clips posted early earn the most.</p>
-    <div id="camps"></div>
   </div>
 </section>
 
@@ -995,15 +983,6 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
 </section>
 
 <section id="creators" class="ckc" data-cta="/launch" aria-label="Creators we've scaled"></section>
-
-<section id="leaderboard">
-  <div class="wrap">
-    <div class="kicker reveal"><i></i>Leaderboard</div>
-    <h2 class="reveal">Top clippers <span>across every campaign.</span></h2>
-    <p class="sub reveal">Ranked by views. Your name shows up here once your first clip is counted.</p>
-    <div id="lb"></div>
-  </div>
-</section>
 
 <section id="checks" class="dark-band">
   <div class="wrap">
@@ -1096,7 +1075,7 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
   <div class="nf-links">
     <div><a href="/" aria-label="ClipKontrast home"><img src="/brand/logo-light.svg" alt="ClipKontrast" width="120" height="30"></a><p>The free AI clip maker for streams, and paid clipping campaigns for the people who post them.</p>
       <div class="soc"><a href="https://instagram.com/anistroz.ai" target="_blank" rel="noopener">Instagram</a><a href="mailto:hello@clipkontrast.com">Email us</a></div></div>
-    <div><h4>Earn</h4><ul><li><a href="#campaigns">Live campaigns</a></li><li><a href="#checks">How we verify</a></li><li><a href="#leaderboard">Leaderboard</a></li><li><a href="#me">My earnings</a></li></ul></div>
+    <div><h4>Earn</h4><ul><li><a href="#campaigns">Live campaigns</a></li><li><a href="#checks">How we verify</a></li><li><a href="#me">My earnings</a></li></ul></div>
     <div><h4>Clip maker</h4><ul><li><a href="/clip-maker">What it does</a></li><li><a href="/download">Download free</a></li><li><a href="/download">How to install</a></li><li><a href="/report">Report a problem</a></li></ul></div>
     <div><h4>For brands</h4><ul><li><a href="/launch">Launch a campaign</a></li><li><a href="/launch#how">How it works</a></li><li><a href="/launch#handled">What we handle</a></li><li><a href="/launch#creators">Creators we've scaled</a></li></ul></div>
     <div><h4>Legal</h4><ul><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/acceptable-use">Acceptable use</a></li><li><a href="/refunds">Refunds</a></li><li><a href="/contact">Contact</a></li></ul></div>
@@ -1354,38 +1333,26 @@ function drawCampsGlobal() {
     </div>`;
   watchReveal();
 }
+// no campaign is open or announced: said plainly, with the things that can be done before the next one
+function nextCamp() {
+  const o = S.data.overview, me = S.me, p = me?.profile || {}, handle = ["youtube", "instagram", "x", "tiktok"].some(k => p[k]);
+  const step = (ok, t, d) => `<li class="${ok ? "ok" : ""}"><i>${ok ? "✓" : ""}</i><span><b>${t}</b>${d}</span></li>`, ready = me && handle && p.upi;
+  $("#campaigns .kicker").innerHTML = "<i></i>Campaigns"; $("#campaigns h2").innerHTML = "The next campaign is on its way. <span>Be ready for it.</span>";
+  $("#campaigns .sub").textContent = "Nothing is open today. A campaign pays until its budget runs out, so the clippers who are set up on day one get the most from it.";
+  return `<div class="gwait nxt reveal"><div class="gwait-l"><div class="kicker"><i></i>${ready ? "You're set" : "Before it opens"}</div>
+      <h3>${ready ? "You're ready. Practise until it opens." : "Three things to do now."}</h3>
+      <ul class="nxt-s">${step(!!me, "Create your free account", "No followers needed.")}${step(handle, "Add the accounts you post from", "YouTube, Instagram or X.")}${step(!!p.upi, "Add your UPI ID", "It's where your money is sent.")}</ul>
+      <div class="btns">${ready ? "" : me ? `<a class="btn primary" href="#me" data-act="tab" data-t="profile">Finish my profile ${ARROW}</a>` : `<a class="btn primary" href="${esc(signupHref("/earn#me"))}">Join free ${ARROW}</a>`}<a class="btn ghost-d" href="${esc(window.CK_DOWNLOAD || "/download")}">Get the free clip maker</a></div></div>
+    <div class="gwait-r"><div><b>${num(o.clippers)}</b><span>clippers in campaigns so far</span></div><div><b>${short(delivered())}+</b><span>views delivered for creators</span></div>${o.ended_budget > 0 ? `<div><b>₹${short(Math.round(o.ended_budget))}+</b><span>in completed campaigns</span></div>` : ""}</div></div>`;
+}
 function drawCamps() {
   if (G() && !(S.me && (S.me.submissions.length || S.me.joined.length))) return drawCampsGlobal();
   const mine = S.me?.joined || [];
   const cs = S.data.campaigns.filter(c => c.state !== "ended");      // ended campaigns aren't listed here (results are on /launch)
   if (mine.length) cs.sort((a, b) => (b.open && mine.includes(b.id)) - (a.open && mine.includes(a.id)));   // stable: the rest keep their order
   $("#camps").innerHTML = (cs.length ? `<div class="camps">${cs.map(card).join("")}</div>`
-    : `<div class="empty"><b>The next campaign is on its way</b>Create your account now and set up your payout profile, so you can join the moment it opens.</div>`);
+    : nextCamp());
   requestAnimationFrame(() => setTimeout(() => $$("#camps .meter i").forEach(i => i.style.width = Math.max(1.5, i.dataset.w) + "%"), 150));
-  watchReveal();
-}
-
-// ---------------------------------------------------------------- leaderboard
-function drawLb() {
-  const wk = (S.week && S.week.rows) || [];
-  if (!S.lbTab) S.lbTab = wk.length ? "week" : "all";
-  const tabs = `<div class="lbtabs reveal"><button class="${S.lbTab === "week" ? "on" : ""}" data-act="lbtab" data-t="week">This week</button><button class="${S.lbTab === "all" ? "on" : ""}" data-act="lbtab" data-t="all">All time</button></div>`;
-  if (S.lbTab === "week") {
-    $("#lb").innerHTML = tabs + (wk.length ? `<div class="lb week reveal">
-      <div class="lb-row head"><span>#</span><span>Clipper</span><span>Level</span><span class="r">Checked views</span><span class="r hide-s">Best clip</span></div>
-      ${wk.map(r => `<div class="lb-row${r.me ? " me" : ""}"><span class="rk">${r.rank}</span><span class="nm"><i>${esc((r.name[0] || "?").toUpperCase())}</i>${esc(r.me ? r.name + " (you)" : r.name)} <span class="lbpins">${(r.badge_keys || []).map(k => pinS(CKB.ach(k), 20)).join("")}</span></span>
-        <span>${lvChip(r.level)}</span><span class="r num">${short(r.views)}</span><span class="r num hide-s">${short(r.best)}</span></div>`).join("")}
-    </div><p style="font-size:13px;color:var(--dim);margin-top:10px">Clips approved since Monday. Views count once they're checked, so the board fills up during the week.</p>`
-      : `<div class="empty"><b>This week's board is empty so far</b>Clips show up here once they're approved. Starts again every Monday.</div>`);
-    watchReveal(); return;
-  }
-  const lb = S.data.leaderboard;
-  const earned = lb.some(r => r.earned > 0);
-  $("#lb").innerHTML = tabs + (lb.length ? `<div class="lb reveal${earned ? "" : " noearn"}">
-    <div class="lb-row head"><span>#</span><span>Clipper</span><span class="r hide-xs">Clips</span><span class="r">Views</span>${earned ? `<span class="r hide-s">Earned</span>` : ""}</div>
-    ${lb.map((r, i) => `<div class="lb-row"><span class="rk">${i + 1}</span><span class="nm"><i>${esc((r.name[0] || "?").toUpperCase())}</i>${esc(r.name)}</span>
-      <span class="r num hide-xs">${num(r.clips)}</span><span class="r num">${short(r.views)}</span>${earned ? `<span class="r num hide-s">${cash(r.earned)}</span>` : ""}</div>`).join("")}
-  </div>` : `<div class="empty"><b>No one's on the board yet</b>The first clipper to send in a clip takes the top spot.</div>`);
   watchReveal();
 }
 
@@ -1435,8 +1402,6 @@ async function openCampaign(slug) {
         ${c.required_tag ? `<h4>Required in your caption</h4><div class="note info"><b>${esc(c.required_tag)}</b><span>Checked automatically on YouTube, and by hand on the others.</span></div>` : ""}
         ${streamsSection(c)}
         ${resources(c)}
-        <h4>Top clippers in this campaign</h4>
-        ${c.leaderboard.length ? `<div class="mini-lb">${c.leaderboard.map((r, i) => `<div><span>${i + 1}. ${esc(r.name)}</span><span class="num">${short(r.views)} views${r.earned > 0 ? " · " + inr(r.earned) : ""}</span></div>`).join("")}</div>` : `<div class="locked">No clips yet. Yours could be first.</div>`}
       </div>
       <aside class="aside">
         ${c.premium && c.tier_rates ? `<div><div class="big">${inr2(myRate)}</div><div style="color:var(--dim);font-size:14px">per 1,000 views ${myLevel() === "starter" ? "once approved (Silver)" : `at your level, ${LV[myLevel()][1]}`}</div>
@@ -1606,7 +1571,7 @@ function drawDash() {
       : `<div class="empty" style="margin:0"><b>No payouts yet</b>Approved clips show up as owed. When the money is sent to your UPI, it's listed here.</div>`;
   } else {
     body = `<form id="profForm" autocomplete="off"><div class="grid2"><div>
-      <div class="row2"><div class="field"><label>Name on the leaderboard</label><input name="display_name" value="${esc(p.display_name)}" placeholder="${esc(u.name)}" maxlength="40"></div>
+      <div class="row2"><div class="field"><label>Your name</label><input name="display_name" value="${esc(p.display_name)}" placeholder="${esc(u.name)}" maxlength="40"></div>
         <div class="field"><label>${gw ? "City and country" : "City"}</label><input name="city" value="${esc(p.city)}" placeholder="${gw ? "Austin, USA" : "Mumbai"}"></div></div>
       ${gw ? `<div class="row2"><div class="field"><label>WhatsApp number (optional)</label><input name="whatsapp" value="${esc(p.whatsapp)}" placeholder="+1 555 123 4567"></div>
         <div class="field"><label>Payouts</label><input value="Set up when global campaigns open" disabled></div></div><input type="hidden" name="upi" value="">`
@@ -1830,15 +1795,11 @@ function clipCard(s) {
     ${s.status === "pending" || s.has_proof ? `<div class="actions">${s.status === "pending" && manual ? `<label class="btn xs${kind === "warn" && !s.has_proof ? " primary" : ""}" title="Add a screenshot of the clip's Insights showing the views">${s.has_proof ? "Replace screenshot" : "Add screenshot"}<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-proof="${s.id}"></label>` : ""}${s.status === "pending" ? `<button class="btn xs" data-act="withdraw" data-id="${s.id}">Remove</button>` : ""}${s.has_proof ? `<a class="btn xs" href="/api/earn/proof/${s.id}" target="_blank">See screenshot</a>` : ""}</div>` : ""}
   </div>`;
 }
-// next to the clips: this week's place, the badges, and how the money comes
+// next to the clips: the badges, and how the money comes
 function sidePanel() {
-  const m = S.me, w = m.week || {}, L = m.level;
-  const place = w.rank && w.rank <= 10 ? `<div class="rank"><b>#${w.rank}</b><span>On this week's top 10${w.rank === 1 ? ". The top spot." : "."} Keep it there.</span></div>`
-    : w.rank ? `<div class="rank"><b>#${w.rank}</b><span>${short(w.to_top10)} views behind the top 10. One good clip gets you there.</span></div>`
-    : `<div class="rank"><span>Not on this week's board yet. Clips approved this week put you on it.</span></div>`;
+  const m = S.me, L = m.level;
   const keys = L ? L.badges.slice().sort((a, b) => b.earned - a.earned).slice(0, 4) : [];
   return `<div class="side2">
-    <div class="sc2"><h5>This week's leaderboard</h5>${place}</div>
     ${L ? `<div class="sc2"><h5>Badges <a href="#me" data-act="tab" data-t="level">See all ${L.badges.filter(b => b.earned).length}/${L.badges.length}</a></h5>
       <div class="bmini">${keys.map(b => `<div class="${b.earned ? "" : "off"}">${pinS(CKB.ach(b.key), 44)}<span>${esc(b.earned ? b.name : (MILESTONE[b.key] ? short(Math.min(MILESTONE[b.key], L.stats.best || 0)).replace(" ", "") + "/" + short(MILESTONE[b.key]).replace(" ", "") : b.name))}</span></div>`).join("")}</div></div>` : ""}
     <div class="sc2"><h5>How you get paid</h5>
@@ -1887,7 +1848,7 @@ async function drawSetup() {
     h = `${dots(1)}<span class="su-step">Step 1 of 3 · Payout profile</span><h3>Where do you post your clips?</h3><p class="su-d">Pick every place you post. Your handles prove the clips are yours.</p>
       <div class="su-plat">${PLAT_IN.map(([k, n, ic, bg]) => `<button class="${st.on[k] ? "on" : ""}" data-su="plat" data-k="${k}"><i style="background:${bg}">${ic}</i>${n}<span class="tk"></span></button>`).join("")}</div>
       ${PLAT_IN.filter(([k]) => st.on[k]).map(([k, n, , , ph]) => `<label class="su-f"><span>${n}</span><input name="${k}" value="${esc(f[k])}" placeholder="${ph}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`).join("")}
-      <label class="su-f"><span>Name on the leaderboard</span><input name="display_name" value="${esc(f.display_name)}" maxlength="40" placeholder="Your name"></label>
+      <label class="su-f"><span>Your name</span><input name="display_name" value="${esc(f.display_name)}" maxlength="40" placeholder="Your name"></label>
       <p class="su-hint">No followers needed. New pages get paid too.</p>${err}
       <button class="su-go" data-su="next1">Continue ${ARROW}</button>`;
   } else if (st.step === 2) {
@@ -2043,7 +2004,7 @@ function setCtas(href, text) {
   for (const id of ["heroCta", "calcCta", "finalCta", "mbarCta"]) {
     const a = $("#" + id); if (!a) continue;
     a.href = href;
-    const t = id === "mbarCta" && text.startsWith("Join ") && text !== "Join the waitlist" ? "Join campaign" : text;   // the phone bar is narrow
+    const t = id === "mbarCta" && text.startsWith("Join ") && text !== "Join the waitlist" && text !== "Join free" ? "Join campaign" : text;   // the phone bar is narrow
     if (a.firstChild && a.firstChild.nodeType === 3) a.firstChild.textContent = t + " "; else a.textContent = t;
   }
 }
@@ -2108,8 +2069,7 @@ function drawHeroGlobal() {
   else { countTo($("#tPaid"), o.paid_out, v => cash(v)); $("#tPaidL").textContent = "paid out to clippers"; }
   countTo($("#tClippers"), o.clippers, v => num(Math.round(v))); countTo($("#tViews"), delivered(), v => short(Math.round(v)) + "+");
   const ex = calcCamp();
-  $("#exAmt").textContent = cur(payFor(50000, ex)); $("#exSub").textContent = `at an example ${cur(ex.rate_per_1k)} per 1K views`;
-  drawCalc();
+  drawCalc(); journey(ex);
 }
 function drawHero() {
   if (G()) return drawHeroGlobal();
@@ -2117,7 +2077,8 @@ function drawHero() {
   // the budget open right now is the big number in the hero already: this tile says how many clips came in
   const clips = S.data.campaigns.reduce((t, c) => t + (c.state !== "ended" ? Number(c.clips) || 0 : 0), 0);
   if (clips) countTo($("#tLive"), clips, v => num(Math.round(v)));
-  else { countTo($("#tLive"), o.live_budget, v => inr(v)); $("#tLiveL").textContent = "budget open right now"; }
+  else if (o.live_budget > 0) { countTo($("#tLive"), o.live_budget, v => inr(v)); $("#tLiveL").textContent = "budget open right now"; }
+  else { countTo($("#tLive"), S.data.campaigns.reduce((t, c) => t + ((c.state === "ended" && c.showcase && c.showcase.clips) || Number(c.clips) || 0), 0), v => num(Math.round(v))); $("#tLiveL").textContent = "clips posted"; }
   // Paid out so far is shown once it's a number worth showing; before that (the first campaign's first week, when
   // views are still being counted), the best rate on offer says more: "₹60 paid out" next to ₹1 lakh reads wrong.
   const best = Math.max(0, ...live.map(c => Number(c.rate_per_1k) || 0));
@@ -2128,14 +2089,12 @@ function drawHero() {
   countTo($("#tClippers"), o.clippers, v => num(Math.round(v))); countTo($("#tViews"), delivered(), v => short(Math.round(v)) + "+");
   const soon = S.data.campaigns.filter(c => c.state === "soon" || c.state === "starts");
   const ex = calcCamp();
-  $("#exAmt").textContent = inr(payFor(50000, ex)); $("#exSub").textContent = `at ${inr2(ex.rate_per_1k)} per 1K views` + (ex.title ? ` · ${ex.title}` : "");
   drawCalc();
   const c0 = live.filter(c => c.rate_per_1k).sort((a, b) => b.remaining - a.remaining)[0];
   if (c0) {
     // the hook with the real numbers: the rate, what's left to earn and the most one clip can make
     $("#rateLine").innerHTML = `<span><b>${esc(inr2(c0.rate_per_1k))}</b> per 1,000 views</span>` + (c0.max_per_clip ? `<span>Up to <b>${esc(inr(c0.max_per_clip))}</b> a clip</span>` : "") + "<span>Paid to your UPI</span>";
     $("#heroLede").innerHTML = `Our <b>free AI app</b> turns streams into captioned shorts on <b>your PC</b>. Post them, send us the link, get paid to <b>UPI</b>. One clip with <b>50K views = ${esc(inr(payFor(50000, c0)))}</b>.`;
-    if (c0.max_per_clip) { $("#exAmt").parentElement.firstChild.textContent = "One clip can earn up to"; $("#exAmt").textContent = inr(c0.max_per_clip); $("#exSub").textContent = `${inr2(c0.rate_per_1k)} per 1K views · ${c0.title}`; }
     $("#pot").hidden = false;
     countTo($("#potAmt"), o.live_budget, v => inr(v));
     const leftPct = c0.budget ? Math.max(0, Math.min(100, 100 - c0.used_pct)) : 100;
@@ -2147,11 +2106,23 @@ function drawHero() {
   }
   if (live[0]) { $("#heroPillText").textContent = `${live[0].title}: ${inr2(live[0].rate_per_1k)} per 1K views`; $("#heroPill").href = "#c=" + live[0].slug; $("#chipBudget").textContent = inr(live[0].budget); }
   else if (soon[0]) { $("#heroPill").querySelector("b").innerHTML = "<i></i>SOON"; $("#heroPillText").textContent = `Coming soon: ${soon[0].title}`; $("#heroPill").href = "#c=" + soon[0].slug; }
+  else { $("#heroPill").querySelector("b").innerHTML = "<i></i>NEXT UP"; $("#heroPillText").textContent = "A new campaign is on its way. Get set up now"; if (!S.user) { setCtas(signupHref("/earn#me"), "Join free"); for (const a of [$("#navRight .btn.primary"), $("#mnavAuth .btn.primary")]) if (a && S.data.accounts !== false) a.textContent = "Join free"; } }
+  journey(ex);
+}
+// one clip's way to the money, as an example: the views climb on the phone, and what they are worth climbs with them
+function journey(ex) {
+  const v = $("#jV"), a = $("#jA"), bar = $("#jB"); if (!v || S.jOn) return; S.jOn = true;
+  const top = 50000, rate = ex.rate_per_1k, put = k => { const n = top * k; v.textContent = short(Math.round(n / 100) * 100); a.textContent = cur(payFor(n, ex)); bar.style.width = k * 100 + "%"; };
+  $("#jR").textContent = `Example, at ${cur(rate)} per 1,000 views`;
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) return put(1);
+  let t0 = 0, seen = true; new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(v);
+  const step = now => { if (!t0) t0 = now; const t = (now - t0) % 7000 / 4200, k = Math.min(1, t); if (seen) put(k * k * (3 - 2 * k)); requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 
 // ---------------------------------------------------------------- India or Global: the switch, and the global words
 const GLOBE = '<svg viewBox="0 0 256 256" aria-hidden="true"><path d="M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm87.62,96H175.79C174,83.49,159.94,57.67,148.41,42.4A88.19,88.19,0,0,1,215.63,120ZM96.23,136h63.54c-2.31,41.61-22.23,67.11-31.77,77C118.45,203.1,98.54,177.6,96.23,136Zm0-16C98.54,78.39,118.46,52.89,128,43c9.55,9.93,29.46,35.43,31.77,77Zm11.36-77.6C96.06,57.67,82,83.49,80.21,120H40.37A88.19,88.19,0,0,1,107.59,42.4ZM40.37,136H80.21c1.82,36.51,15.850,62.33,27.38,77.6A88.19,88.19,0,0,1,40.37,136Zm108,77.6c11.53-15.27,25.56-41.09,27.38-77.6h39.84A88.19,88.19,0,0,1,148.41,213.6Z"/></svg>';
-const RNAME = {in: ["India", "Rupees, UPI, campaigns live now"], global: ["Global", "US dollars, campaigns opening soon"]};
+const RNAME = {in: ["India", "Rupees, paid to your UPI"], global: ["Global", "US dollars, campaigns opening soon"]};
 function drawRegion() {
   $("#rg").innerHTML = `<button type="button" data-act="rgmenu" aria-haspopup="true" aria-expanded="false" title="India or Global">${GLOBE}<span class="rgl">${RNAME[RG.r][0]}</span></button>`;
   const two = sep => ["in", "global"].map(r => `<button type="button" class="${RG.r === r ? "on" : ""}" data-act="region" data-r="${r}">${RNAME[r][0]}</button>`).join(sep);
@@ -2193,10 +2164,8 @@ function globalText() {
 }
 
 // ---------------------------------------------------------------- loading
-async function loadWeek() { try { S.week = await api("/api/earn/public/week"); } catch { S.week = null; } }
 async function load() {
   S.data = await api("/api/earn/public/overview");
-  await loadWeek();
   await domReady();                       // /assets/creators.js (deferred) has run: the hero adds up its views
   S.user = S.data.user;
   loadStories();
@@ -2215,7 +2184,7 @@ async function load() {
   window.CK_DOWNLOAD = dl;
   if (S.data.earn_only || S.data.accounts === false) { for (const b of [$("#dlBtn"), $("#heroDl"), $("#finalDl"), $("#mbarDl")]) { if (!b) continue; b.href = dl; if (!dl.startsWith("/") && !dl.startsWith(location.origin)) { b.target = "_blank"; b.rel = "noopener"; } } }
   else { $("#dlBtn").textContent = "Open the clip maker"; $("#dlHelp").hidden = true; }
-  drawNav(); drawHero(); drawCamps(); drawLb(); drawDash();
+  drawNav(); drawHero(); drawCamps(); drawDash();
 }
 
 // ---------------------------------------------------------------- after a payout: the card to share, and a story
@@ -2498,9 +2467,8 @@ document.addEventListener("submit", async e => {
 
 async function refresh() {
   S.data = await api("/api/earn/public/overview");
-  await loadWeek();
   if (S.user) S.me = await api("/api/earn/me");
-  drawCamps(); drawLb(); drawDash();
+  drawCamps(); drawDash();
 }
 function route() {
   const h = location.hash;
@@ -2550,7 +2518,6 @@ document.addEventListener("click", async e => {
   if (act === "close" || (act === "close-bg" && e.target === a)) return closeSheet();
   if (act === "menu") { const open = a.getAttribute("aria-expanded") !== "true"; a.setAttribute("aria-expanded", open); $("#mnav").hidden = !open; return; }
   if (act === "tab") { if (a.tagName === "A") { e.preventDefault(); closeSheet(); } S.tab = a.dataset.t; drawDash(); if (a.tagName === "A") $("#me").scrollIntoView(); return; }
-  if (act === "lbtab") { S.lbTab = a.dataset.t; drawLb(); return; }
   if (act === "rgmenu") { rgMenu(a); return; }
   if (act === "region") { e.preventDefault(); if (a.dataset.r !== RG.r) setRegion(a.dataset.r); else rgMenu($("#rg > button")); return; }
   if (act === "setup") { e.preventDefault(); closeSheet(); S.setup = null; openSetup(1); return; }
