@@ -20,7 +20,8 @@
 <script>document.documentElement.classList.add("js")</script>
 <script src="/assets/gradient-ascii.js" defer></script>
 <script src="/assets/openapp.js?v=1" defer></script>
-<script src="/assets/creators.js?v=11" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "ClipKontrast", "url": "https://clipkontrast.com/", "logo": "https://clipkontrast.com/brand/logo.svg", "sameAs": ["https://www.instagram.com/an1stroz/", "https://www.youtube.com/@anistrozelite", "https://github.com/anistroz/ClipKontrast"], "founder": {"@type": "Person", "name": "Aniket Butani", "alternateName": "Anistroz", "url": "https://anistroz.com", "sameAs": ["https://www.instagram.com/an1stroz/", "https://www.youtube.com/@anistrozelite"]}}</script>
+<script src="/assets/creators.js?v=12" defer></script>
 <script src="/assets/badges.js?v=1"></script>
 <script src="/assets/sitenav.js?v=1"></script>
 <style>
@@ -854,6 +855,7 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
 @media (min-width:1280px){#creators .ckc-grid:has(>:nth-child(6):last-child){grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}#creators .ckc-grid:has(>:nth-child(6):last-child) .ckc-in{padding:4px 16px 16px;margin-top:-26px}#creators .ckc-grid:has(>:nth-child(6):last-child) .ckc-n{font-size:28px}
   #creators .ckc-grid:has(>:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}#creators .ckc-grid:has(>:nth-child(8):last-child) .ckc-ph{aspect-ratio:16/11}}
 @media (max-width:640px){.ckj{padding:15px 17px 13px}.ckj b{font-size:27px}.reel3 figure.mid{max-width:none}}
+.nf-bot a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -919,10 +921,10 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
     </div>
     <div class="mh" id="meHero" hidden></div>
     <div class="ticker reveal" style="--d:.24s">
-      <div><b class="lime" id="tLive">0</b><span id="tLiveL">clips sent in</span></div>
-      <div><b id="tPaid">₹0</b><span id="tPaidL">paid out to clippers</span></div>
-      <div><b id="tClippers">0</b><span>clippers in campaigns</span></div>
-      <div><b id="tViews">0</b><span id="tViewsL">views delivered for creators</span></div>
+      <div><b class="lime" id="tLive">–</b><span id="tLiveL">clips sent in</span></div>
+      <div><b id="tPaid">–</b><span id="tPaidL">paid out to clippers</span></div>
+      <div><b id="tClippers">–</b><span>clippers in campaigns</span></div>
+      <div><b id="tViews">–</b><span id="tViewsL">views delivered for creators</span></div>
     </div>
   </div>
   <div class="marq" aria-hidden="true"><div>
@@ -1074,13 +1076,13 @@ svg.pin{display:inline-block;vertical-align:-4px;flex:none}
   </div>
   <div class="nf-links">
     <div><a href="/" aria-label="ClipKontrast home"><img src="/brand/logo-light.svg" alt="ClipKontrast" width="120" height="30"></a><p>The free AI clip maker for streams, and paid clipping campaigns for the people who post them.</p>
-      <div class="soc"><a href="https://instagram.com/anistroz.ai" target="_blank" rel="noopener">Instagram</a><a href="mailto:hello@clipkontrast.com">Email us</a></div></div>
+      <div class="soc"><a href="https://instagram.com/an1stroz" target="_blank" rel="noopener">Instagram</a><a href="mailto:hello@clipkontrast.com">Email us</a></div></div>
     <div><h4>Earn</h4><ul><li><a href="#campaigns">Live campaigns</a></li><li><a href="#checks">How we verify</a></li><li><a href="#me">My earnings</a></li></ul></div>
     <div><h4>Clip maker</h4><ul><li><a href="/clip-maker">What it does</a></li><li><a href="/download">Download free</a></li><li><a href="/download">How to install</a></li><li><a href="/report">Report a problem</a></li></ul></div>
     <div><h4>For brands</h4><ul><li><a href="/launch">Launch a campaign</a></li><li><a href="/launch#how">How it works</a></li><li><a href="/launch#handled">What we handle</a></li><li><a href="/launch#creators">Creators we've scaled</a></li></ul></div>
     <div><h4>Legal</h4><ul><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/acceptable-use">Acceptable use</a></li><li><a href="/refunds">Refunds</a></li><li><a href="/contact">Contact</a></li></ul></div>
   </div>
-  <div class="nf-bot"><span>© <span id="yr"></span> ClipKontrast · <span class="nf-rg" id="nfRg"></span></span><span>Example clips on this site come from public streams and are credited to their creators. ClipKontrast isn't affiliated with or endorsed by them.</span></div>
+  <div class="nf-bot"><span>© <span id="yr"></span> ClipKontrast · Founded by <a href="https://anistroz.com" target="_blank" rel="noopener">Aniket Butani</a> · <span class="nf-rg" id="nfRg"></span></span><span>Example clips on this site come from public streams and are credited to their creators. ClipKontrast isn't affiliated with or endorsed by them.</span></div>
   <div class="nf-word" aria-hidden="true">ClipKontrast</div>
 </div></footer>
 
@@ -1163,11 +1165,9 @@ const ago = t => { const s = Date.now() / 1000 - t; return s < 3600 ? Math.max(1
 function signupHref(next) { return (S.data && S.data.accounts === false) ? next : "/signup?next=" + encodeURIComponent(next); }
 
 // ---------------------------------------------------------------- counting up
-function countTo(el, to, fmt) {
-  const start = performance.now(), dur = 1200;
-  const step = now => { const k = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
+// The number itself, straight away. It used to count up from nothing, and a page read or photographed in the middle of that
+// showed numbers that were never true (14.4M of 16.6M).
+function countTo(el, to, fmt) { el.textContent = fmt(to); }
 
 // ---------------------------------------------------------------- campaign cards
 function cover(c, big = false) {
@@ -1329,7 +1329,7 @@ function drawCampsGlobal() {
         <p>${on ? `We'll email <b>${esc(S.user.email)}</b> the moment the first campaign paid in US dollars opens. Until then, practise with the free clip maker, so your clips are ready on day one.`
           : "Join the waitlist and you'll hear first when the first campaign paid in US dollars opens. You can start practising with the free clip maker today."}</p>
         <div class="btns">${on ? "" : `<a class="btn primary" href="${esc(signupHref("/earn#me"))}">Join the waitlist ${ARROW}</a>`}<a class="btn ghost-d" href="${esc(window.CK_DOWNLOAD || "/download")}">Download the free app</a></div></div>
-      <div class="gwait-r"><div><b>${num(o.clippers)}</b><span>clippers in campaigns so far</span></div><div><b>${short(delivered())}+</b><span>views delivered for creators</span></div><div><b>Free</b><span>AI clip maker, on your own computer</span></div></div>
+      <div class="gwait-r"><div><b>${num(o.clippers)}</b><span>clippers in campaigns so far</span></div><div><b>${shortF(delivered())}+</b><span>views delivered for creators</span></div><div><b>Free</b><span>AI clip maker, on your own computer</span></div></div>
     </div>`;
   watchReveal();
 }
@@ -1343,7 +1343,7 @@ function nextCamp() {
       <h3>${ready ? "You're ready. Practise until it opens." : "Three things to do now."}</h3>
       <ul class="nxt-s">${step(!!me, "Create your free account", "No followers needed.")}${step(handle, "Add the accounts you post from", "YouTube, Instagram or X.")}${step(!!p.upi, "Add your UPI ID", "It's where your money is sent.")}</ul>
       <div class="btns">${ready ? "" : me ? `<a class="btn primary" href="#me" data-act="tab" data-t="profile">Finish my profile ${ARROW}</a>` : `<a class="btn primary" href="${esc(signupHref("/earn#me"))}">Join free ${ARROW}</a>`}<a class="btn ghost-d" href="${esc(window.CK_DOWNLOAD || "/download")}">Get the free clip maker</a></div></div>
-    <div class="gwait-r"><div><b>${num(o.clippers)}</b><span>clippers in campaigns so far</span></div><div><b>${short(delivered())}+</b><span>views delivered for creators</span></div>${o.ended_budget > 0 ? `<div><b>₹${short(Math.round(o.ended_budget))}+</b><span>in completed campaigns</span></div>` : ""}</div></div>`;
+    <div class="gwait-r"><div><b>${num(o.clippers)}</b><span>clippers in campaigns so far</span></div><div><b>${shortF(delivered())}+</b><span>views delivered for creators</span></div>${o.ended_budget > 0 ? `<div><b>₹${short(Math.round(o.ended_budget))}+</b><span>in completed campaigns</span></div>` : ""}</div></div>`;
 }
 function drawCamps() {
   if (G() && !(S.me && (S.me.submissions.length || S.me.joined.length))) return drawCampsGlobal();
@@ -1761,7 +1761,7 @@ function globalTiles() {
   return `<div class="mh-t hi"><span>Global campaigns</span><b>Soon</b><small>paid in US dollars</small></div>
     <div class="mh-t"><span>Clip maker</span><b>Free</b><small>on your own computer</small></div>
     <div class="mh-t"><span>Clippers so far</span><b>${num(o.clippers)}</b><small>in campaigns in India</small></div>
-    <div class="mh-t"><span>Views delivered</span><b>${short(delivered())}+</b><small>for the creators we work with</small></div>`;
+    <div class="mh-t"><span>Views delivered</span><b>${shortF(delivered())}+</b><small>for the creators we work with</small></div>`;
 }
 
 // ---- one clip, as a journey from sent to paid, with a plain line about where it is
@@ -2052,13 +2052,11 @@ function drawCalc() {
   $("#calcFine").textContent = (c.example ? (G() ? "Global campaign rates are set when they open. " : "") : `${inr2(c.rate_per_1k)} per 1,000 views` + (c.max_per_clip ? `, up to ${inr(c.max_per_clip)} a clip` : "") + (c.min_views ? `, from ${num(c.min_views)} views` : "") + ". ")
     + "An estimate: what you're paid depends on the real views each clip gets.";
 }
-// Views delivered for creators: the creators section's views and impressions (window.CK_DELIVERED, from
-// /assets/creators.js), with the campaigns on Earn counted at whichever is bigger, what their cards say or what this
-// site has counted. Without that file, what the site counted.
-const delivered = () => {
-  const d = window.CK_DELIVERED, own = S.data.overview.views || 0;
-  return d ? d.other + Math.max(d.campaigns, own) : own;
-};
+// Views delivered for creators: one number, made in one place (studio/earn.py, delivered()), the same everywhere on the site.
+// Rounded down, so the "+" after it is true.
+const delivered = () => S.data.overview.delivered || S.data.overview.views || 0;
+const floorTo = n => { const u = G() ? (n >= 1e6 ? 1e5 : 1) : n >= 1e7 ? 1e6 : n >= 1e5 ? 1e4 : 1; return Math.floor(n / u) * u; };
+const shortF = n => short(floorTo(n));
 const domReady = () => document.readyState === "loading" ? new Promise(r => addEventListener("DOMContentLoaded", r, {once: true})) : Promise.resolve();
 // the global hero: the real totals so far, in K and M, and past spend in dollars; no rupee rates
 function drawHeroGlobal() {
@@ -2067,7 +2065,7 @@ function drawHeroGlobal() {
   countTo($("#tLive"), clips, v => num(Math.round(v))); $("#tLiveL").textContent = "clips posted";
   if (o.ended_budget > 0) { countTo($("#tPaid"), o.ended_budget, v => cash(v) + "+"); $("#tPaidL").textContent = "in completed campaigns"; }
   else { countTo($("#tPaid"), o.paid_out, v => cash(v)); $("#tPaidL").textContent = "paid out to clippers"; }
-  countTo($("#tClippers"), o.clippers, v => num(Math.round(v))); countTo($("#tViews"), delivered(), v => short(Math.round(v)) + "+");
+  countTo($("#tClippers"), o.clippers, v => num(Math.round(v))); countTo($("#tViews"), delivered(), v => shortF(v) + "+");
   const ex = calcCamp();
   drawCalc(); journey(ex);
 }
@@ -2086,7 +2084,7 @@ function drawHero() {
   else if (o.ended_budget > 0) { countTo($("#tPaid"), o.ended_budget, v => "₹" + short(Math.round(v)) + "+"); $("#tPaidL").textContent = "in completed campaigns"; }
   else if (best) { countTo($("#tPaid"), best, v => inr(v)); $("#tPaidL").textContent = "per 1,000 views"; }
   else { countTo($("#tPaid"), o.paid_out, v => inr(v)); $("#tPaidL").textContent = "paid out to clippers"; }
-  countTo($("#tClippers"), o.clippers, v => num(Math.round(v))); countTo($("#tViews"), delivered(), v => short(Math.round(v)) + "+");
+  countTo($("#tClippers"), o.clippers, v => num(Math.round(v))); countTo($("#tViews"), delivered(), v => shortF(v) + "+");
   const soon = S.data.campaigns.filter(c => c.state === "soon" || c.state === "starts");
   const ex = calcCamp();
   drawCalc();
@@ -2185,6 +2183,7 @@ async function load() {
   if (S.data.earn_only || S.data.accounts === false) { for (const b of [$("#dlBtn"), $("#heroDl"), $("#finalDl"), $("#mbarDl")]) { if (!b) continue; b.href = dl; if (!dl.startsWith("/") && !dl.startsWith(location.origin)) { b.target = "_blank"; b.rel = "noopener"; } } }
   else { $("#dlBtn").textContent = "Open the clip maker"; $("#dlHelp").hidden = true; }
   drawNav(); drawHero(); drawCamps(); drawDash();
+  window.CK_COUNT?.(S.data.overview, shortF);
 }
 
 // ---------------------------------------------------------------- after a payout: the card to share, and a story

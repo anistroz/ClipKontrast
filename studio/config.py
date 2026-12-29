@@ -246,7 +246,7 @@ EARN_URL = (env("CLIPKONTRAST_EARN_URL") or "https://clipkontrast.com").rstrip("
 # The buttons along the top of the dashboard: where to follow its maker (feedback goes there too), and optionally the
 # project's code (off by default: clippers are sent to the download folder and the Earn page, not to the code).
 REPO_URL = env("CLIPKONTRAST_REPO_URL", "").strip()
-FOLLOW_URL = env("CLIPKONTRAST_FOLLOW_URL", "https://www.instagram.com/anistroz.ai/").strip()
+FOLLOW_URL = env("CLIPKONTRAST_FOLLOW_URL", "https://www.instagram.com/an1stroz/").strip()
 # where every "Download" button goes: the folder with the clip maker's zip and the setup guide
 DOWNLOAD_URL = (env("CLIPKONTRAST_DOWNLOAD_URL") or EARN_URL + "/download").strip()
 # the setup guide (and older downloads), linked from the download page

@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
-<script src="/assets/creators.js?v=11" defer></script>
+<script src="/assets/creators.js?v=12" defer></script>
 <script src="/assets/sitenav.js?v=1"></script>
 <style>
 :root{--lime:#C6F432;--lime-hi:#D9FF5C;--ink:#1A2100;--bg:#0D0A08;--bg2:#15100D;--card:#1B1511;--card2:#231B16;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
@@ -413,7 +413,7 @@ footer a{color:var(--dim);text-decoration:none;margin-left:18px}
   <div class="final reveal"><h2>Ready to be <span class="serif lime">everywhere</span>?</h2><p>Tell us about your campaign. We'll take it from there.</p>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn primary" href="#start">Launch a campaign</a><a class="btn talk" href="#start" hidden>Book a call on WhatsApp</a></div></div>
 
-  <footer><span>© <span class="fy"></span> ClipKontrast · <span class="rgf" id="rgf"></span></span><span><a href="/earn">For clippers</a><a href="/download">Clip maker</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="/contact">Contact</a></span></footer>
+  <footer><span>© <span class="fy"></span> ClipKontrast · Founded by <a style="margin:0" href="https://anistroz.com" target="_blank" rel="noopener">Aniket Butani</a> · <span class="rgf" id="rgf"></span></span><span><a href="/earn">For clippers</a><a href="/download">Clip maker</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refunds">Refunds</a><a href="/contact">Contact</a></span></footer>
 <script>const escH = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));   // text from the server, never markup</script>
 <script>document.querySelectorAll(".fy").forEach(e => e.textContent = new Date().getFullYear());</script>
 </div>
@@ -497,13 +497,12 @@ fetch("/api/public/launch").then(r => r.ok ? r.json() : null).then(async d => {
   const wa = (d.contact || {}).whatsapp;
   if (wa) document.querySelectorAll(".talk").forEach(a => { a.hidden = false; a.href = `https://wa.me/${wa}?text=${encodeURIComponent("Hi! I'd like to launch a clipping campaign with ClipKontrast.")}`; a.target = "_blank"; a.rel = "noopener"; });
   const s = d.stats || {};
-  if (s.clippers) $("#sClippers").textContent = nloc(s.clippers) + "+";
-  // views delivered for creators: the creators section's views and impressions (/assets/creators.js), with the
-  // campaigns on Earn at whichever is bigger, their cards or what the site counted
-  const D = window.CK_DELIVERED;
-  if (D) s.views = D.other + Math.max(D.campaigns, s.views || 0);
+  if (s.clippers) $("#sClippers").textContent = nloc(s.clippers);
+  // one number for the whole site (studio/earn.py, delivered()), rounded down so the "+" after it is true
+  const floorV = n => { const u = G ? (n >= 1e6 ? 1e5 : 1) : n >= 1e7 ? 1e6 : n >= 1e5 ? 1e4 : 1; return Math.floor(n / u) * u; };
+  window.CK_COUNT?.({delivered: s.views, campaigns_run: s.campaigns_run, cards: s.cards, proof: s.proof}, n => short(floorV(n)));
   $("#proof").hidden = !(s.views >= 100000);      // shown only with a counted number behind it
-  if (s.views) { $("#sViews").textContent = short(s.views) + "+"; $("#pViews").textContent = short(s.views) + "+"; }
+  if (s.views) { $("#sViews").textContent = $("#pViews").textContent = short(floorV(s.views)) + "+"; }
   else { $("#sViews").textContent = s.live ? String(s.live) : "New"; $("#sViews").nextElementSibling.textContent = s.live ? "campaigns live now" : "campaigns every month"; }
   if (s.ended_budget || s.live) $("#sCamp").textContent = s.ended_budget ? (G ? cash(s.ended_budget) : short(s.ended_budget).replace(/^/, "₹")) + "+" : "Live now";
 }).catch(() => {});

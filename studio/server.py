@@ -2097,7 +2097,7 @@ def launch_info():
     if config.ACCOUNTS:
         try:
             ov = earn.overview()
-            stats = {"clippers": ov["clippers"], "views": ov["views"], "live": ov["live"], "ended_budget": ov.get("ended_budget", 0),
+            stats = {"clippers": ov["clippers"], "views": ov["delivered"], "campaigns_run": ov["campaigns_run"], "cards": ov["cards"], "proof": ov["proof"], "live": ov["live"], "ended_budget": ov.get("ended_budget", 0),
                      "paid_out": ov["paid_out"] if ov["paid_out"] >= 10000 else 0}
         except Exception:  # noqa: BLE001 - the page works without its numbers
             stats = {}

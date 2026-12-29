@@ -18,8 +18,7 @@
     ["hormozi", "business", "Business · Author", "Alex Hormozi", "Book launch clipping", "30M", "views on launch reels", "Reels that pushed the launch of his best-selling book.", ""],
     ["nikhil", "podcast", "Podcast", "Nikhil Kamath", "Podcast clipping", "30M", "monthly reach", "Long podcast episodes cut into clips, every month.", ""],
     ["sapne", "entertainment", "Web series", "Sapne Vs Everyone", "Series clipping campaign", "30M", "views", "Scenes from the web series cut into Shorts and Reels.", ""],
-    ["mizo", "gaming", "Gaming · GTA 6", "Mizo Plays", "Campaign on Earn", "20M+", "views from 3,000+ clips", "GTA 6 launch streams, clipped into Shorts and Reels by our clippers on Earn.", "earn"],
-    ["iman", "business", "Edtech", "Iman Gadzhi", "@imangadzhi", "25M", "monthly reach", "Founder of Educate.io and IAG Media, building online education and agency systems.", "@imangadzhi"],
+    ["mizo", "gaming", "Gaming · GTA 6", "Mizo Plays", "Campaign on Earn", "4.5M", "views from 3,000+ clips", "GTA 6 launch streams, clipped into Shorts and Reels by our clippers on Earn.", "earn"],
     ["soty", "entertainment", "Series · Promos", "Student of the Year", "Promo clipping campaign", "15M", "views on a $10K budget", "Their promos, clipped and spread on a $10,000 budget.", ""],
     ["clavicular", "lifestyle", "Lifestyle", "Clavicular", "Daily Shorts & Reels", "20M", "views", "Daily Shorts and Reels, clipped and posted every day.", ""],
     ["togi", "lifestyle", "3D creator", "Togi", "3D video campaign", "20M", "views", "A campaign built on Togi's 3D videos.", ""],
@@ -27,7 +26,7 @@
   ];
   // The campaigns ClipKontrast ran. Every other card is a creator who runs clipping campaigns with someone else: those
   // cards sit in their own section, are never called ours, and their numbers are never added to "views delivered".
-  const OURS = new Set(["mizo", "jonathan", "soty", "biggboss", "sapne", "iman"]);
+  const OURS = new Set(["mizo", "jonathan", "soty", "biggboss", "sapne"]);
   // Photos used under a free licence (Wikimedia Commons): the licence asks for the photographer and the licence to be
   // named, so they're listed under the cards. id: [photographer, licence, licence link, the photo's page]
   const CREDITS = {
@@ -35,17 +34,21 @@
     kai: ["Agent 00 Gaming", "CC BY 3.0", "https://creativecommons.org/licenses/by/3.0/", "https://commons.wikimedia.org/wiki/File:Kai_Cenat.png"],
     nikhil: ["Brian452", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Picture_of_Nikhil_Kamath.jpg"],
   };
-  // The views on these cards, added up for the page's hero: monthly reach isn't views, so it's left out. The campaigns
-  // on Earn are kept apart, so the page can use the views it counted itself for them when that's the bigger number.
-  const asNum = t => { const m = /^([\d.]+)\s*([KM])\+?$/.exec(t); return m ? parseFloat(m[1]) * (m[2] === "M" ? 1e6 : 1e3) : 0; };
-  const isViews = c => /\b(views|impressions)\b/.test(c[6]) && !/reach|followers/.test(c[6]);
-  const sum = list => list.filter(isViews).reduce((t, c) => t + asNum(c[5]), 0);
   // Only ClipKontrast's own campaigns count as views we delivered; the other creators' numbers are theirs.
   const MINE = CREATORS.filter(c => OURS.has(c[0])), THEIRS = CREATORS.filter(c => !OURS.has(c[0]));
-  window.CK_DELIVERED = {other: sum(MINE.filter(c => c[8] !== "earn")), campaigns: sum(MINE.filter(c => c[8] === "earn"))};
+  // The totals, and the views on our own cards, come from the site's one count (studio/earn.py, delivered()): the page calls
+  // CK_COUNT with it, and how it writes a number. Until then the totals show a dash, never a number of their own.
+  window.CK_COUNT = (o, fmt) => {
+    if (!root || !o || !o.delivered) return;
+    root.querySelector("#ckcViews").textContent = fmt(o.delivered) + "+";
+    root.querySelector("#ckcRun").textContent = o.campaigns_run;
+    const plain = n => (Math.floor(n / 1e5) / 10) + "M";
+    for (const [id, v] of Object.entries(o.cards || {})) { const e = root.querySelector(`[data-id="${id}"] .ckc-n`); if (e && v >= 1e6) e.textContent = plain(v); }
+    // where a card's number can be checked: that campaign's own results
+    const go = o.proof && root.querySelector('[data-id="mizo"] .ckc-go');
+    if (go) { go.href = (document.getElementById("sheet") ? "" : "/earn") + "#c=" + encodeURIComponent(o.proof); go.firstChild.textContent = "See the results "; }
+  };
   if (!root) return;
-  const seen = window.CK_DELIVERED.other + window.CK_DELIVERED.campaigns;
-  const TOTALS = [[Math.floor(seen / 1e6) + "M", "+", "views delivered"], [String(MINE.length), "", "creators & brands scaled"]];
   const TABS = [["all", "All"], ["gaming", "Gaming"], ["entertainment", "Entertainment"], ["business", "Business"], ["finance", "Finance"], ["podcast", "Podcasts"], ["lifestyle", "Lifestyle"]];
   // a poster's letters: one word gives its capitals (IShowSpeed: IS, TJR: TJR), more words the first and last that
   // start with a capital (Student of the Year: SY, Bigg Boss 20: BB)
@@ -131,7 +134,7 @@
     `${nameOf(id)} by <a href="${page}" target="_blank" rel="noopener noreferrer">${by}</a>, cropped, <a href="${licUrl}" target="_blank" rel="noopener noreferrer">${lic}</a>`).join(" · ");
   const count = (k) => String(k === "all" ? CREATORS.length : CREATORS.filter((c) => c[1] === k).length).padStart(2, "0");
   const card = ([img, cat, niche, name, sub, num, what, bio, link], i) => `
-  <article class="ckc-c" data-cat="${cat}">
+  <article class="ckc-c" data-cat="${cat}" data-id="${img}">
     <div class="ckc-ph" style="--ckh:${(i * 47) % 360}deg"><div class="ckc-art" aria-hidden="true"><b>${initials(name)}</b><span>${name}</span></div><img src="/brand/creator-${img}.jpg" alt="${name}" loading="lazy" decoding="async" width="560" height="700" onerror="this.remove()"><span class="ckc-chip">${niche}</span></div>
     <div class="ckc-in">
       <h3>${name}</h3><div class="ckc-h">${sub}</div>
@@ -148,8 +151,8 @@
   <div class="ckc-top">
     <div><div class="ckc-kick"><i></i>Track record</div>
       <h2>Creators we've <span class="ckc-serif">scaled</span></h2>
-      <p class="ckc-lead">Streamers, shows and founders whose clipping campaigns ClipKontrast ran. Short-form clips that moved their numbers, not just their feeds.</p></div>
-    <div class="ckc-totals">${TOTALS.map(([n, plus, what]) => `<div><b>${n}<em>${plus}</em></b><span>${what}</span></div>`).join("")}</div>
+      <p class="ckc-lead">Streamers and shows whose clipping campaigns ClipKontrast ran. Short-form clips that moved their numbers, not just their feeds.</p></div>
+    <div class="ckc-totals"><div><b id="ckcViews">–</b><span>views delivered</span></div><div><b id="ckcRun">–</b><span>campaigns run</span></div></div>
   </div>
   <div class="ckc-tabs" role="group" aria-label="Show creators by type">${TABS.map(([k, t], i) => `<button type="button" data-k="${k}" aria-pressed="${i ? "false" : "true"}">${t}<small>${count(k)}</small></button>`).join("")}</div>
   <div class="ckc-grid">${MINE.map(card).join("")}</div>
@@ -158,7 +161,7 @@
   <div class="ckc-grid">${THEIRS.map(card).join("")}
   </div>
 </div>
-<div class="ckc-wrap ckc-foot"><p>Top: results from ClipKontrast campaigns. Below: other creators' public clipping campaigns.</p>
+<div class="ckc-wrap ckc-foot"><p>Views delivered counts every campaign ClipKontrast ran, including ones without a card here. The creators in the second row run their own campaigns, and their numbers are never added.</p>
   <a class="ckc-btn" href="${cta}">Launch your campaign ${ARROW}</a></div>
 ${Object.keys(CREDITS).length ? `<div class="ckc-wrap"><p class="ckc-cred">Photos: ${CREDITS_HTML()}.</p></div>` : ""}`;
 

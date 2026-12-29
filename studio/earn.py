@@ -261,7 +261,9 @@ def _showcase(r, st: dict) -> dict:
         res = {}
     plats = res.get("platforms") or {}
     views = res.get("views") or sum(plats.values()) or st["views"]
-    return {"views": views, "clips": res.get("clips") or st["clips"], "clippers": res.get("clippers") or st["clippers"],
+    return {"views": views, "clips": res.get("clips") or st["clips"], 
+            # who joined is counted here, so a rounded figure typed into the report never says more than the site's own counter
+            "clippers": min(res.get("clippers") or st["clippers"], st["clippers"] or 10 ** 9),
             "budget": r.budget, "top_views": res.get("top_views") or 0, "platforms": plats,
             "per_1k": round(r.budget / views * 1000, 2) if views and r.budget else 0}
 
@@ -803,6 +805,27 @@ def clippers_admin() -> list:
     return out
 
 
+# Views delivered: every campaign ClipKontrast ran, added up here and nowhere else. The home page, the creators section,
+# the dashboard and /launch all show this one number. The campaigns run through this site count themselves (a finished one
+# by the results it was reported with); these ran before it, or outside it, with the views on their cards in creators.js.
+RAN_BEFORE = {"biggboss": 50_000_000, "sapne": 30_000_000, "soty": 15_000_000}
+# the creators' cards (web/creators.js) of campaigns that ran here: the card shows what the campaign's own page shows
+CARD_OF = {"mizo": "mizo", "jonathan": "jonathan"}
+
+
+def delivered(cs: list, views: int) -> dict:
+    """{"delivered": all views, "campaigns_run": how many campaigns, "cards": each card's own views,
+    "proof": the campaign whose results page the Mizo card links to}"""
+    done = [c for c in cs if c["state"] == "ended" and (c.get("showcase") or {}).get("views")]
+    cards = dict(RAN_BEFORE)
+    for key, name in CARD_OF.items():
+        got = sum(c["showcase"]["views"] for c in done if (c.get("creator_name") or "").lower().startswith(name))
+        if got:
+            cards[key] = int(got)
+    return {"delivered": int(sum(RAN_BEFORE.values()) + views), "campaigns_run": len(RAN_BEFORE) + len(done), "cards": cards,
+            "proof": next((c["slug"] for c in done if (c.get("creator_name") or "").lower().startswith("mizo")), "")}
+
+
 def overview() -> dict:
     """The numbers at the top of the Earn page."""
     cs = campaigns()
@@ -810,10 +833,10 @@ def overview() -> dict:
         paid = c.execute(sa.select(sa.func.sum(db.earn_payouts.c.amount))).scalar() or 0
         clippers = c.execute(sa.select(sa.func.count(sa.distinct(db.earn_members.c.user_id)))).scalar() or 0
     live = [x for x in cs if x["open"]]
+    # a finished campaign by the results it was reported with, a running one by the clips that can be trusted
+    views = sum(((x.get("showcase") or {}).get("views") or x["views"]) if x["state"] == "ended" else x["views"] for x in cs)
     return {"live": len(live), "live_budget": round(sum(x["remaining"] for x in live), 2), "paid_out": round(float(paid), 2),
-            # views: a finished campaign by the results it was reported with, a running one by the clips that can be trusted
-            "clippers": int(clippers), "views": sum(((x.get("showcase") or {}).get("views") or x["views"]) if x["state"] == "ended"
-                                                    else x["views"] for x in cs),
+            "clippers": int(clippers), "views": views, **delivered(cs, views),
             # what the campaigns that ended were worth, together (their budgets)
             "ended_budget": round(sum(x["budget"] or 0 for x in cs if x["state"] == "ended"), 2)}
 

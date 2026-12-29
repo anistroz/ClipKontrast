@@ -2,7 +2,7 @@
 
 > Based on PeakCut (MIT License). Rebranded and modified as ClipKontrast.
 >
-> Guide by [@anistroz.ai](https://www.instagram.com/anistroz.ai/) (Instagram) and [@anistrozelite](https://www.youtube.com/@anistrozelite) (YouTube).
+> Guide by [@an1stroz](https://www.instagram.com/an1stroz/) (Instagram) and [@anistrozelite](https://www.youtube.com/@anistrozelite) (YouTube).
 > Screenshots ke saath poori guide: folder mein **`SETUP-GUIDE.html`** kholo.
 
 **Raw video se edited reel:** ek banda camera pe bol raha ho aisi video daalo (3 minute tak), khud ko 12 styles mein dekho,
@@ -97,4 +97,4 @@ Caption fonts (`studio/fonts/`: Anton, Archivo Black, Poppins) SIL Open Font Lic
 
 Sirf wahi videos clip karo jo tumhari hain ya jinki permission hai, aur jahan post karte ho un sites ke rules follow karo.
 
-Guide by [@anistroz.ai](https://www.instagram.com/anistroz.ai/) · [@anistrozelite](https://www.youtube.com/@anistrozelite)
+Guide by [@an1stroz](https://www.instagram.com/an1stroz/) · [@anistrozelite](https://www.youtube.com/@anistrozelite)

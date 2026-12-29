@@ -53,6 +53,20 @@ before = earn.overview()["views"]
 earn.save_campaign({"title": "Diwali Cup", "platforms": ["youtube"], "budget": 200000, "rate_per_1k": 20, "status": "ended",
                     "results": {"views": 4500000, "clips": 500, "clippers": 230}})
 check("a finished campaign adds the results it was reported with", earn.overview()["views"], before + 4_500_000)
+# ---- one number for the whole site
+import re  # noqa: E402
+ov = earn.overview()
+check("views delivered: the campaigns run here and the ones run before, added up once", ov["delivered"], ov["views"] + sum(earn.RAN_BEFORE.values()))
+js = open("web/creators.js", encoding="utf-8").read()
+on_card = {k: float(re.search(rf'\["{k}",[^\]]*?"([\d.]+)M\+?"', js)[1]) * 1e6 for k in earn.RAN_BEFORE}
+check("...with the same views as on those creators' cards", on_card, {k: float(v) for k, v in earn.RAN_BEFORE.items()})
+earn.save_campaign({"title": "GTA 6", "creator_name": "Mizo", "platforms": ["youtube"], "budget": 100000, "rate_per_1k": 30, "status": "ended", "results": {"views": 4500000, "clips": 3000, "clippers": 1500}})
+ov = earn.overview()
+check("a creator's card shows what their campaign's own results say, and links to them", (ov["cards"]["mizo"], bool(ov["proof"])), (4_500_000, True))
+pages = {p: open("web/" + p, encoding="utf-8").read() for p in ("earn.html", "launch.html", "landing.html", "creators.js")}
+check("no page adds up views on its own, or counts up through numbers that aren't true", [p for p, t in pages.items() if "CK_DELIVERED" in t or "TOTALS" in t or "easeCount" in t], [])
+check("only campaigns ClipKontrast ran are under 'Creators we've scaled'", ("Gadzhi" in js, os.path.exists("web/brand/creator-iman.jpg")), (False, False))
+check("the site says who is behind it, and links the right Instagram", [("Aniket Butani" in pages[p], "anistroz.ai" in pages[p]) for p in ("earn.html", "landing.html", "launch.html")], [(True, False)] * 3)
 page = open("web/launch.html", encoding="utf-8").read()
 check("the launch page says 'Clippers behind ... views' only with a counted number (hidden until then)",
       ('id="proof" hidden' in page, "s.views >= 100000" in page), (True, True))
